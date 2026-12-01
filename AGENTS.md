@@ -139,10 +139,10 @@ npm run lint          # 0 warnings
 npm run lint:eslint   # accesibilidad + hooks (0)
 npm run lint:css      # stylelint (0)
 npm run typecheck     # tsc --checkJs (0)
-npm test              # vitest (118)
+npm test              # vitest (119)
 npm run test:e2e      # playwright (10; `npx playwright install chromium` la primera vez)
 npm run build         # 0 errores y ningún chunk > 500 kB
-npm run test:pose     # 14/14 verificaciones numéricas
+npm run test:pose     # 16/16 verificaciones numéricas
 npm run test:alignment # 19/19 anclas 2D/3D (iris + fallback)
 npm run validate:glb  # 8/8 formas con GLB y atribución
 npm run validate:pwa  # manifest, iconos y service worker
@@ -179,7 +179,28 @@ Definición de terminado:
 - [ ] Documentación actualizada.
 - [ ] Sin fotos ni claves reales en el diff.
 
-## 4. Estado verificado (2026-11-25)
+## 4. Estado verificado (2026-12-01)
+
+- **Refactor final de realismo, centrado, navegación, reporte y orientación 3D (2026-12-01):**
+  - Realismo: texturas procedurales a **512 px**, cepillado metálico curvado que
+    sigue el arco del aro, rango de roughness más amplio (micro-relieve visible),
+    anisotropía de metal 0.72 → 0.85, carey con menos lavado hacia blanco
+    (0.68/0.72 → 0.55/0.6) y `environmentIntensity` 0.95 → 0.85.
+  - Centrado: `estimatePose` añade `noseShift` (clamp ±5 % del ancho) para que el
+    puente caiga sobre la nariz en rostros asimétricos; `render()` lo aplica.
+  - Navegación: `usePhotoTryOn` cachea la detección (landmarks + matriz facial)
+    por `preview`, así cambiar de montura/lente/opacidad no re-ejecuta MediaPipe.
+  - Reporte/reescaneo: el 2.º escaneo refresca `metrics`/`recs`/`detectedShape`/
+    `scanMeta` (hub y catálogo muestran los porcentajes recalculados), `MAX_SIDE`
+    de montajes 1000 → 1280 y la sección 4 del informe se etiqueta «recalculada».
+  - Orientación en vivo: suavizado exponencial de **posición y escala** (no solo
+    rotación) con `poseSmoothing`; **cámara en modo espejo** (video + overlays con
+    `transform: scaleX(-1)`, la captura sale sin espejar).
+  - Gate: lint/ESLint/Stylelint/typecheck 0, `npm test` **119/119**, `test:e2e`
+    **10/10**, `build` OK (`Scanner` 102.6 kB), `test:pose` **16/16**,
+    `test:alignment` **19/19**, `validate:glb` **8/8**, `validate:pwa` OK.
+  - Plan versionado en `PLAN_REFACTOR_FINAL.md`. Sin cambios en contratos HTTP,
+    Ley 1581 ni assets GLB. Pendiente de hardware real: cámara en vivo (§5.6).
 
 - **Calibración de colocación, escala y oclusión 3D/2D en foto y vivo (2026-11-25):**
   - `GlassesGLB.js`: UVs triplanares uniformes (`ensureBoxUVs`) para todos los

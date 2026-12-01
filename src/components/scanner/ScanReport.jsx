@@ -473,7 +473,7 @@ export default function ScanReport({
           </Section>
         )}
 
-        <Section n="4" title="Compatibilidad por tipo de montura">
+        <Section n="4" title={esAjuste ? "Compatibilidad por tipo de montura (recalculada con este escaneo)" : "Compatibilidad por tipo de montura"}>
           <div className="report__bars-grid">
             <Bars title="Forma de montura" rows={data.compatibilidad.forma} />
             <Bars title="Material" rows={data.compatibilidad.material} />

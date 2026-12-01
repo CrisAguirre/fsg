@@ -379,6 +379,21 @@ Three.js solo se descarga cuando el usuario activa el probador 3D. Ya no hay war
     *   **Pose en giros y cámara en vivo:** `Frame3D.estimatePose()` usa píxeles reales (`cw`, `ch`) y la punta nasal (`lm[1]`) para el `pitch` de respaldo; `render()` aplica `Euler(-pitch, -yaw, -roll, "YXZ")` (corrigiendo inversión de `yaw` y `pitch`), compensa el acortamiento por `cos(yaw)` y añade un oclusor craneal invisible (`colorWrite: false, depthWrite: true`) calibrado con `234`/`454` para ocultar la patilla lejana al girar. En vivo, `useLiveCameraTryOn` deduplica frames por `currentTime` y aplica suavizado adaptativo (`0.35..0.85`) sincronizado entre landmarks y `poseSmoothing`. `manifest.json` calibra `y` por forma (`oval` `-0.04`, `aviador` `-0.06`, `redondo` `-0.02`, `rimless` `+0.02`).
     *   **Motores 2D y CSS:** `PhotoTryOn.js` escala según `ancho_total_mm / ipd`, `GlassesOverlay.js` centra los lentes en `±(A+D)/2` a lo largo del eje ocular y `Scanner.css` añade `display: block` al canvas base para evitar desfase vertical de 4 px en foto.
 
+32. **Refactor final: realismo, centrado, navegación, reporte y orientación 3D (2026-12-01):**
+    *   **Realismo de materiales:** `surfaceTextures.js` a **512 px**, cepillado metálico curvado (sigue el arco del aro), rango de roughness más amplio y anisotropía 0.72 → 0.85; `GlassesGLB.js` reduce el lavado del carey (0.68/0.72 → 0.55/0.6); `studioEnvironment.js` baja `environmentIntensity` 0.95 → 0.85.
+    *   **Centrado:** `estimatePose` añade `noseShift` (clamp ±5 %) y `render()` lo aplica para que el puente caiga sobre la nariz en rostros asimétricos.
+    *   **Navegación:** `usePhotoTryOn` cachea la detección (landmarks + matriz) por `preview`, evitando re-ejecutar MediaPipe en cada cambio de montura/lente/opacidad.
+    *   **Reporte y re-escaneo:** `runAnalysis` (rama `fit`) refresca `metrics`/`recs`/`detectedShape`/`scanMeta` para que hub y catálogo muestren los porcentajes recalculados; `tryOnSnapshot.MAX_SIDE` 1000 → 1280; la sección 4 del informe se etiqueta «recalculada con este escaneo».
+    *   **Orientación en vivo:** suavizado exponencial de **posición y escala** (no solo rotación) en `Frame3D.render`; cámara en **modo espejo** (`.scanner__camwrap` video/overlays con `scaleX(-1)`, la captura sale sin espejar).
+    *   Plan versionado en `PLAN_REFACTOR_FINAL.md`. Sin cambios en contratos HTTP, Ley 1581 ni assets GLB.
+
+## Verificación técnica 2026-12-01 (refactor final)
+*   `npm run lint`, `lint:eslint`, `lint:css`, `typecheck` → **0 hallazgos**.
+*   `npm test` → **119/119** (17 archivos); `test:e2e` → **10/10**.
+*   `build` → OK (`Scanner` 102.62 kB, `Frame3D` 25.23 kB diferido; ningún chunk > 500 kB).
+*   `test:pose` → **16/16** (añadida la corrección por puente nasal); `test:alignment` → **19/19**; `validate:glb` → **8/8**; `validate:pwa` → OK.
+*   Pendiente de hardware real: cámara en vivo en modo espejo y suavizado de posición/escala.
+
 ## Verificación técnica 2026-11-25 (colocación y encaje)
 *   `npm run lint`, `lint:eslint`, `lint:css`, `typecheck` → **0 hallazgos**.
 *   `npm test` → **119/119**; `validate:glb` → **8/8**; `test:pose` → **14/14**; `test:alignment` → **19/19**; `build` OK; `validate:pwa` OK; `test:e2e` → **10/10**.

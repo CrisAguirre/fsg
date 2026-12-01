@@ -29,6 +29,15 @@ check("frontal roll≈0", Math.abs(p1.roll) < 0.02, `roll=${p1.roll.toFixed(4)}r
 check("frontal pitch chico", Math.abs(p1.pitch) < 0.1, `pitch=${p1.pitch.toFixed(4)}rad`);
 check("frontal cx/ipd", Math.abs(p1.cx - 0.5) < 1e-9 && Math.abs(p1.ipd - 0.2) < 1e-9, `cx=${p1.cx} ipd=${p1.ipd}`);
 
+// Caso 1b: corrección por puente nasal (asimetría) para centrar el armazón.
+const asym = mk();
+set(asym, 33, 0.35, 0.4); set(asym, 133, 0.45, 0.4);
+set(asym, 362, 0.55, 0.4); set(asym, 263, 0.65, 0.4);
+set(asym, 168, 0.53, 0.5); set(asym, 10, 0.5, 0.15); set(asym, 152, 0.5, 0.8);
+const pA = estimatePose(asym);
+check("nariz descentrada → corrección +", pA.noseShift > 0.02, `noseShift=${pA.noseShift.toFixed(4)}`);
+check("frontal → sin corrección", Math.abs(p1.noseShift) < 1e-9, `noseShift=${p1.noseShift.toFixed(4)}`);
+
 // Caso 2: giro (ojo derecho más cerca de la nariz = cara girada a su izquierda)
 const turn = mk();
 set(turn, 33, 0.35, 0.4); set(turn, 133, 0.45, 0.4);

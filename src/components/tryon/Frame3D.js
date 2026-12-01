@@ -288,7 +288,11 @@ export function estimatePose(lm, cw = 1, ch = 1) {
   const tip = lm[1];
   const refNose = tip && Number.isFinite(tip.y) && Math.abs(tip.y - nose.y) > 0.02 ? tip : nose;
   const pitch = clamp((((refNose.y - cy) / faceH) - 0.14) * 3.2, -0.38, 0.38);
-  return { cx, cy, ipd, roll, yaw, pitch, anchor: anchors.source };
+  // Corrección horizontal por puente nasal: si la nariz no está centrada entre
+  // los ojos (rostro asimétrico), el armazón se desplaza para que el puente caiga
+  // sobre la nariz. En coordenadas normalizadas de ancho (clamp ±5 %).
+  const noseShift = clamp(nose.x - cx, -0.05, 0.05);
+  return { cx, cy, ipd, roll, yaw, pitch, anchor: anchors.source, noseShift };
 }
 
 /**
@@ -353,6 +357,8 @@ export class GlassesAR {
     // de `smoothLandmarks`, evitando que la rotación tiemble respecto al rostro.
     this.poseSmoothing = 1;
     this._lastEuler = null;
+    this._lastPos = null;
+    this._lastScale = null;
   }
 
   /**
@@ -395,6 +401,11 @@ export class GlassesAR {
     const key = `${frame?.id ?? frame?.forma ?? "?"}|${tint}|${frame?.color}|${frame?.material}|${metrics?.ipd_mm_est ?? "?"}|${frame?.ancho_total_mm ?? "?"}`;
     if (key === this.key) return;
     this.key = key;
+    // Al cambiar de modelo se reinicia el suavizado para no interpolar la
+    // posición/escala/rotación del armazón anterior con la del nuevo.
+    this._lastEuler = null;
+    this._lastPos = null;
+    this._lastScale = null;
     if (this.group) this._removeGroup(this.group);
     this.group = null;
     // Dimensiones ópticas reales en unidades IPD (1.0 = tu IPD).
@@ -502,8 +513,9 @@ export class GlassesAR {
       : base;
     const alpha = clamp(this.poseSmoothing ?? 1, 0.1, 1);
     if (alpha < 1) {
+      // Suavizado de rotación primero: la pose se usa para el euler de abajo.
+      const lerp = (a, b) => a + (b - a) * alpha;
       if (this._lastEuler) {
-        const lerp = (a, b) => a + (b - a) * alpha;
         pose = {
           ...pose,
           yaw: lerp(this._lastEuler.yaw, pose.yaw),
@@ -515,9 +527,10 @@ export class GlassesAR {
     } else {
       this._lastEuler = null;
     }
-    const px = pose.cx * cw - cw / 2;
-    const py = -(pose.cy * ch - ch / 2);
-    this.group.position.set(px, py, 0);
+    // El puente se alinea a la nariz cuando el rostro es asimétrico.
+    const noseShiftPx = (Number(pose.noseShift) || 0) * cw;
+    let px = pose.cx * cw - cw / 2 + noseShiftPx;
+    let py = -(pose.cy * ch - ch / 2);
     // `pose.ipd * cw` ya está proyectado en 2D (acortado por cos(yaw)). Compensar
     // ese factor evita que la rotación 3D vuelva a encoger la montura en giros.
     // En la convención de MediaPipe (matriz facial y heurístico), +yaw apunta
@@ -526,7 +539,23 @@ export class GlassesAR {
     const euler = new THREE.Euler(-pose.pitch, -pose.yaw, -pose.roll, "YXZ");
     const localX = new THREE.Vector3(1, 0, 0).applyEuler(euler);
     const projScale = clamp(Math.hypot(localX.x, localX.y), 0.55, 1);
-    const s = Math.max(1e-6, (pose.ipd * cw) / projScale);
+    let s = Math.max(1e-6, (pose.ipd * cw) / projScale);
+    if (alpha < 1) {
+      // Suavizado de posición y escala: el iris tiembla aunque la rotación no,
+      // y sin esto la montura "baila" aunque el rostro esté quieto.
+      const lerp = (a, b) => a + (b - a) * alpha;
+      if (this._lastPos) {
+        px = lerp(this._lastPos.x, px);
+        py = lerp(this._lastPos.y, py);
+      }
+      this._lastPos = { x: px, y: py };
+      if (this._lastScale) s = lerp(this._lastScale, s);
+      this._lastScale = s;
+    } else {
+      this._lastPos = null;
+      this._lastScale = null;
+    }
+    this.group.position.set(px, py, 0);
     this.group.scale.setScalar(s);
     // Orden YXZ: guiño (yaw) + cabeceo (pitch) + giro (roll)
     this.group.rotation.copy(euler);
@@ -586,6 +615,8 @@ export class GlassesAR {
 
   clear() {
     this._lastEuler = null;
+    this._lastPos = null;
+    this._lastScale = null;
     if (this.occluder) this.occluder.visible = false;
     if (!this.renderer) return;
     // El canvas ya tiene contexto WebGL: getContext("2d") devuelve null.

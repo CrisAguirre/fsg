@@ -476,6 +476,13 @@ export default function Scanner() {
         setFitRecs(sorted);
         setFitRec(sorted.find((x) => x.frame_id === effectiveId) ?? sorted[0] ?? null);
         setFitMeta({ at: new Date().toISOString(), source: sourceLabel(tab) });
+        // El re-escaneo recalcula /recommend: refresca también los porcentajes
+        // del hub y del catálogo para que reflejen este análisis (no el primero).
+        setMetrics(m);
+        setDetectedShape(m.face_shape);
+        setRecs(sorted);
+        setScanMeta({ at: new Date().toISOString(), source: sourceLabel(tab) });
+        saveLastScan(m, sorted, m.face_shape);
         setPhase("fitReport");
       } else {
         setMetrics(m);

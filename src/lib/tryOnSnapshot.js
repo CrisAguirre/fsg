@@ -9,7 +9,7 @@ import { getImageLandmarker } from "./faceLandmarker.js";
 import { pickDiverseFrames } from "./frameRanking.js";
 import { sampleBrightness } from "./imageUtils.js";
 
-const MAX_SIDE = 1000;
+const MAX_SIDE = 1280;
 const LIGHT_MAX_SIDE = 720;
 const JPEG_QUALITY = 0.9;
 const LIGHT_JPEG_QUALITY = 0.78;

@@ -40,6 +40,9 @@ export function usePhotoTryOn({
   const lastModeRef = useRef("2d");
   const lensDrawRef = useRef(0);
   const photoNatRef = useRef(null);
+  // Detección (landmarks + matriz facial) cacheada por `preview`: solo depende
+  // de la foto, así que cambiar de montura/lente/opacidad no re-ejecuta MediaPipe.
+  const detectCacheRef = useRef(null);
   // El estilo de lente se lee por ref dentro del efecto principal para no
   // volver a ejecutar MediaPipe en cada tick de los sliders.
   const lensStyleRef = useRef(lensStyle);
@@ -114,8 +117,18 @@ export function usePhotoTryOn({
           }
           return;
         }
-        const res = landmarker.detect(img);
-        const lm = res?.faceLandmarks?.[0];
+        // La detección (landmarks + matriz) solo depende de la foto: se cachea por
+        // `preview` para que cambiar de montura o de lente no re-ejecute MediaPipe.
+        let lm;
+        let matrix;
+        if (detectCacheRef.current?.key === preview) {
+          ({ lm, matrix } = detectCacheRef.current);
+        } else {
+          const res = landmarker.detect(img);
+          lm = res?.faceLandmarks?.[0] ?? null;
+          matrix = res?.facialTransformationMatrixes?.[0]?.data ?? null;
+          detectCacheRef.current = { key: preview, lm, matrix };
+        }
         if (!lm) {
           setFitInfo(null);
           try {
@@ -130,7 +143,6 @@ export function usePhotoTryOn({
         }
         // Prioridad 3D: geometría, pose y profundidad reales del GLB. El
         // recorte 2D queda como respaldo si el GLB no carga o no hay WebGL.
-        const matrix = res?.facialTransformationMatrixes?.[0]?.data ?? null;
         lastMatrixRef.current = matrix;
         const meas = measureGlasses(lm, cnv.width, cnv.height);
         let drew3D = false;
@@ -331,6 +343,7 @@ export function usePhotoTryOn({
 
   const resetPhotoTryOn = useCallback(() => {
     lastPhotoLmRef.current = null;
+    detectCacheRef.current = null;
     try {
       arPhotoRef.current?.clear();
       arPhotoRef.current?.dispose?.();

@@ -12,6 +12,13 @@
 /* El video manda el alto (sin recorte): los overlays calcan su caja exacta */
 .scanner__camwrap .scanner__video { max-height: none; display: block; }
 .scanner__overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* Selfie espejo: video y overlays se espejan juntos para que el usuario se vea
+   como en un espejo. La captura sigue saliendo sin espejar (drawImage lee el
+   frame crudo del <video>; el transform CSS no lo altera). */
+.scanner__camwrap .scanner__video,
+.scanner__camwrap .scanner__overlay {
+  transform: scaleX(-1);
+}
 /* Sombra de contacto del 3D: el canvas solo tiene píxeles de la montura, así
    que el filtro sigue su silueta y evita que el armazón parezca flotar. */
 .scanner__overlay--3d { filter: drop-shadow(0 5px 5px rgba(0, 0, 0, 0.35)); }

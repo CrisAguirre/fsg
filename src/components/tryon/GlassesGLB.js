@@ -203,7 +203,7 @@ function cloneFrameMaterial(source, profile, colorHex, dropMap) {
     // espresso y ámbar: acercar el tinte al blanco conserva la saturación y el
     // contraste entre manchas oscuras y zonas translúcidas miel.
     if (profile.finish === "carey") {
-      m.color.lerp(new THREE.Color(0xffffff), hadBakedMap ? 0.55 : 0.6);
+      m.color.lerp(new THREE.Color(0xffffff), hadBakedMap ? 0.68 : 0.72);
     }
   }
   // Respeta metalnessMap / roughnessMap cuando el GLB ya los trae horneados

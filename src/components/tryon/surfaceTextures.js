@@ -15,7 +15,7 @@
 // liberan al desmontar el probador: viven durante toda la sesión.
 import * as THREE from "three";
 
-const SIZE = 512;
+const SIZE = 256;
 const cache = new Map();
 let anisotropy = 4;
 
@@ -129,16 +129,14 @@ function buildFinish(finish) {
       let cb;
 
       if (isMetal) {
-        // Cepillado: rayas horizontales finas que se curvan levemente para
-        // seguir el arco del aro/patilla (más real que un cepillado recto).
-        const bow = Math.sin(u * Math.PI) * 0.22;
-        const brushed = smoothNoise(u * 6, (v + bow) * 210, seed) * 0.65
-          + smoothNoise(u * 38, (v + bow * 0.6) * 340, seed + 1) * 0.35;
+        // Cepillado: ruido muy estirado en X (rayas horizontales finas).
+        const brushed = smoothNoise(u * 6, v * 210, seed) * 0.65
+          + smoothNoise(u * 38, v * 340, seed + 1) * 0.35;
         h = brushed;
         const c = 0.94 + (brushed - 0.5) * 0.12;
         cr = c; cg = c; cb = c;
-        // Rango más amplio: el cepillado se lee como micro-relieve, no ruido plano.
-        r = 0.6 + (brushed - 0.5) * 0.55;
+        // Modula el roughness del perfil sin convertir un metal cepillado en espejo.
+        r = 0.92 + (brushed - 0.5) * 0.18;
       } else if (isCarey) {
         // Carey orgánico: motas espresso profundas y áreas translúcidas ámbar/caramelo.
         const warpX = fbm(u * 3.0, v * 3.0, seed + 5, 2) * 0.38;
@@ -153,13 +151,13 @@ function buildFinish(finish) {
         cr = (0.88 + amberSpot * 0.08 - darkSpot * 0.76) - (grain - 0.5) * 0.03;
         cg = (0.48 + amberSpot * 0.15 - darkSpot * 0.42) - (grain - 0.5) * 0.025;
         cb = (0.16 + amberSpot * 0.07 - darkSpot * 0.14) - (grain - 0.5) * 0.015;
-        r = 0.62 + darkSpot * 0.2 + (grain - 0.5) * 0.08;
+        r = 0.91 + darkSpot * 0.07 + (grain - 0.5) * 0.04;
       } else if (isMatte) {
         const grain = fbm(u * 78, v * 78, seed, 2);
         h = grain * 0.8;
         const c = 0.95 + (grain - 0.5) * 0.06;
         cr = c; cg = c; cb = c;
-        r = 0.7 + (grain - 0.5) * 0.12;
+        r = 0.97 + (grain - 0.5) * 0.05;
       } else if (isGlass) {
         const grain = smoothNoise(u * 55, v * 55, seed);
         h = grain * 0.25;
@@ -173,7 +171,7 @@ function buildFinish(finish) {
         h = grain * 0.35 + flow * 0.45;
         const c = 0.96 + (grain - 0.5) * 0.035 + (flow - 0.5) * 0.04;
         cr = c; cg = c; cb = c;
-        r = 0.66 + (flow - 0.5) * 0.12 + (grain - 0.5) * 0.08;
+        r = 0.93 + (flow - 0.5) * 0.07 + (grain - 0.5) * 0.04;
       }
 
       const i = (y * SIZE + x) * 4;
@@ -247,7 +245,7 @@ export function applySurfaceDetail(material, profile = {}, { forceMap = false } 
     }
     if (finish === "metal" || finish === "mixed") {
       // Reflejos alargados en el metal cepillado.
-      material.anisotropy = 0.85;
+      material.anisotropy = 0.72;
       material.anisotropyRotation = 0;
     }
   }

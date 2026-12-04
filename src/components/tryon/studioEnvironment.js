@@ -85,7 +85,7 @@ export function setupStudioEnvironment(renderer, scene) {
     scene.environment = target.texture;
     // El IBL aporta reflejos y micro-contraste, no la luz difusa principal:
     // con ACES y piso oscuro, ~0.95 da brillos nítidos de laca/metal sin lavar el color.
-    scene.environmentIntensity = 0.85;
+    scene.environmentIntensity = 0.95;
     return target;
   } catch {
     // Sin WebGL2/PMREM se intenta el entorno neutro de Three.js; si también

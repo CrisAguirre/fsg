@@ -8,6 +8,7 @@ import { usePhotoTryOn } from "../../hooks/usePhotoTryOn.js";
 import LensControls from "./LensControls.jsx";
 import TryOnDetail from "./TryOnDetail.jsx";
 import FrameAdjust from "./FrameAdjust.jsx";
+import ModelPicker from "./ModelPicker.jsx";
 
 function ConsentGate({ onConsent, onClose }) {
   const [accepted, setAccepted] = useState(false);
@@ -107,6 +108,8 @@ function FramePicker({ frames, tryId, onSelect }) {
  *   tryRef: { current: import("../../types").TryState },
  *   tryId: string,
  *   onTryId: (id: string) => void,
+ *   tryModel?: {id: string, forma: string} | null,
+ *   onModelChange?: (model: {id: string, forma: string} | null) => void,
  *   tryOpacity: number,
  *   onOpacity: (v: number) => void,
  *   tryLens: string,
@@ -136,6 +139,8 @@ export default function TryOnStudio({
   tryRef,
   tryId,
   onTryId,
+  tryModel = null,
+  onModelChange = () => {},
   tryOpacity,
   onOpacity,
   tryLens,
@@ -167,6 +172,16 @@ export default function TryOnStudio({
   const [zoomed, setZoomed] = useState(false);
   const [reloading, setReloading] = useState(false);
 
+  const baseTryFrame = frames.find((x) => x.id === tryId) ?? frames[0] ?? null;
+  const tryFrame = baseTryFrame && tryModel
+    ? { ...baseTryFrame, modelo: tryModel.id, forma: tryModel.forma }
+    : baseTryFrame;
+  // El motor de foto busca la montura en `frames`; se reemplaza la activa para
+  // que respete el modelo 3D elegido en el selector.
+  const framesForTryOn = tryFrame
+    ? frames.map((f) => (f.id === tryId ? tryFrame : f))
+    : frames;
+
   const {
     videoRef,
     overlayRef,
@@ -196,7 +211,7 @@ export default function TryOnStudio({
     tryLens,
     lensStyle,
     showOriginal,
-    frames,
+    frames: framesForTryOn,
     setArOk,
     use3D,
     lightweight,
@@ -208,8 +223,6 @@ export default function TryOnStudio({
   useEffect(() => () => {
     if (preview) URL.revokeObjectURL(preview);
   }, [preview]);
-
-  const tryFrame = frames.find((x) => x.id === tryId) ?? frames[0] ?? null;
 
   function openPhoto(url) {
     resetPhotoTryOn();
@@ -449,6 +462,11 @@ export default function TryOnStudio({
               </small>
 
               <FramePicker frames={frames} tryId={tryId} onSelect={onTryId} />
+              <ModelPicker
+                value={tryModel?.id ?? ""}
+                forma={tryFrame?.forma || ""}
+                onChange={onModelChange}
+              />
 
               <div className="scanner__row">
                 <ModeToggle use3D={use3D} onChange={onUse3D} />
@@ -575,6 +593,11 @@ export default function TryOnStudio({
                   </div>
 
                   <FramePicker frames={frames} tryId={tryId} onSelect={onTryId} />
+                  <ModelPicker
+                    value={tryModel?.id ?? ""}
+                    forma={tryFrame?.forma || ""}
+                    onChange={onModelChange}
+                  />
 
                   <div className="scanner__row">
                     <ModeToggle use3D={use3D} onChange={onUse3D} />

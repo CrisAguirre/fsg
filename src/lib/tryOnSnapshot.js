@@ -7,6 +7,7 @@ import { drawPhotoTryOn, hasFrontalPhotoAsset } from "../components/tryon/PhotoT
 import { loadGlassesAR } from "../components/tryon/arLoader.js";
 import { getImageLandmarker } from "./faceLandmarker.js";
 import { pickDiverseFrames } from "./frameRanking.js";
+import { loadFramesWithModels } from "./glbModels.js";
 import { sampleBrightness } from "./imageUtils.js";
 
 const MAX_SIDE = 1280;
@@ -79,7 +80,8 @@ export async function renderTryOnSnapshots({
   lightweight = false,
 }) {
   if (!photoUrl) return { images: [], reason: "no-photo" };
-  const picks = pickTopFrames(recs, frames, limit);
+  const framesWithModels = await loadFramesWithModels(frames);
+  const picks = pickTopFrames(recs, framesWithModels, limit);
   if (picks.length === 0) return { images: [], reason: "no-frames" };
 
   const img = await loadPhoto(photoUrl);

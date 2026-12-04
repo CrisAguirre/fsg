@@ -13,6 +13,7 @@ import Footer from "../components/layout/Footer.jsx";
 import { analyzePhoto, recommend, listFrames, API_URL, wakeBackend } from "../lib/api.js";
 import { normalizeImageFile } from "../lib/imageUtils.js";
 import { lensCompatibility } from "../lib/lensCompatibility.js";
+import { loadFramesWithModels } from "../lib/glbModels.js";
 import FeedbackBox from "../components/scanner/FeedbackBox.jsx";
 import { useReportTryOn } from "../hooks/useReportTryOn.js";
 import ScannerMetrics from "../components/scanner/ScannerMetrics.jsx";
@@ -21,6 +22,7 @@ import RecommendationCard from "../components/scanner/RecommendationCard.jsx";
 import FrameStrip from "../components/scanner/FrameStrip.jsx";
 import LensControls from "../components/scanner/LensControls.jsx";
 import FrameAdjust from "../components/scanner/FrameAdjust.jsx";
+import ModelPicker from "../components/scanner/ModelPicker.jsx";
 import ScanCapture from "../components/scanner/ScanCapture.jsx";
 import PhotoTips from "../components/scanner/PhotoTips.jsx";
 import ScanReport from "../components/scanner/ScanReport.jsx";
@@ -89,6 +91,9 @@ export default function Scanner() {
   const [tryOn, setTryOn] = useState(true);
   const [showAllRecs, setShowAllRecs] = useState(false);
   const [tryId, setTryId] = useState(initialFrame || "F01");
+  // Modelo 3D forzado desde el selector del probador: { id, forma } | null.
+  // null = usa el modelo que le toca a la montura (rotación automática).
+  const [tryModel, setTryModel] = useState(null);
   const [liveOn, setLiveOn] = useState(false);
 
   const [prevInitialFrame, setPrevInitialFrame] = useState(initialFrame);
@@ -104,9 +109,13 @@ export default function Scanner() {
     setPrevTryId(tryId);
     setTryScale(1);
     setTryRotate(0);
+    setTryModel(null);
   }
 
-  const tryFrame = frames.find((x) => x.id === tryId) ?? frames[0];
+  const baseTryFrame = frames.find((x) => x.id === tryId) ?? frames[0] ?? null;
+  const tryFrame = baseTryFrame && tryModel
+    ? { ...baseTryFrame, modelo: tryModel.id, forma: tryModel.forma }
+    : baseTryFrame;
   const fitFrame = frames.find((x) => x.id === fitFrameId) ?? null;
   const tryLensRef = useRef(tryLens);
   useEffect(() => {
@@ -215,9 +224,10 @@ export default function Scanner() {
   useEffect(() => {
     let alive = true;
 
-    const applyFrames = (list) => {
+    const applyFrames = async (list) => {
+      const enriched = await loadFramesWithModels(list);
       if (!alive) return;
-      setFrames(list);
+      setFrames(enriched);
       if (list.length > 0 && !list.some((f) => f.id === (initialFrameRef.current || "F01"))) {
         setTryId(list[0].id);
       }
@@ -308,7 +318,7 @@ export default function Scanner() {
   async function ensureCatalog() {
     if (frames.length > 0) return frames;
     try {
-      const list = await listFrames();
+      const list = await loadFramesWithModels(await listFrames());
       setFrames(list);
       if (list.length > 0 && !list.some((f) => f.id === tryId)) setTryId(list[0].id);
       return list;
@@ -320,7 +330,7 @@ export default function Scanner() {
   /** Reintento manual desde el probador virtual (servicio alterno). */
   async function reloadFrames() {
     try {
-      const list = await listFrames();
+      const list = await loadFramesWithModels(await listFrames());
       setFrames(list);
       if (list.length > 0 && !list.some((f) => f.id === tryId)) setTryId(list[0].id);
       setBackendOk(true);
@@ -727,6 +737,8 @@ export default function Scanner() {
             tryRef={tryRef}
             tryId={tryId}
             onTryId={setTryId}
+            tryModel={tryModel}
+            onModelChange={setTryModel}
             tryOpacity={tryOpacity}
             onOpacity={setTryOpacity}
             tryLens={tryLens}
@@ -828,6 +840,11 @@ export default function Scanner() {
                       ))}
                     </select>
                   </label>
+                  <ModelPicker
+                    value={tryModel?.id ?? ""}
+                    forma={tryFrame?.forma || ""}
+                    onChange={setTryModel}
+                  />
                 </>
               )}
 

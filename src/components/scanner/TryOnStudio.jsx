@@ -1,7 +1,7 @@
 // Probador virtual independiente (4.ª card): cámara en vivo con armazón 3D o
 // foto subida/capturada con modelo 2D/3D seleccionable. No depende del análisis
 // facial ni de las recomendaciones; solo del catálogo de monturas.
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { normalizeImageFile } from "../../lib/imageUtils.js";
 import { useLiveCameraTryOn } from "../../hooks/useLiveCameraTryOn.js";
 import { usePhotoTryOn } from "../../hooks/usePhotoTryOn.js";
@@ -173,14 +173,16 @@ export default function TryOnStudio({
   const [reloading, setReloading] = useState(false);
 
   const baseTryFrame = frames.find((x) => x.id === tryId) ?? frames[0] ?? null;
-  const tryFrame = baseTryFrame && tryModel
-    ? { ...baseTryFrame, modelo: tryModel.id, forma: tryModel.forma }
-    : baseTryFrame;
+  const tryFrame = useMemo(() => (
+    baseTryFrame && tryModel
+      ? { ...baseTryFrame, modelo: tryModel.id, forma: tryModel.forma }
+      : baseTryFrame
+  ), [baseTryFrame, tryModel]);
   // El motor de foto busca la montura en `frames`; se reemplaza la activa para
   // que respete el modelo 3D elegido en el selector.
-  const framesForTryOn = tryFrame
-    ? frames.map((f) => (f.id === tryId ? tryFrame : f))
-    : frames;
+  const framesForTryOn = useMemo(() => (
+    tryFrame ? frames.map((f) => (f.id === tryId ? tryFrame : f)) : frames
+  ), [frames, tryId, tryFrame]);
 
   const {
     videoRef,

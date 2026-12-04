@@ -181,6 +181,7 @@
 .tryon__camoff { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: .4rem; padding: 1.2rem; text-align: center; background: rgba(0, 0, 0, .74); border-radius: 12px; color: #f2f7fb; }
 .tryon__camoff small { color: #c6d3e0; max-width: 42ch; }
 .tryon__picker { display: grid; gap: .5rem; }
+.tryon__model { margin-top: .2rem; }
 .tryon__strip { display: flex; gap: .5rem; overflow-x: auto; padding: .15rem .15rem .5rem; scroll-snap-type: x proximity; scrollbar-width: thin; }
 .tryon__strip-btn { flex: 0 0 124px; scroll-snap-align: start; display: grid; gap: .2rem; padding: .4rem; border-radius: 10px; border: 1px solid var(--border-glass); background: var(--bg-elevated); color: var(--text-secondary); cursor: pointer; text-align: left; font-family: var(--font-sans); transition: border-color .2s ease, transform .2s ease; }
 .tryon__strip-btn:hover { border-color: var(--border-accent); transform: translateY(-1px); }

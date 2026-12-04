@@ -7,6 +7,8 @@ export interface TryFrame {
   id: string;
   nombre: string;
   forma: string;
+  /** Id del GLB en `manifest.models` (lo asigna el front, no el backend). */
+  modelo?: string;
   marca?: string;
   precio_rango?: string;
   tipo_lente?: string;

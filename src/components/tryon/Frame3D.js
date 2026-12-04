@@ -419,7 +419,6 @@ export class GlassesAR {
     // montura nazca con el tamaño correcto y no se vea pequeña.
     const { ipd, ...dims } = frameDims(frame, metrics);
 
-    const forma = frame?.forma || "rectangular";
     const targetWidth = glbTargetWidth(frame, { ipd_mm_est: ipd });
     // El `scale` del manifest se calibró contra una guía genérica de la página
     // de ajuste. Cuando hay ancho total y una IPD (real o estándar) el ancho ya

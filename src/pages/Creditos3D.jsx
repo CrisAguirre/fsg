@@ -19,10 +19,17 @@ function Creditos3D() {
       })
       .then((data) => {
         if (!alive) return;
-        const entries = ORDEN
-          .filter((forma) => data?.[forma])
-          .map((forma) => ({ forma, ...data[forma] }));
-        setCredits(entries);
+        const models = data?.models && typeof data.models === 'object'
+          ? Object.entries(data.models).map(([id, entry]) => ({ id, ...entry }))
+          : ORDEN
+            .filter((forma) => data?.[forma])
+            .map((forma) => ({ id: forma, forma, ...data[forma] }));
+        models.sort((a, b) => {
+          const ia = ORDEN.indexOf(a.forma);
+          const ib = ORDEN.indexOf(b.forma);
+          return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib) || String(a.id).localeCompare(String(b.id));
+        });
+        setCredits(models);
       })
       .catch(() => {
         if (alive) setError('No se pudo cargar el manifest de modelos 3D.');
@@ -37,11 +44,13 @@ function Creditos3D() {
         <header className="credits__header">
           <h1>Créditos de los <span className="text-gradient">modelos 3D</span></h1>
           <p>
-            Las monturas del probador virtual son obras de terceros distribuidas
-            bajo <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">Creative Commons Atribución 4.0 (CC BY 4.0)</a>{' '}
+            Las monturas del probador virtual son obras de terceros. Los modelos con
+            licencia confirmada se distribuyen bajo{' '}
+            <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">Creative Commons Atribución 4.0 (CC BY 4.0)</a>{' '}
             o <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">Dominio Público (CC0 1.0)</a>.
-            Grupo Prisma Visión las adapta para el try-on; la licencia no implica
-            respaldo de los autores.
+            Las variantes marcadas como <b>atribución pendiente</b> están integradas
+            temporalmente y requieren completar autor, fuente y licencia. Grupo Prisma
+            Visión las adapta para el try-on; la licencia no implica respaldo de los autores.
           </p>
           <p className="credits__note">
             Los archivos se normalizan en tiempo de ejecución (centrado, rotación,
@@ -55,10 +64,14 @@ function Creditos3D() {
 
         <div className="credits__grid">
           {credits.map((item) => (
-            <article className="glass credits__card" key={item.forma}>
+            <article className="glass credits__card" key={item.id}>
               <div className="credits__card-head">
                 <span className="tag tag--highlight">{item.forma}</span>
-                <span className="tag">{(item.license || 'CC BY 4.0').replace(/-/g, ' ')}</span>
+                <span className="tag">
+                  {item.license && item.license !== 'PENDIENTE'
+                    ? item.license.replace(/-/g, ' ')
+                    : 'Atribución pendiente'}
+                </span>
               </div>
               <h2>{item.title || item.file}</h2>
               <p className="credits__author">
@@ -67,7 +80,7 @@ function Creditos3D() {
                   ? <a href={item.author_url} target="_blank" rel="noopener noreferrer">{item.author || 'enlace'}</a>
                   : (item.author || 'sin dato')}
               </p>
-              {item.source_url && (
+              {item.source_url && item.source_url !== 'Pendiente' && (
                 <p className="credits__source">
                   <a href={item.source_url} target="_blank" rel="noopener noreferrer">Ver obra original ↗</a>
                 </p>

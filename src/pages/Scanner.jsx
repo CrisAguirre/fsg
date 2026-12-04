@@ -206,7 +206,7 @@ export default function Scanner() {
     tryLens,
     lensStyle,
     showOriginal,
-    frames,
+    frames: framesForTryOn,
     setArOk,
     use3D,
     lightweight,

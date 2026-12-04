@@ -1,13 +1,19 @@
 {
-  "_comment": "Modelos 3D por forma para el probador. rot en grados [x,y,z]; y en unidades IPD. ATRIBUCIÓN PENDIENTE: los 7 modelos nuevos aún no tienen licencia confirmada.",
+  "_comment": "Modelos 3D por forma y catálogo completo de modelos. rot en grados [x,y,z]; y en unidades IPD. ATRIBUCIÓN PENDIENTE en las variantes.",
   "rectangular": {
     "file": "rectangular.glb",
-    "rot": [0, 0, 0],
+    "rot": [
+      0,
+      0,
+      0
+    ],
     "y": 0,
     "scale": 1,
     "lensMaterials": [],
     "lensOpacity": 0.16,
-    "frameMaterials": ["material_0"],
+    "frameMaterials": [
+      "material_0"
+    ],
     "frameMaterial": "acetato",
     "source": "black_rectangular_eyeglasses.glb",
     "title": "Black Rectangular Eyeglasses",
@@ -20,12 +26,23 @@
   },
   "cuadrado": {
     "file": "cuadrado.glb",
-    "rot": [0, 0, 0],
+    "rot": [
+      0,
+      0,
+      0
+    ],
     "y": 0,
     "scale": 1,
-    "lensMaterials": ["cristalLavanett"],
+    "lensMaterials": [
+      "cristalLavanett"
+    ],
     "lensOpacity": 0.16,
-    "frameMaterials": ["plasticoRojo", "metalicoLavanett", "plasticoRojo2", "material_0"],
+    "frameMaterials": [
+      "plasticoRojo",
+      "metalicoLavanett",
+      "plasticoRojo2",
+      "material_0"
+    ],
     "frameMaterial": "acetato",
     "source": "square+plain_glasses.glb",
     "title": "Square Plain Glasses",
@@ -38,12 +55,20 @@
   },
   "redondo": {
     "file": "redondo.glb",
-    "rot": [0, 0, 0],
+    "rot": [
+      0,
+      0,
+      0
+    ],
     "y": 0,
     "scale": 1,
-    "lensMaterials": ["3_Cargobike_BoxGlass3"],
+    "lensMaterials": [
+      "3_Cargobike_BoxGlass3"
+    ],
     "lensOpacity": 0.16,
-    "frameMaterials": ["03___Default"],
+    "frameMaterials": [
+      "03___Default"
+    ],
     "frameMaterial": "metal",
     "source": "ray_ban_circle_glasses.glb",
     "title": "Round Metal Glasses",
@@ -56,12 +81,20 @@
   },
   "oval": {
     "file": "oval.glb",
-    "rot": [0, 0, 0],
+    "rot": [
+      0,
+      0,
+      0
+    ],
     "y": -0.04,
     "scale": 0.82,
-    "lensMaterials": ["Grey-green tinted lens"],
+    "lensMaterials": [
+      "Grey-green tinted lens"
+    ],
     "lensOpacity": 0.16,
-    "frameMaterials": ["Tortoiseshell acetate"],
+    "frameMaterials": [
+      "Tortoiseshell acetate"
+    ],
     "frameMaterial": "carey",
     "source": "sunglasses.glb (sunglasses-453a7394)",
     "title": "Sunglasses (Tortoiseshell Acetate)",
@@ -74,12 +107,20 @@
   },
   "aviador": {
     "file": "aviador.glb",
-    "rot": [0, 0, 0],
+    "rot": [
+      0,
+      0,
+      0
+    ],
     "y": 0,
     "scale": 1,
-    "lensMaterials": ["Aviator_Glasses"],
+    "lensMaterials": [
+      "Aviator_Glasses"
+    ],
     "lensOpacity": 0.16,
-    "frameMaterials": ["Material"],
+    "frameMaterials": [
+      "Material"
+    ],
     "frameMaterial": "metal",
     "source": "aviator_glasses.glb",
     "title": "Aviator Glasses",
@@ -92,12 +133,24 @@
   },
   "wayfarer": {
     "file": "wayfarer.glb",
-    "rot": [0, 0, 0],
+    "rot": [
+      0,
+      0,
+      0
+    ],
     "y": 0,
     "scale": 1,
-    "lensMaterials": ["MOSCOT_ZEV_TT_SE"],
+    "lensMaterials": [
+      "MOSCOT_ZEV_TT_SE"
+    ],
     "lensOpacity": 0.16,
-    "frameMaterials": ["Rims", "NosePars", "Temples", "EndPieces", "Bridge"],
+    "frameMaterials": [
+      "Rims",
+      "NosePars",
+      "Temples",
+      "EndPieces",
+      "Bridge"
+    ],
     "frameMaterial": "acetato",
     "source": "glasses_-_moscot_zev-tt_se.glb",
     "title": "Moscot Zev Wayfarer",
@@ -110,12 +163,21 @@
   },
   "cat-eye": {
     "file": "cat-eye.glb",
-    "rot": [0, 0, 0],
+    "rot": [
+      0,
+      0,
+      0
+    ],
     "y": 0,
     "scale": 1,
-    "lensMaterials": ["Glass.001"],
+    "lensMaterials": [
+      "Glass.001"
+    ],
     "lensOpacity": 0.16,
-    "frameMaterials": ["Material.001", "Material.002"],
+    "frameMaterials": [
+      "Material.001",
+      "Material.002"
+    ],
     "frameMaterial": "acetato",
     "source": "cat_eye_glasses.glb",
     "title": "Cat Eye Glasses",
@@ -128,12 +190,25 @@
   },
   "rimless": {
     "file": "rimless.glb",
-    "rot": [0, 0, 0],
+    "rot": [
+      0,
+      0,
+      0
+    ],
     "y": 0,
     "scale": 1,
-    "lensMaterials": ["lens"],
+    "lensMaterials": [
+      "lens"
+    ],
     "lensOpacity": 0.16,
-    "frameMaterials": ["metalFrame", "black", "brown", "white", "material", "Material.001"],
+    "frameMaterials": [
+      "metalFrame",
+      "black",
+      "brown",
+      "white",
+      "material",
+      "Material.001"
+    ],
     "frameMaterial": "metal",
     "source": "eyeglasses_specs.glb",
     "title": "Rimless Eyeglasses",
@@ -143,5 +218,840 @@
     "license": "PENDIENTE",
     "license_url": "",
     "modified": "Integrado y orientado de frente (atribución pendiente)."
+  },
+  "models": {
+    "rectangular": {
+      "file": "rectangular.glb",
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "y": 0,
+      "scale": 1,
+      "lensMaterials": [],
+      "lensOpacity": 0.16,
+      "frameMaterials": [
+        "material_0"
+      ],
+      "frameMaterial": "acetato",
+      "source": "black_rectangular_eyeglasses.glb",
+      "title": "Black Rectangular Eyeglasses",
+      "author": "Pendiente de atribución",
+      "author_url": "",
+      "source_url": "Pendiente",
+      "license": "PENDIENTE",
+      "license_url": "",
+      "modified": "Integrado y orientado de frente (atribución pendiente).",
+      "forma": "rectangular"
+    },
+    "rectangular-metal": {
+      "forma": "rectangular",
+      "file": "models/rectangular-metal.glb",
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "y": 0,
+      "scale": 1,
+      "lensOpacity": 0.16,
+      "lensMaterials": [],
+      "frameMaterials": [
+        "material_0"
+      ],
+      "frameMaterial": "metal",
+      "source": "black_rectangular_metal-frame_eyeglasses.glb",
+      "title": "Rectangular Metal Frame",
+      "author": "Pendiente de atribución",
+      "author_url": "",
+      "source_url": "Pendiente",
+      "license": "PENDIENTE",
+      "license_url": "",
+      "modified": "Integrado para el probador virtual (atribución pendiente)."
+    },
+    "rectangular-white": {
+      "forma": "rectangular",
+      "file": "models/rectangular-white.glb",
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "y": 0,
+      "scale": 1,
+      "lensOpacity": 0.16,
+      "lensMaterials": [
+        "ASSET_MAT_MR.001",
+        "ASSET_MAT_MR.002"
+      ],
+      "frameMaterials": [
+        "ASSET_MAT_MR.003"
+      ],
+      "frameMaterial": "mixto",
+      "source": "gafas_blanca__adiadas.glb",
+      "title": "Adidas White Sport",
+      "author": "Pendiente de atribución",
+      "author_url": "",
+      "source_url": "Pendiente",
+      "license": "PENDIENTE",
+      "license_url": "",
+      "modified": "Integrado para el probador virtual (atribución pendiente)."
+    },
+    "rectangular-adidas": {
+      "forma": "rectangular",
+      "file": "models/rectangular-adidas.glb",
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "y": 0,
+      "scale": 1,
+      "lensOpacity": 0.16,
+      "lensMaterials": [
+        "ASSET_MAT_MR.001",
+        "ASSET_MAT_MR.002"
+      ],
+      "frameMaterials": [
+        "ASSET_MAT_MR.003"
+      ],
+      "frameMaterial": "mixto",
+      "source": "gafas_negras_adi_das.glb",
+      "title": "Adidas Black Sport",
+      "author": "Pendiente de atribución",
+      "author_url": "",
+      "source_url": "Pendiente",
+      "license": "PENDIENTE",
+      "license_url": "",
+      "modified": "Integrado para el probador virtual (atribución pendiente)."
+    },
+    "rectangular-cam": {
+      "forma": "rectangular",
+      "file": "models/rectangular-cam.glb",
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "y": 0,
+      "scale": 1,
+      "lensOpacity": 0.16,
+      "lensMaterials": [
+        "Glass_Lenses"
+      ],
+      "frameMaterials": [
+        "hdb7",
+        "camera_innerSheath",
+        "silver",
+        "shinyBlack",
+        "nosepadMatteBlack",
+        "speaker",
+        "logoBacking",
+        "standardMetal"
+      ],
+      "frameMaterial": "mixto",
+      "source": "pervert_glasses.glb",
+      "title": "Camera Glasses",
+      "author": "Pendiente de atribución",
+      "author_url": "",
+      "source_url": "Pendiente",
+      "license": "PENDIENTE",
+      "license_url": "",
+      "modified": "Integrado para el probador virtual (atribución pendiente)."
+    },
+    "rectangular-cam2": {
+      "forma": "rectangular",
+      "file": "models/rectangular-cam2.glb",
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "y": 0,
+      "scale": 1,
+      "lensOpacity": 0.16,
+      "lensMaterials": [
+        "Glass_Lenses"
+      ],
+      "frameMaterials": [
+        "Gold",
+        "Frame_ShinyBlack",
+        "Glass_Logo_L",
+        "Glass_Logo_R",
+        "speakers",
+        "logoBacking",
+        "StandardMetal"
+      ],
+      "frameMaterial": "mixto",
+      "source": "pervert_glasses_4.glb",
+      "title": "Camera Glasses Gold",
+      "author": "Pendiente de atribución",
+      "author_url": "",
+      "source_url": "Pendiente",
+      "license": "PENDIENTE",
+      "license_url": "",
+      "modified": "Integrado para el probador virtual (atribución pendiente)."
+    },
+    "rectangular-safety": {
+      "forma": "rectangular",
+      "file": "models/rectangular-safety.glb",
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "y": 0,
+      "scale": 1,
+      "lensOpacity": 0.16,
+      "lensMaterials": [
+        "Material.007"
+      ],
+      "frameMaterials": [
+        "Main_Frame",
+        "Metal_Frame",
+        "Second_Frame"
+      ],
+      "frameMaterial": "mixto",
+      "source": "safety_glasses_gross.glb",
+      "title": "Safety Glasses",
+      "author": "Pendiente de atribución",
+      "author_url": "",
+      "source_url": "Pendiente",
+      "license": "PENDIENTE",
+      "license_url": "",
+      "modified": "Integrado para el probador virtual (atribución pendiente)."
+    },
+    "cuadrado": {
+      "file": "cuadrado.glb",
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "y": 0,
+      "scale": 1,
+      "lensMaterials": [
+        "cristalLavanett"
+      ],
+      "lensOpacity": 0.16,
+      "frameMaterials": [
+        "plasticoRojo",
+        "metalicoLavanett",
+        "plasticoRojo2",
+        "material_0"
+      ],
+      "frameMaterial": "acetato",
+      "source": "square+plain_glasses.glb",
+      "title": "Square Plain Glasses",
+      "author": "Pendiente de atribución",
+      "author_url": "",
+      "source_url": "Pendiente",
+      "license": "PENDIENTE",
+      "license_url": "",
+      "modified": "Integrado y orientado de frente (atribución pendiente).",
+      "forma": "cuadrado"
+    },
+    "cuadrado-black": {
+      "forma": "cuadrado",
+      "file": "models/cuadrado-black.glb",
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "y": 0,
+      "scale": 1,
+      "lensOpacity": 0.16,
+      "lensMaterials": [],
+      "frameMaterials": [
+        "material_0"
+      ],
+      "frameMaterial": "acetato",
+      "source": "black_square_eyeglasses.glb",
+      "title": "Black Square Eyeglasses",
+      "author": "Pendiente de atribución",
+      "author_url": "",
+      "source_url": "Pendiente",
+      "license": "PENDIENTE",
+      "license_url": "",
+      "modified": "Integrado para el probador virtual (atribución pendiente)."
+    },
+    "cuadrado-hipster": {
+      "forma": "cuadrado",
+      "file": "models/cuadrado-hipster.glb",
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "y": 0,
+      "scale": 1,
+      "lensOpacity": 0.16,
+      "lensMaterials": [],
+      "frameMaterials": [
+        "default"
+      ],
+      "frameMaterial": "acetato",
+      "source": "hipster_glasses_eyewear_spectacles.glb",
+      "title": "Hipster Eyewear",
+      "author": "Pendiente de atribución",
+      "author_url": "",
+      "source_url": "Pendiente",
+      "license": "PENDIENTE",
+      "license_url": "",
+      "modified": "Integrado para el probador virtual (atribución pendiente)."
+    },
+    "redondo": {
+      "file": "redondo.glb",
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "y": 0,
+      "scale": 1,
+      "lensMaterials": [
+        "3_Cargobike_BoxGlass3"
+      ],
+      "lensOpacity": 0.16,
+      "frameMaterials": [
+        "03___Default"
+      ],
+      "frameMaterial": "metal",
+      "source": "ray_ban_circle_glasses.glb",
+      "title": "Round Metal Glasses",
+      "author": "Pendiente de atribución",
+      "author_url": "",
+      "source_url": "Pendiente",
+      "license": "PENDIENTE",
+      "license_url": "",
+      "modified": "Integrado y orientado de frente (atribución pendiente).",
+      "forma": "redondo"
+    },
+    "redondo-black": {
+      "forma": "redondo",
+      "file": "models/redondo-black.glb",
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "y": 0,
+      "scale": 1,
+      "lensOpacity": 0.16,
+      "lensMaterials": [],
+      "frameMaterials": [
+        "material_0"
+      ],
+      "frameMaterial": "acetato",
+      "source": "black_round_eyeglasses.glb",
+      "title": "Black Round Eyeglasses",
+      "author": "Pendiente de atribución",
+      "author_url": "",
+      "source_url": "Pendiente",
+      "license": "PENDIENTE",
+      "license_url": "",
+      "modified": "Integrado para el probador virtual (atribución pendiente)."
+    },
+    "redondo-small": {
+      "forma": "redondo",
+      "file": "models/redondo-small.glb",
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "y": 0,
+      "scale": 1,
+      "lensOpacity": 0.16,
+      "lensMaterials": [],
+      "frameMaterials": [
+        "DefaultMaterial"
+      ],
+      "frameMaterial": "metal",
+      "source": "glasses_circle_small.glb",
+      "title": "Small Circle Glasses",
+      "author": "Pendiente de atribución",
+      "author_url": "",
+      "source_url": "Pendiente",
+      "license": "PENDIENTE",
+      "license_url": "",
+      "modified": "Integrado para el probador virtual (atribución pendiente)."
+    },
+    "oval": {
+      "file": "oval.glb",
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "y": -0.04,
+      "scale": 0.82,
+      "lensMaterials": [
+        "Grey-green tinted lens"
+      ],
+      "lensOpacity": 0.16,
+      "frameMaterials": [
+        "Tortoiseshell acetate"
+      ],
+      "frameMaterial": "carey",
+      "source": "sunglasses.glb (sunglasses-453a7394)",
+      "title": "Sunglasses (Tortoiseshell Acetate)",
+      "author": "Innerscene 3D Parts Library",
+      "author_url": "https://www.innerscene.com",
+      "source_url": "https://www.innerscene.com/tools/library/3d-parts/sunglasses-453a7394",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "modified": "Centrado, escalado por IPD y cristales aclarados para try-on.",
+      "forma": "oval"
+    },
+    "oval-specs": {
+      "forma": "oval",
+      "file": "models/oval-specs.glb",
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "y": 0,
+      "scale": 1,
+      "lensOpacity": 0.16,
+      "lensMaterials": [
+        "Material.004"
+      ],
+      "frameMaterials": [
+        "Material.005"
+      ],
+      "frameMaterial": "acetato",
+      "source": "eyeglass_specs2.glb",
+      "title": "Oval Eyeglasses Specs",
+      "author": "Pendiente de atribución",
+      "author_url": "",
+      "source_url": "Pendiente",
+      "license": "PENDIENTE",
+      "license_url": "",
+      "modified": "Integrado para el probador virtual (atribución pendiente)."
+    },
+    "aviador": {
+      "file": "aviador.glb",
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "y": 0,
+      "scale": 1,
+      "lensMaterials": [
+        "Aviator_Glasses"
+      ],
+      "lensOpacity": 0.16,
+      "frameMaterials": [
+        "Material"
+      ],
+      "frameMaterial": "metal",
+      "source": "aviator_glasses.glb",
+      "title": "Aviator Glasses",
+      "author": "Pendiente de atribución",
+      "author_url": "",
+      "source_url": "Pendiente",
+      "license": "PENDIENTE",
+      "license_url": "",
+      "modified": "Integrado y orientado de frente (atribución pendiente).",
+      "forma": "aviador"
+    },
+    "aviador-red": {
+      "forma": "aviador",
+      "file": "models/aviador-red.glb",
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "y": 0,
+      "scale": 1,
+      "lensOpacity": 0.16,
+      "lensMaterials": [
+        "vidrio.001"
+      ],
+      "frameMaterials": [
+        "Metal",
+        "negro.001",
+        "SVGMat"
+      ],
+      "frameMaterial": "metal",
+      "source": "gafas_aviator_red.glb",
+      "title": "Red Aviator",
+      "author": "Pendiente de atribución",
+      "author_url": "",
+      "source_url": "Pendiente",
+      "license": "PENDIENTE",
+      "license_url": "",
+      "modified": "Integrado para el probador virtual (atribución pendiente)."
+    },
+    "aviador-orange": {
+      "forma": "aviador",
+      "file": "models/aviador-orange.glb",
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "y": 0,
+      "scale": 1,
+      "lensOpacity": 0.16,
+      "lensMaterials": [
+        "Material.001",
+        "Material.002",
+        "Material.003"
+      ],
+      "frameMaterials": [
+        "material.006",
+        "material.004",
+        "material.005",
+        "Material.004"
+      ],
+      "frameMaterial": "acetato",
+      "source": "gafas_polaoid_orange.glb",
+      "title": "Polaroid Orange",
+      "author": "Pendiente de atribución",
+      "author_url": "",
+      "source_url": "Pendiente",
+      "license": "PENDIENTE",
+      "license_url": "",
+      "modified": "Integrado para el probador virtual (atribución pendiente)."
+    },
+    "wayfarer": {
+      "file": "wayfarer.glb",
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "y": 0,
+      "scale": 1,
+      "lensMaterials": [
+        "MOSCOT_ZEV_TT_SE"
+      ],
+      "lensOpacity": 0.16,
+      "frameMaterials": [
+        "Rims",
+        "NosePars",
+        "Temples",
+        "EndPieces",
+        "Bridge"
+      ],
+      "frameMaterial": "acetato",
+      "source": "glasses_-_moscot_zev-tt_se.glb",
+      "title": "Moscot Zev Wayfarer",
+      "author": "Pendiente de atribución",
+      "author_url": "",
+      "source_url": "Pendiente",
+      "license": "PENDIENTE",
+      "license_url": "",
+      "modified": "Integrado y orientado de frente (atribución pendiente).",
+      "forma": "wayfarer"
+    },
+    "wayfarer-moscot": {
+      "forma": "wayfarer",
+      "file": "models/wayfarer-moscot.glb",
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "y": 0,
+      "scale": 1,
+      "lensOpacity": 0.16,
+      "lensMaterials": [
+        "glass"
+      ],
+      "frameMaterials": [
+        "Material.001",
+        "glass.001"
+      ],
+      "frameMaterial": "acetato",
+      "source": "eyewear_moscot_d_black.glb",
+      "title": "Moscot D Black",
+      "author": "Pendiente de atribución",
+      "author_url": "",
+      "source_url": "Pendiente",
+      "license": "PENDIENTE",
+      "license_url": "",
+      "modified": "Integrado para el probador virtual (atribución pendiente)."
+    },
+    "wayfarer-orange": {
+      "forma": "wayfarer",
+      "file": "models/wayfarer-orange.glb",
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "y": 0,
+      "scale": 1,
+      "lensOpacity": 0.16,
+      "lensMaterials": [
+        "LOD_Instalod_Material_GLTF.010"
+      ],
+      "frameMaterials": [
+        "LOD_Instalod_Material_GLTF.008",
+        "LOD_Instalod_Material_GLTF.009",
+        "X501_GLTF.001"
+      ],
+      "frameMaterial": "acetato",
+      "source": "gafas_rayban_classicgross_orange.glb",
+      "title": "Ray-Ban Classic Orange",
+      "author": "Pendiente de atribución",
+      "author_url": "",
+      "source_url": "Pendiente",
+      "license": "PENDIENTE",
+      "license_url": "",
+      "modified": "Integrado para el probador virtual (atribución pendiente)."
+    },
+    "wayfarer-plastic": {
+      "forma": "wayfarer",
+      "file": "models/wayfarer-plastic.glb",
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "y": 0,
+      "scale": 1,
+      "lensOpacity": 0.16,
+      "lensMaterials": [],
+      "frameMaterials": [],
+      "frameMaterial": "acetato",
+      "source": "plastic_sunglasses.glb",
+      "title": "Plastic Sunglasses",
+      "author": "Pendiente de atribución",
+      "author_url": "",
+      "source_url": "Pendiente",
+      "license": "PENDIENTE",
+      "license_url": "",
+      "modified": "Integrado para el probador virtual (atribución pendiente)."
+    },
+    "wayfarer-rims": {
+      "forma": "wayfarer",
+      "file": "models/wayfarer-rims.glb",
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "y": 0,
+      "scale": 1,
+      "lensOpacity": 0.16,
+      "lensMaterials": [],
+      "frameMaterials": [
+        "glasses"
+      ],
+      "frameMaterial": "acetato",
+      "source": "wayfarer_sunglasses_eyeglasses_rims.glb",
+      "title": "Wayfarer Rims",
+      "author": "Pendiente de atribución",
+      "author_url": "",
+      "source_url": "Pendiente",
+      "license": "PENDIENTE",
+      "license_url": "",
+      "modified": "Integrado para el probador virtual (atribución pendiente)."
+    },
+    "cat-eye": {
+      "file": "cat-eye.glb",
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "y": 0,
+      "scale": 1,
+      "lensMaterials": [
+        "Glass.001"
+      ],
+      "lensOpacity": 0.16,
+      "frameMaterials": [
+        "Material.001",
+        "Material.002"
+      ],
+      "frameMaterial": "acetato",
+      "source": "cat_eye_glasses.glb",
+      "title": "Cat Eye Glasses",
+      "author": "Pendiente de atribución",
+      "author_url": "",
+      "source_url": "Pendiente",
+      "license": "PENDIENTE",
+      "license_url": "",
+      "modified": "Integrado y orientado de frente (atribución pendiente).",
+      "forma": "cat-eye"
+    },
+    "cat-eye-9": {
+      "forma": "cat-eye",
+      "file": "models/cat-eye-9.glb",
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "y": 0,
+      "scale": 1,
+      "lensOpacity": 0.16,
+      "lensMaterials": [
+        "CRISTAL.001"
+      ],
+      "frameMaterials": [
+        "Metal.003",
+        "PATILLAS.001",
+        "Metal.002",
+        "LOGO.002"
+      ],
+      "frameMaterial": "metal",
+      "source": "gafas_catier_9.glb",
+      "title": "Cat Eye 9",
+      "author": "Pendiente de atribución",
+      "author_url": "",
+      "source_url": "Pendiente",
+      "license": "PENDIENTE",
+      "license_url": "",
+      "modified": "Integrado para el probador virtual (atribución pendiente)."
+    },
+    "cat-eye-alt": {
+      "forma": "cat-eye",
+      "file": "models/cat-eye-alt.glb",
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "y": 0,
+      "scale": 1,
+      "lensOpacity": 0.16,
+      "lensMaterials": [
+        "phong1SG"
+      ],
+      "frameMaterials": [
+        "blinn2SG"
+      ],
+      "frameMaterial": "acetato",
+      "source": "cat-eye_glasses.glb",
+      "title": "Cat Eye Alt",
+      "author": "Pendiente de atribución",
+      "author_url": "",
+      "source_url": "Pendiente",
+      "license": "PENDIENTE",
+      "license_url": "",
+      "modified": "Integrado para el probador virtual (atribución pendiente)."
+    },
+    "rimless": {
+      "file": "rimless.glb",
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "y": 0,
+      "scale": 1,
+      "lensMaterials": [
+        "lens"
+      ],
+      "lensOpacity": 0.16,
+      "frameMaterials": [
+        "metalFrame",
+        "black",
+        "brown",
+        "white",
+        "material",
+        "Material.001"
+      ],
+      "frameMaterial": "metal",
+      "source": "eyeglasses_specs.glb",
+      "title": "Rimless Eyeglasses",
+      "author": "Pendiente de atribución",
+      "author_url": "",
+      "source_url": "Pendiente",
+      "license": "PENDIENTE",
+      "license_url": "",
+      "modified": "Integrado y orientado de frente (atribución pendiente).",
+      "forma": "rimless"
+    },
+    "rimless-gold": {
+      "forma": "rimless",
+      "file": "models/rimless-gold.glb",
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "y": 0,
+      "scale": 1,
+      "lensOpacity": 0.16,
+      "lensMaterials": [
+        "Material.028",
+        "Material.029"
+      ],
+      "frameMaterials": [
+        "Material.002",
+        "Material.003",
+        "Material.004",
+        "Material.006",
+        "Material.007",
+        "Material.008",
+        "Material.009",
+        "Material.010",
+        "Material.011",
+        "Material.012",
+        "Material.013",
+        "Material.014",
+        "Material.015",
+        "Material.016",
+        "Material.017",
+        "Material.018",
+        "Material.019",
+        "Material.020",
+        "Material.021",
+        "Material.030",
+        "Material.031"
+      ],
+      "frameMaterial": "metal",
+      "source": "eyeglasses_specs_gold.glb",
+      "title": "Rimless Gold Eyeglasses",
+      "author": "Pendiente de atribución",
+      "author_url": "",
+      "source_url": "Pendiente",
+      "license": "PENDIENTE",
+      "license_url": "",
+      "modified": "Integrado para el probador virtual (atribución pendiente)."
+    },
+    "rimless-titanium": {
+      "forma": "rimless",
+      "file": "models/rimless-titanium.glb",
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "y": 0,
+      "scale": 1,
+      "lensOpacity": 0.16,
+      "lensMaterials": [
+        "glass"
+      ],
+      "frameMaterials": [
+        "SVGMat",
+        "handle",
+        "nose_piece",
+        "material",
+        "body_texture"
+      ],
+      "frameMaterial": "metal",
+      "source": "titanium_plain_frame_glass (1).glb",
+      "title": "Titanium Plain Frame",
+      "author": "Pendiente de atribución",
+      "author_url": "",
+      "source_url": "Pendiente",
+      "license": "PENDIENTE",
+      "license_url": "",
+      "modified": "Integrado para el probador virtual (atribución pendiente)."
+    }
   }
 }

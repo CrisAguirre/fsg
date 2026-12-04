@@ -8,27 +8,22 @@ import { frameColorHex, frameMaterialProfile, isDarkColor, lensKind, LENS_KIND }
 import { lensPreset, mixLensColor } from "./lensStyle.js";
 import { applySurfaceDetail, getSurfaceTextures } from "./surfaceTextures.js";
 import { setupStudioEnvironment, disposeStudioEnvironment, addStudioLights } from "./studioEnvironment.js";
+import { loadGlbManifest } from "../../lib/glbModels.js";
 
-const MANIFEST_URL = "/glasses/manifest.json";
 const DEFAULT_WIDTH = 2.1; // ancho total de montura en unidades IPD
 
-let manifestPromise = null;
 const gltfCache = new Map();
 const lumaCache = new Map();
 
 const deg = (v) => (Number(v) || 0) * Math.PI / 180;
 
 export async function loadManifest() {
-  if (!manifestPromise) {
-    manifestPromise = fetch(MANIFEST_URL, { cache: "force-cache" })
-      .then((r) => (r.ok ? r.json() : {}))
-      .catch(() => ({}));
-  }
-  return manifestPromise;
+  return loadGlbManifest();
 }
 
 /**
  * @typedef {Object} GlbEntry
+ * @property {string} id
  * @property {string} forma
  * @property {string} url
  * @property {number[]} rot
@@ -50,10 +45,12 @@ export async function loadManifest() {
  * @property {string} license_url
  */
 
-function normalizeEntry(forma, raw) {
+function normalizeEntry(modelId, raw) {
   if (!raw) return null;
+  const forma = raw.forma || modelId;
   const file = String(raw.file || `${forma}.glb`);
   return {
+    id: modelId,
     forma,
     url: file.startsWith("/") ? file : `/glasses/${file}`,
     rot: Array.isArray(raw.rot) ? raw.rot : [0, 0, 0],
@@ -79,11 +76,14 @@ function normalizeEntry(forma, raw) {
 export async function getGlbEntry(forma) {
   if (!forma) return null;
   const manifest = await loadManifest();
-  const raw = manifest?.[forma];
+  // `forma` puede ser el id de un modelo del catálogo (`models`) o una forma.
+  const raw = manifest?.models?.[forma] || manifest?.[forma];
   if (raw) return normalizeEntry(forma, raw);
   // Compatibilidad con la convención anterior: public/glasses/<forma>.glb.
   // Solo se prueba si el manifest no tiene ninguna forma declarada.
-  const forms = Object.keys(manifest || {}).filter((k) => !k.startsWith("_"));
+  const forms = Object.keys(manifest || {}).filter(
+    (k) => !k.startsWith("_") && k !== "models",
+  );
   if (forms.length) return null;
   const url = `/glasses/${forma}.glb`;
   try {
@@ -100,8 +100,8 @@ export async function glbDisponible(forma) {
 }
 
 /**
- * Carga (con caché) el GLB de una forma.
- * @param {string} [forma]
+ * Carga (con caché) el GLB de una forma o de un modelo del catálogo.
+ * @param {string} [forma] id de modelo (`models`) o forma
  * @returns {Promise<null|{gltf: import("three/addons/loaders/GLTFLoader.js").GLTF, entry: GlbEntry}>}
  */
 export async function loadGlb(forma) {

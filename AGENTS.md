@@ -64,6 +64,7 @@ src/
 │   ├── connection.js              # detección pura de red lenta/ahorro de datos + override manual
 │   ├── faceLabels.js              # formas y etiquetas faciales (fuente única)
 │   ├── faceLandmarker.js          # landmarker IMAGE compartido (GPU → CPU)
+│   ├── frameAdjust.js             # límites + conversión del ajuste manual de la montura
 │   ├── frameRanking.js            # ranking + diversidad por forma del informe
 │   ├── imageUtils.js              # brillo y normalización de fotos
 │   ├── lensCompatibility.js       # reglas lente ↔ montura ↔ rostro
@@ -78,6 +79,7 @@ src/
 ├── components/ui/UpdatePrompt.jsx  # aviso de versión nueva del PWA (SW en espera)
 ├── components/scanner/
 │   ├── FeedbackBox.jsx            # voto 1-5★
+│   ├── FrameAdjust.jsx            # ajuste fino: Tamaño/Altura/Lados/Girar/Inclinación
 │   ├── FrameStrip.jsx             # tira de monturas recomendadas sobre la foto
 │   ├── LenteDot.jsx               # muestra de tinte
 │   ├── LensControls.jsx           # panel flotante: color, intensidad y opacidad del lente
@@ -139,12 +141,12 @@ npm run lint          # 0 warnings
 npm run lint:eslint   # accesibilidad + hooks (0)
 npm run lint:css      # stylelint (0)
 npm run typecheck     # tsc --checkJs (0)
-npm test              # vitest (119)
+npm test              # vitest (137)
 npm run test:e2e      # playwright (10; `npx playwright install chromium` la primera vez)
 npm run build         # 0 errores y ningún chunk > 500 kB
 npm run test:pose     # 16/16 verificaciones numéricas
 npm run test:alignment # 19/19 anclas 2D/3D (iris + fallback)
-npm run validate:glb  # 8/8 formas con GLB y atribución
+npm run validate:glb  # 8/8 formas + 29 modelos GLB (avisos de licencia pendientes)
 npm run validate:pwa  # manifest, iconos y service worker
 npm run test:pwa      # build + SW registrado + shell offline (vite preview)
 
@@ -180,6 +182,21 @@ Definición de terminado:
 - [ ] Sin fotos ni claves reales en el diff.
 
 ## 4. Estado verificado (2026-12-01)
+
+- **Ajuste fino de la montura: posición e inclinación (2026-12-04):**
+  `FrameAdjust` suma **Altura** y **Lados** (desplazamiento en fracción de IPD,
+  ±25 %) e **Inclinación** (cabeceo frontal/atrás, ±25°) a Tamaño y Girar.
+  `src/lib/frameAdjust.js` centraliza límites, normalización y conversiones
+  (`frameOffsetPx`, `tiltSquash`). `Frame3D` aplica el desplazamiento y el
+  `pitch` sobre la pose sin mover el oclusor craneal; `GlassesOverlay` y
+  `PhotoTryOn` usan el mismo desplazamiento y aproximan el cabeceo con el
+  acortamiento `cos(tilt)`. Controles disponibles en el probador (foto y cámara
+  en vivo) y en el catálogo, con botón **Restablecer** y reinicio al cambiar de
+  montura. En vivo se invierte el eje horizontal porque video y overlays se
+  muestran en espejo. Gate: lint/ESLint/Stylelint/typecheck 0, `npm test`
+  **137/137**, `test:e2e` **10/10**, `build` OK, `test:pose` y
+  `test:alignment` OK, `validate:glb` **29 modelos** (avisos de licencia
+  pendientes). Sin cambios en contratos HTTP ni en la persistencia de fotos.
 
 - **Refactor final de realismo, centrado, navegación, reporte y orientación 3D (2026-12-01):**
   - Realismo: texturas procedurales a **512 px**, cepillado metálico curvado que

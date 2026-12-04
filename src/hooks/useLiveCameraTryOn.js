@@ -140,8 +140,11 @@ export function useLiveCameraTryOn({ tryRef, onError, lightweight = false }) {
                       ar.setLensStyle(t.lensStyle, t.tint);
                       ar.setUserAdjust({
                         scale: t.scale,
-                        rotate: t.rotate,
-                        offsetX: t.offsetX,
+                        // El video y los overlays se ven en espejo (scaleX(-1)):
+                        // se invierte lo horizontal para que el slider mueva la
+                        // montura hacia donde el usuario la ve en pantalla.
+                        rotate: -(t.rotate ?? 0),
+                        offsetX: -(t.offsetX ?? 0),
                         offsetY: t.offsetY,
                         tilt: t.tilt,
                       });
@@ -169,8 +172,9 @@ export function useLiveCameraTryOn({ tryRef, onError, lightweight = false }) {
                   tint: t.tint,
                   lensStyle: t.lensStyle,
                   scale: t.scale,
-                  rotate: t.rotate,
-                  offsetX: t.offsetX,
+                  // Mismo espejo que la vista 3D (ver comentario arriba).
+                  rotate: -(t.rotate ?? 0),
+                  offsetX: -(t.offsetX ?? 0),
                   offsetY: t.offsetY,
                   tilt: t.tilt,
                 });

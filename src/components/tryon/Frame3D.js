@@ -335,7 +335,11 @@ export class GlassesAR {
     // es una pose real y no una heurística de la punta de la nariz.
     const base = estimatePose(lm, cw, ch);
     if (!base) return null;
-    const override = poseOverride?.matrix ? poseFromMatrix(poseOverride.matrix) : poseOverride;
+    // `poseOverride` puede traer una matriz facial y, encima, ejes sueltos
+    // (p. ej. `{ matrix, yaw: 0 }` para fijar el frente en el informe).
+    const override = poseOverride?.matrix
+      ? { ...poseFromMatrix(poseOverride.matrix), ...poseOverride }
+      : poseOverride;
     let pose = override
       ? {
         ...base,

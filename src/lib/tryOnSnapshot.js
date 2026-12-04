@@ -155,7 +155,10 @@ export async function renderTryOnSnapshots({
             landmarks,
             width,
             height,
-            faceMatrix ? { matrix: faceMatrix } : null,
+            // El informe es una vista de evaluación: los lentes deben mirar al
+            // frente. Se conserva el pitch/roll de la foto, pero se anula el
+            // yaw para que las dos monturas no salgan giradas hacia un lado.
+            faceMatrix ? { matrix: faceMatrix, yaw: 0 } : { yaw: 0 },
           );
           if (pose) {
             ctx.drawImage(ar.canvas, 0, 0, width, height);

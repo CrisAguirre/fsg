@@ -199,7 +199,9 @@ Definición de terminado:
   `lib/frameStock.js` oculta **F27 Oval Clásico Metal**
   (sin stock físico) del catálogo, el probador, las recomendaciones y el informe.
   El informe espera al GLB (`whenReady`, 9 s) y compone las dos monturas reales;
-  verificado con MediaPipe + WebGL sobre una foto real. En modo ligero el informe
+  conserva el `pitch`/`roll` de la foto pero anula el `yaw` para que los lentes
+  miren siempre al frente en la vista de evaluación. Verificado con MediaPipe +
+  WebGL sobre una foto real y sobre un rostro 3/4. En modo ligero el informe
   mantiene el GLB (es la salida principal) con canvas/JPEG reducidos. Gate:
   lint/ESLint/Stylelint/typecheck 0, `npm test` **128/128**, `test:e2e` **10/10**,
   `build` OK, `test:pose`/`test:alignment` OK, `validate:glb` 28 modelos y

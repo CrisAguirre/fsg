@@ -79,7 +79,7 @@ src/
 ├── components/ui/UpdatePrompt.jsx  # aviso de versión nueva del PWA (SW en espera)
 ├── components/scanner/
 │   ├── FeedbackBox.jsx            # voto 1-5★
-│   ├── FrameAdjust.jsx            # ajuste fino: Tamaño/Altura/Lados/Girar/Inclinación
+│   ├── FrameAdjust.jsx            # ajuste fino: Tamaño/Altura/Lados/Girar/Inclinación/Orientación
 │   ├── FrameStrip.jsx             # tira de monturas recomendadas sobre la foto
 │   ├── LenteDot.jsx               # muestra de tinte
 │   ├── LensControls.jsx           # panel flotante: color, intensidad y opacidad del lente
@@ -191,9 +191,12 @@ Definición de terminado:
   y la UI avisa; no hay sustituto dibujado. `buildGlbGroup` clona con
   `SkeletonUtils` porque los `SkinnedMesh` (p. ej. `rectangular-cam2`) salían
   vacíos con `scene.clone`, y `redondo-small` corrige su orientación con
-  `rot [0,-90,0]`. Se retiró el `oval.glb` antiguo (fuera de los 28 archivos del
-  inventario): la forma `oval` apunta a `models/oval-specs.glb` y `manifest.models`
-  queda en **28**. Además, `lib/frameStock.js` oculta **F27 Oval Clásico Metal**
+  `rot [0,-90,0]`. `wayfarer-moscot` queda con `rot [0,90,0]` y `rimless-gold`
+  con `rot [0,-90,0]`; `oval-specs` ya era frontal y sustituye al oval viejo
+  (F30 usaba el antiguo por el reparto del pool). Se retiró el `oval.glb`
+  antiguo (fuera de los 28 archivos del inventario): la forma `oval` apunta a
+  `models/oval-specs.glb` y `manifest.models` queda en **28**. Además,
+  `lib/frameStock.js` oculta **F27 Oval Clásico Metal**
   (sin stock físico) del catálogo, el probador, las recomendaciones y el informe.
   El informe espera al GLB (`whenReady`, 9 s) y compone las dos monturas reales;
   verificado con MediaPipe + WebGL sobre una foto real. En modo ligero el informe
@@ -202,18 +205,20 @@ Definición de terminado:
   `build` OK, `test:pose`/`test:alignment` OK, `validate:glb` 28 modelos y
   `validate:pwa` OK.
 
-- **Ajuste fino de la montura: posición e inclinación (2026-12-04):**
+- **Ajuste fino de la montura: posición, inclinación y orientación (2026-12-04):**
   `FrameAdjust` suma **Altura** y **Lados** (desplazamiento en fracción de IPD,
-  ±25 %) e **Inclinación** (cabeceo frontal/atrás, ±25°) a Tamaño y Girar.
+  ±25 %), **Inclinación** (cabeceo frontal/atrás, ±25°) y **Orientación** (yaw,
+  ±30°: hacia dónde miran los lentes) a Tamaño y Girar.
   `src/lib/frameAdjust.js` centraliza límites y normalización
-  (`clampFrameAdjust`). `Frame3D` aplica el desplazamiento y el `pitch` sobre la
-  pose sin mover el oclusor craneal. Controles disponibles en el probador (foto
-  y cámara en vivo) y en el catálogo, con botón **Restablecer** y reinicio al
-  cambiar de montura. En vivo se invierte el eje horizontal porque video y
-  overlays se muestran en espejo. Gate: lint/ESLint/Stylelint/typecheck 0,
-  `npm test` **128/128**, `test:e2e` **10/10**, `build` OK, `test:pose` y
-  `test:alignment` OK, `validate:glb` **28 modelos** (avisos de licencia
-  pendientes). Sin cambios en contratos HTTP ni en la persistencia de fotos.
+  (`clampFrameAdjust`). `Frame3D` aplica el desplazamiento, el `pitch` y el `yaw`
+  sobre la pose, sin mover el oclusor craneal. Controles disponibles en el
+  probador (foto y cámara en vivo) y en el catálogo, con botón **Restablecer** y
+  reinicio al cambiar de montura. En vivo se invierten los ejes horizontales
+  (rotación, lados y yaw) porque video y overlays se muestran en espejo. Gate:
+  lint/ESLint/Stylelint/typecheck 0, `npm test` **128/128**, `test:e2e`
+  **10/10**, `build` OK, `test:pose` y `test:alignment` OK, `validate:glb`
+  **28 modelos** (avisos de licencia pendientes). Sin cambios en contratos HTTP
+  ni en la persistencia de fotos.
 
 - **Refactor final de realismo, centrado, navegación, reporte y orientación 3D (2026-12-01):**
   - Realismo: texturas procedurales a **512 px**, cepillado metálico curvado que

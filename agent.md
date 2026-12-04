@@ -443,6 +443,8 @@ Three.js solo se descarga cuando el usuario activa el probador 3D. Ya no hay war
 ## Verificación técnica 2026-12-04
 *   **Solo GLB:** se retiraron el armazón procedural, el try-on vectorial, el motor de recortes 2D (`PhotoTryOn.js`), `public/tryon/` y el selector 2D/3D. El probador (foto y cámara en vivo), la sección «Vista previa + probador» y el informe usan únicamente modelos GLB.
 *   **Informe verificado con MediaPipe real + WebGL:** la foto de prueba generó los dos montajes con `rectangular-cam2` y `redondo-small` (GLB visibles, sin sustitutos). `SkeletonUtils.clone` corrige los `SkinnedMesh` que salían vacíos y `redondo-small` queda con `rot [0,-90,0]`.
+*   **Orientación inicial de modelos:** `wayfarer-moscot` → `rot [0,90,0]`, `rimless-gold` → `rot [0,-90,0]`, `oval-specs` frontal; F30 (Oval Titanio Ultra) ya no usa el `oval.glb` viejo. Verificado en el probador con F30/F44/F61/F64.
+*   **Controles manuales:** Tamaño, Altura, Lados, Girar, Inclinación y **Orientación** (yaw ±30°, hacia dónde miran los lentes), con reinicio al cambiar de montura.
 *   Frontend `npm run lint`, `lint:eslint`, `lint:css`, `typecheck` → **0 hallazgos**.
 *   `npm test` → **128/128**; `npm run test:e2e` → **10/10**; `npm run build` → OK (`Scanner` 97.2 kB; Three.js diferido).
 *   `npm run test:pose` → **16/16**; `npm run test:alignment` → **19/19**; `npm run validate:glb` → **28 modelos** con avisos de licencia pendientes; `npm run validate:pwa` → OK.

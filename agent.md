@@ -11,7 +11,7 @@
 > (`lensStyle.js`, `LensControls.jsx`). Fase 4 del backend cerrada
 > (Ruff/mypy/bandit limpios, 38/38 tests, cobertura 91 %, Docker sin root y
 > dependencias dev separadas). El
-> probador de foto pasó a **3D GLB primero** (pose real por matriz facial de MediaPipe, ancho físico según medidas, sombra de contacto) con el recorte 2D como respaldo. Se mantiene la refactorización del escáner del 25/10, con hooks y componentes extraídos, el code-splitting de Three.js (`Scanner` = **97.76 kB**, antes 651 kB) y la unificación de la lógica 3D en `frameStyle.js`. Los materiales de las monturas usan perfiles PBR por acabado (`frameFinish`, `frameMaterialProfile`) e iluminación de estudio compartida (`studioEnvironment.js`: IBL PMREM + ACES) en el 3D y en el render GLB; el 2D conserva los brillos con blends. Los 8 GLB por forma tienen manifest y licencias CC BY 4.0 (`/creditos-3d`), validador `npm run validate:glb` (8/8) y verificación numérica `npm run test:pose` (14/14). Lint sin warnings, build OK y backend 38/38. El reentrenamiento ML del 25/10 **no se desplegó** (LOO 13 % vs baseline 33 %); el modelo proxy sigue como fallback y la corrección manual de forma es el mecanismo principal. Proceso de trabajo en [`AGENTS.md`](AGENTS.md).
+> probador de foto pasó a **3D GLB primero** (pose real por matriz facial de MediaPipe, ancho físico según medidas, sombra de contacto) con el recorte 2D como respaldo. Se mantiene la refactorización del escáner del 25/10, con hooks y componentes extraídos, el code-splitting de Three.js (`Scanner` = **97.76 kB**, antes 651 kB) y la unificación de la lógica 3D en `frameStyle.js`. Los materiales de las monturas usan perfiles PBR por acabado (`frameFinish`, `frameMaterialProfile`) e iluminación de estudio compartida (`studioEnvironment.js`: IBL PMREM + ACES) en el 3D y en el render GLB; el 2D conserva los brillos con blends. Los 8 GLB por forma tienen manifest y licencias CC BY 4.0 (`/creditos-3d`), validador `npm run validate:glb` (8/8) y verificación numérica `npm run test:pose` (14/14). Lint sin warnings, build OK y backend 38/38. El reentrenamiento ML del 25/10 **no se desplegó** (LOO 13 % vs baseline 33 %); el clasificador ML quedó **opt-in** (`FACE_SHAPE_ML=1`, confianza ≥ 0.60), las reglas son la fuente primaria y están validadas contra los 7 arquetipos (`test_face_shape_validation.py`), y la corrección manual de forma sigue siendo el mecanismo principal. Proceso de trabajo en [`AGENTS.md`](AGENTS.md).
 
 Este documento proporciona el contexto actual del proyecto para que otras inteligencias artificiales puedan continuar con el desarrollo.
 
@@ -220,7 +220,7 @@ Three.js solo se descarga cuando el usuario activa el probador 3D. Ya no hay war
 
 ### Decisión sobre el clasificador ML
 
-`piloto-rostros/VALIDACION_FORMA_2026-10-25.md` documenta que el reentrenamiento con ground truth real obtuvo **LOO 13 %** frente a **baseline 33 %** y **proxy actual 47 %** (no validado). Por eso **no se desplegó**: se mantiene el proxy como fallback y la corrección manual de forma en `/scanner` sigue siendo el mecanismo principal. No presentar accuracy no validada en la UI.
+`piloto-rostros/VALIDACION_FORMA_2026-10-25.md` documenta que el reentrenamiento con ground truth real obtuvo **LOO 13 %** frente a **baseline 33 %** y **proxy actual 47 %** (no validado). Por eso **no se desplegó**: el clasificador ML quedó **opt-in** (`FACE_SHAPE_ML=1`, apagado por defecto) con umbral de confianza 0.60; la fuente primaria son las reglas de `classify_face()`, validadas contra los 7 arquetipos en `backend/tests/test_face_shape_validation.py`, y la corrección manual de forma en `/scanner` sigue siendo el mecanismo principal. No presentar accuracy no validada en la UI.
 
 ## Verificación técnica 2026-10-25
 *   Frontend `npm run lint` → **0 warnings** (se separó `useTheme`).
@@ -254,7 +254,7 @@ Three.js solo se descarga cuando el usuario activa el probador 3D. Ya no hay war
 8.  **Auditoría y actualización de contexto (2026-10-20):** verificación inicial 9/9 tests (luego 12/12) + build OK, recálculo de hallazgos del piloto (30/30 detectados, 30/30 `compatible`), corrección de datos obsoletos en este doc (12→64 marcos, debug 400 ya revertido) y detección de rebranding Grupo Prisma Visión sin aplicar.
 9.  **Auditoría geometría + scoring + feedback (2026-10-20):** fix del sesgo por aspecto de imagen; scoring 35/25/20/10/10 con umbrales 80/60, IPD real (PD≈A+D) y topes por puente/pupila; `/recommend` ordenado; corrección manual de forma en `/scanner`; feedback ampliado (`face_shape_detected`, `recommended_frame_id`, `marco_lleva`, `va_bien`) y stats con `fit_rate`/`shape_accuracy`; anotador de ground truth y `INFORME_PILOTO.md`.
 10. **Clasificador ML + anotador mejorado (2026-10-21):**
-    *   **Clasificador ML (Random Forest + SVM ensemble):** `app/models/face_classifier.joblib` entrenado con 26 casos (proxy `casos_sugerido.csv`, excl. baja confianza). Features: `largo_ancho`, `frente_pomulo`, `mandibula_frente`, `symmetry_index`. Accuracy sobre datos de entrenamiento: **96% ML vs 19% reglas** (LOO cross-val: 23%, esperado con n=26). `geometry.py` carga el modelo al iniciar; `classify_face_ml()` es primario con fallback a `classify_face()` (reglas).
+    *   **Clasificador ML (Random Forest + SVM ensemble):** `app/models/face_classifier.joblib` entrenado con 26 casos (proxy `casos_sugerido.csv`, excl. baja confianza). Features: `largo_ancho`, `frente_pomulo`, `mandibula_frente`, `symmetry_index`. Accuracy sobre datos de entrenamiento: **96% ML vs 19% reglas** (LOO cross-val: 23%, esperado con n=26). `geometry.py` carga el modelo solo si `FACE_SHAPE_ML=1`; `classify_face_ml()` es opt-in con umbral de confianza 0.60 y `classify_face()` (reglas) es primario. El modelo no se valida como primario porque el proxy de 26 casos no generaliza (falla los 7 arquetipos).
     *   **Anotador mejorado:** `piloto-rostros/anotador.html` v2 con panel de métricas por caso (L/A, F/P, M/F, simetría), badges comparativos (🤖 sistema vs 💡 sugerida IA), resumen de distribución, accuracy en vivo, migración automática de datos v1.
     *   **Script de accuracy actualizado:** `scripts/piloto_accuracy.py` ahora compara reglas vs ML vs ground truth con detalle por caso, distribuciones y criterios PILOTO_30.md.
     *   **Script de entrenamiento:** `scripts/train_classifier.py` con data augmentation (jitter ×8), LOO cross-validation, matriz de confusión y comparación reglas vs ML.
@@ -273,7 +273,7 @@ Three.js solo se descarga cuando el usuario activa el probador 3D. Ya no hay war
     *   `context/ThemeContext.jsx` dividido en `themeContextValue.js` + `useTheme.js` para dejar el lint en 0 warnings.
 14. **Validación del clasificador ML (2026-10-25):**
     *   `piloto-rostros/VALIDACION_FORMA_2026-10-25.md`: 30/30 casos con `forma_real`; sistema guardado 33 %, reglas 27 %, proxy ML 47 %, baseline 33 %.
-    *   El reentrenamiento con ground truth real obtuvo **LOO 13 %**, por debajo del baseline. **No se desplegó**; se conserva el proxy como fallback y la corrección manual de forma en `/scanner`.
+    *   El reentrenamiento con ground truth real obtuvo **LOO 13 %**, por debajo del baseline. **No se desplegó**; el clasificador ML quedó opt-in y apagado por defecto, las reglas son primarias y la corrección manual de forma en `/scanner` sigue siendo el mecanismo principal.
 15. **Realismo 3D en foto (2026-10-29):**
     *   **3D GLB primero:** `usePhotoTryOn` monta el GLB calibrado antes del recorte 2D; el 2D queda como respaldo si WebGL o el modelo fallan. Aplica a la vista previa y a la descarga HD.
     *   **Pose real:** `poseFromMatrix()` lee `facialTransformationMatrixes` de MediaPipe y sustituye el heurístico de la punta de la nariz, que daba `pitch -22°` en una foto frontal y hundía las patillas. También se usa en el try-on en vivo.
@@ -490,7 +490,7 @@ Three.js solo se descarga cuando el usuario activa el probador 3D. Ya no hay war
 *   ✓ Fix del sesgo de forma por aspecto de imagen (distancias en píxeles + test de regresión).
 *   ✓ Scoring con centrado óptico real (IPD) y contraste en 3 niveles; umbrales 80/60.
 *   ✓ Feedback por caso con forma real vs. detectada, marco puesto y `va_bien`.
-*   ✓ Clasificador ML de 7 formas integrado (RF+SVM, joblib) con fallback a reglas; el modelo actual es proxy y **no está validado** con ground truth real.
+*   ✓ Clasificador de 7 formas: reglas primarias validadas contra los 7 arquetipos (`test_face_shape_validation.py`) y ML opt-in; el modelo proxy **no está validado** con ground truth real.
 *   ✓ Anotador v2 con métricas, badges comparativos y accuracy en vivo.
 *   ✓ Script de accuracy con comparación ML vs reglas vs ground truth.
 *   ✓ Probador con recortes transparentes, reflejos simétricos y cadena de fallback **3D GLB → recorte 2D → vectorial** en `/scanner` y descarga HD.

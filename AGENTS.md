@@ -469,8 +469,11 @@ Definición de terminado:
 - Backend: **38/38 tests**, cobertura **91 %**; Ruff, mypy y bandit sin
   hallazgos. Único riesgo aceptado: `protobuf 4.25.9` (`pip-audit`).
 - ML de forma facial: el reentrenamiento con ground truth real **no se desplegó**
-  (LOO 13 %, baseline 33 %). El modelo proxy sigue como fallback provisional y la
-  corrección manual en `/scanner` es el mecanismo principal.
+  (LOO 13 %, baseline 33 %). El clasificador ML es **opt-in** (`FACE_SHAPE_ML=1`,
+  desactivado por defecto) y exige confianza ≥ 0.60; la fuente primaria son las
+  reglas antropométricas de `classify_face()`, validadas contra los 7 arquetipos en
+  `tests/test_face_shape_validation.py`. La corrección manual en `/scanner` sigue
+  siendo el mecanismo principal para el ground truth de óptico.
 - Ver `../piloto-rostros/VALIDACION_FORMA_2026-10-25.md`.
 
 ## 5. Deuda conocida / próximos pasos

@@ -1,215 +1,16 @@
-// Armazón 3D para probador (Three.js). Carga el GLB de la forma desde
-// /glasses/manifest.json y lo ancla a la pose de los 478 landmarks; mientras
-// carga o si falla, dibuja una montura procedural equivalente.
+// Armazón 3D para probador (Three.js). Carga el GLB real de la forma desde
+// /glasses/manifest.json y lo ancla a la pose de los 478 landmarks. Solo GLB:
+// no hay armazón procedural de respaldo (se retiró por aspecto caricaturesco).
 // Uso:
 //   const ar = new GlassesAR(canvas); ar.setModel(frame, tint); ar.render(lm, cw, ch, metrics)
 import * as THREE from "three";
 import { buildGlbGroup, loadGlb } from "./GlassesGLB.js";
-import { frameMaterialProfile, lensKind, LENS_KIND } from "./frameStyle.js";
 import { lensStyleKey, mixLensColor, normalizeLensStyle } from "./lensStyle.js";
-import { applySurfaceDetail, getSurfaceTextures } from "./surfaceTextures.js";
 import { eyeAnchors, FACE_IDX } from "./landmarks.js";
 import { clampFrameAdjust } from "../../lib/frameAdjust.js";
 import { setupStudioEnvironment, disposeStudioEnvironment, addStudioLights } from "./studioEnvironment.js";
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-
-function glassTintMaterial(tint = "monofocal") {
-  // Opacidades con salto visible entre tipos (antes 0.16–0.55, imperceptible).
-  let color = 0xcfe0f0, opacity = 0.2;
-  switch (lensKind(tint)) {
-    case LENS_KIND.SUN: color = 0x232f38; opacity = 0.72; break;
-    case LENS_KIND.PHOTOCHROMIC: color = 0x646a76; opacity = 0.55; break;
-    case LENS_KIND.BLUE: color = 0xd9a93f; opacity = 0.42; break;
-    case LENS_KIND.PROGRESSIVE: color = 0x9dc0e6; opacity = 0.3; break;
-    default: break;
-  }
-  const kind = lensKind(tint);
-  return new THREE.MeshPhysicalMaterial({
-    color, transparent: true, opacity, roughness: 0.025, metalness: 0,
-    clearcoat: 1, clearcoatRoughness: 0.02, ior: 1.54, specularIntensity: 1,
-    specularColor: new THREE.Color(0xe6f7ff),
-    envMapIntensity: 1.85, side: THREE.DoubleSide,
-    iridescence: kind === LENS_KIND.SUN ? 0.14 : 0.3,
-    iridescenceIOR: 1.34,
-    iridescenceThicknessRange: [180, 380],
-    clearcoatNormalMap: getSurfaceTextures("transparent").clearcoatNormalMap,
-    clearcoatNormalScale: new THREE.Vector2(0.03, 0.03),
-  });
-}
-
-function frameMaterial(frame) {
-  const profile = frameMaterialProfile(frame);
-  // Físico siempre: el acetato gana laca (clearcoat) y el metal cepillado
-  // puede usar anisotropía, que MeshStandardMaterial no expone.
-  const material = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color(profile.color),
-    metalness: profile.metalness,
-    roughness: profile.roughness,
-    envMapIntensity: profile.envMapIntensity,
-    clearcoat: profile.clearcoat,
-    clearcoatRoughness: profile.clearcoatRoughness,
-    ...(profile.opacity != null ? { transparent: true, opacity: profile.opacity } : {}),
-  });
-  return applySurfaceDetail(material, profile);
-}
-
-function metalAccentMaterial(color = 0xdfe6ef) {
-  const profile = frameMaterialProfile({ material: "metal", color: "#dfe6ef" });
-  const material = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color(color),
-    metalness: profile.metalness,
-    roughness: profile.roughness,
-    envMapIntensity: profile.envMapIntensity,
-    clearcoat: profile.clearcoat,
-    clearcoatRoughness: profile.clearcoatRoughness,
-  });
-  return applySurfaceDetail(material, profile);
-}
-
-// Contorno del lente en unidades locales (IPD = 1, ojos en x=±0.5).
-function lensShape(forma, w, h, mirror = 1) {
-  const s = new THREE.Shape();
-  const x = w / 2, y = h / 2;
-  if (forma === "redondo") {
-    s.absellipse(0, 0, x, y * 0.98, 0, Math.PI * 2);
-  } else if (forma === "oval" || forma === "rimless") {
-    s.absellipse(0, 0, x, y, 0, Math.PI * 2);
-  } else if (forma === "aviador") {
-    s.moveTo(-x * 0.92, -y * 0.55);
-    s.bezierCurveTo(x * 0.92, -y * 0.55, x * 1.02, y * 0.1, x * 0.72, y * 0.72);
-    s.bezierCurveTo(x * 0.3, y * 1.05, -x * 0.3, y * 1.05, -x * 0.72, y * 0.72);
-    s.bezierCurveTo(-x * 1.02, y * 0.1, -x * 0.92, -y * 0.55, -x * 0.92, -y * 0.55);
-  } else if (forma === "cat-eye") {
-    const m = mirror;
-    s.moveTo(-m * x * 0.82, -y * 0.25);
-    s.quadraticCurveTo(0, -y * 0.95, m * x * 1.08, -y * 1.18);
-    s.quadraticCurveTo(m * x * 0.95, -y * 0.2, m * x * 0.72, y * 0.55);
-    s.quadraticCurveTo(m * x * 0.3, y * 0.95, 0, y * 0.88);
-    s.quadraticCurveTo(-m * x * 0.75, y * 0.8, -m * x * 0.82, y * 0.1);
-    s.quadraticCurveTo(-m * x * 0.9, -y * 0.1, -m * x * 0.82, -y * 0.25);
-  } else if (forma === "wayfarer") {
-    const r = Math.min(x, y) * 0.35;
-    s.moveTo(-x + r, -y * 0.95);
-    s.lineTo(x - r, -y * 0.95);
-    s.quadraticCurveTo(x, -y * 0.95, x * 0.9, -y * 0.4);
-    s.lineTo(x * 0.82, y);
-    s.quadraticCurveTo(x * 0.8, y * 1.02, x * 0.72, y);
-    s.lineTo(-x * 0.72, y);
-    s.quadraticCurveTo(-x * 0.8, y * 1.02, -x * 0.82, y);
-    s.lineTo(-x * 0.9, -y * 0.4);
-    s.quadraticCurveTo(-x, -y * 0.95, -x + r, -y * 0.95);
-  } else {
-    // rectangular / cuadrado
-    const r = Math.min(x, y) * (forma === "cuadrado" ? 0.25 : 0.42);
-    s.moveTo(-x + r, -y);
-    s.lineTo(x - r, -y);
-    s.quadraticCurveTo(x, -y, x, -y + r);
-    s.lineTo(x, y - r);
-    s.quadraticCurveTo(x, y, x - r, y);
-    s.lineTo(-x + r, y);
-    s.quadraticCurveTo(-x, y, -x, y - r);
-    s.lineTo(-x, -y + r);
-    s.quadraticCurveTo(-x, -y, -x + r, -y);
-  }
-  return s;
-}
-
-export function buildGlassesGroup(frame, tint = "monofocal", dims = null) {
-  const forma = frame?.forma || "rectangular";
-  const isRimless = forma === "rimless";
-  const isMetal = /metal|mixto/i.test(String(frame?.material || ""));
-  // Tamaño óptico real: el lente mide A/IPD y B/IPD en unidades de IPD (ojos en ±0.5).
-  // Sin métricas, fallback proporcional clásico.
-  const lensW = dims?.lensW ?? 0.44 * (dims?.fitScale ?? 1);
-  const lensH = dims?.lensH ?? lensW * (forma === "aviador" ? 0.95 : forma === "redondo" ? 0.92 : forma === "oval" || isRimless ? 0.72 : forma === "wayfarer" ? 0.85 : forma === "cat-eye" ? 0.78 : 0.68);
-  const lensCX = dims?.lensCX ?? 0.5; // centro óptico: ±lensCX (0.5 = sobre la pupila)
-  const depth = isRimless ? 0.008 : isMetal ? 0.03 : 0.055;
-
-  const g = new THREE.Group();
-  const rimMat = frameMaterial(frame);
-  const glassMat = glassTintMaterial(tint);
-
-  for (const side of [-1, 1]) {
-    const shape = lensShape(forma, lensW, lensH, side);
-    // Cristal
-    const glass = new THREE.Mesh(new THREE.ShapeGeometry(shape, 24), glassMat);
-    glass.userData.isLens = true;
-    glass.position.set(side * lensCX, 0, depth * 0.4);
-    g.add(glass);
-    if (!isRimless) {
-      // Aro con volumen real
-      const geo = new THREE.ExtrudeGeometry(shape, {
-        depth, bevelEnabled: true, bevelThickness: depth * 0.35, bevelSize: depth * 0.3, bevelSegments: 2, curveSegments: 28,
-      });
-      geo.translate(0, 0, -depth / 2);
-      const rim = new THREE.Mesh(geo, rimMat);
-      rim.position.set(side * lensCX, 0, 0);
-      g.add(rim);
-      // Barra superior wayfarer / ceja aviador
-      if (forma === "wayfarer") {
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(lensW * 0.98, depth * 1.6, depth * 1.3), rimMat);
-        bar.position.set(side * lensCX, lensH * 0.48, 0);
-        g.add(bar);
-      }
-    } else {
-      // Rimless: mini soportes + hilo superior
-      const sup = new THREE.Mesh(new THREE.BoxGeometry(lensW * 0.7, 0.012, 0.012), rimMat);
-      sup.position.set(side * lensCX, lensH * 0.42, 0);
-      g.add(sup);
-      const mountMat = metalAccentMaterial();
-      for (const dx of [-lensW * 0.28, lensW * 0.28]) {
-        const dot = new THREE.Mesh(new THREE.SphereGeometry(0.012, 12, 12), mountMat);
-        dot.position.set(side * lensCX + dx, -lensH * 0.05, depth * 0.5);
-        g.add(dot);
-      }
-    }
-    // Patilla hacia atrás (oreja): del borde exterior hacia -Z
-    const outerX = side * (lensCX + lensW / 2);
-    const templeLen = 0.85;
-    const temple = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.045, templeLen), rimMat);
-    temple.position.set(outerX + side * 0.02, lensH * 0.28, -templeLen / 2);
-    temple.rotation.y = side * -0.06;
-    g.add(temple);
-    // Bisagra
-    const hinge = new THREE.Mesh(new THREE.SphereGeometry(0.02, 12, 12), metalAccentMaterial());
-    hinge.position.set(outerX, lensH * 0.28, 0);
-    g.add(hinge);
-  }
-
-  // Puente
-  // Puente: ancho real D/IPD; lentes a ±(A+D)/2 del centro nasal
-  const innerGap = dims?.bridgeW ?? Math.max(0.1, 1 - lensW);
-  if (forma === "aviador") {
-    // doble puente aviador
-    const barMat = rimMat;
-    const top = new THREE.Mesh(new THREE.BoxGeometry(innerGap + lensW * 0.5, 0.03, 0.03), barMat);
-    top.position.set(0, lensH * 0.52, 0);
-    g.add(top);
-  }
-  const curve = new THREE.QuadraticBezierCurve3(
-    new THREE.Vector3(-innerGap / 2, lensH * 0.28, 0),
-    new THREE.Vector3(0, lensH * 0.28 - 0.1, 0.02),
-    new THREE.Vector3(innerGap / 2, lensH * 0.28, 0),
-  );
-  const bridge = new THREE.Mesh(new THREE.TubeGeometry(curve, 12, isMetal ? 0.016 : 0.032, 8), rimMat);
-  g.add(bridge);
-
-  // Plaquetas en metal
-  if (isMetal && !isRimless) {
-    const padMat = new THREE.MeshPhysicalMaterial({
-      color: 0xdfe6ef, roughness: 0.32, metalness: 0.02, clearcoat: 0.6,
-      clearcoatRoughness: 0.2, envMapIntensity: 0.9, transparent: true, opacity: 0.85,
-    });
-    for (const s of [-1, 1]) {
-      const pad = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 12), padMat);
-      pad.scale.set(0.6, 1, 0.4);
-      pad.position.set(s * 0.09, -0.02, -0.02);
-      g.add(pad);
-    }
-  }
-  return g;
-}
 
 // Ancho real de la montura en unidades IPD (1.0 = distancia interpupilar).
 // Sin análisis todavía (cámara en vivo) se asume una IPD adulta estándar:
@@ -268,7 +69,7 @@ export function frameDims(frame, metrics) {
 }
 
 export function estimatePose(lm, cw = 1, ch = 1) {
-  // Ancla compartida con el motor 2D en píxeles reales (`cw`, `ch`): usar 1×1
+  // Ancla compartida con las métricas 2D en píxeles reales (`cw`, `ch`): usar 1×1
   // distorsionaba la IPD en fotos/videos verticales cuando había inclinación.
   const w = cw || 1;
   const h = ch || 1;
@@ -336,6 +137,7 @@ export class GlassesAR {
     this.glbToken = 0;
     this.pendingGlbForma = "";
     this.usingGlb = false;
+    this.loadFailed = false;
     this.applyEntryScale = true;
     // En el informe la foto es frontal: las patillas del GLB se proyectan como
     // barras sobre las mejillas. Se recortan detrás del plano frontal.
@@ -425,6 +227,7 @@ export class GlassesAR {
     const key = `${frame?.id ?? modelId}|${modelId}|${tint}|${frame?.color}|${frame?.material}|${metrics?.ipd_mm_est ?? "?"}|${frame?.ancho_total_mm ?? "?"}`;
     if (key === this.key) return;
     this.key = key;
+    this.loadFailed = false;
     // Al cambiar de modelo se reinicia el suavizado para no interpolar la
     // posición/escala/rotación del armazón anterior con la del nuevo.
     this._lastEuler = null;
@@ -436,7 +239,7 @@ export class GlassesAR {
     // Ej: A52/D18 con IPD63 → lente 0.83, centros ±0.56, puente 0.29.
     // En vivo, antes del análisis, se usa una IPD adulta estándar para que la
     // montura nazca con el tamaño correcto y no se vea pequeña.
-    const { ipd, ...dims } = frameDims(frame, metrics);
+    const { ipd } = frameDims(frame, metrics);
 
     const targetWidth = glbTargetWidth(frame, { ipd_mm_est: ipd });
     // El `scale` del manifest se calibró contra una guía genérica de la página
@@ -457,11 +260,10 @@ export class GlassesAR {
       return;
     }
 
-    // Mientras el GLB carga se muestra el armazón procedural; si falla, se queda.
-    this.group = buildGlassesGroup(frame, tint, dims);
+    // Solo GLB: mientras carga no hay montura y, si falla, no se inventa una
+    // procedural. Los motores tratan `render()` null como "3D no disponible".
+    this.group = null;
     this.usingGlb = false;
-    this.scene.add(this.group);
-    this._applyLensStyle();
     this._loadGlb(frame, tint, targetWidth, glbKey);
   }
 
@@ -482,6 +284,7 @@ export class GlassesAR {
         this.glbGroups.set(key, group);
       }
       if (token !== this.glbToken || this.pendingGlbForma !== modelId) return;
+      this.loadFailed = false;
       const previous = this.group;
       this.group = group;
       this.usingGlb = true;
@@ -489,7 +292,11 @@ export class GlassesAR {
       this._applyLensStyle();
       if (previous && previous !== group) this._removeGroup(previous);
     }).catch(() => {
-      // Sin GLB válido se conserva el procedural; no se rompe el try-on.
+      // Sin GLB válido no se dibuja un sustituto: `whenReady` resuelve false y
+      // los motores avisan de que el 3D no está disponible.
+      if (token === this.glbToken && this.pendingGlbForma === modelId) {
+        this.loadFailed = true;
+      }
     });
   }
 
@@ -623,6 +430,7 @@ export class GlassesAR {
       const clipZ = Number.isFinite(this.group.userData?.clipBackZ)
         ? this.group.userData.clipBackZ
         : this.clipBackZ;
+      // Recorta la parte trasera (patillas) y conserva el frente.
       const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -clipZ);
       plane.applyMatrix4(this.group.matrixWorld);
       this.renderer.clippingPlanes = [plane];
@@ -639,11 +447,14 @@ export class GlassesAR {
    */
   whenReady(timeoutMs = 1500) {
     if (this.usingGlb) return Promise.resolve(true);
+    // Un GLB que ya falló no debe hacer esperar el timeout completo.
+    if (this.loadFailed) return Promise.resolve(false);
     const token = this.glbToken;
     const start = performance.now();
     return new Promise((resolve) => {
       const tick = () => {
         if (this.usingGlb) return resolve(true);
+        if (this.loadFailed) return resolve(false);
         if (this.glbToken !== token || performance.now() - start >= timeoutMs) {
           return resolve(this.usingGlb);
         }
@@ -680,6 +491,7 @@ export class GlassesAR {
     this.glbToken += 1;
     this.pendingGlbForma = "";
     this.usingGlb = false;
+    this.loadFailed = false;
     if (this.occluder) {
       this.scene?.remove(this.occluder);
       this.occluder.geometry?.dispose?.();

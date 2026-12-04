@@ -2,13 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   LENS_COLORS,
   NEUTRAL_LENS,
-  lensGradient,
   lensPreset,
-  lensRgba,
   lensStyleKey,
   mixLensColor,
   normalizeLensStyle,
-  shadeLensColor,
 } from "./lensStyle.js";
 
 describe("lensPreset", () => {
@@ -72,35 +69,6 @@ describe("mixLensColor", () => {
     expect(mixLensColor("no-es-color", 1)).toBe(NEUTRAL_LENS);
     expect(mixLensColor("#000000", 4)).toBe("#000000");
     expect(mixLensColor("#000000", -1)).toBe(NEUTRAL_LENS);
-  });
-});
-
-describe("shadeLensColor y lensRgba", () => {
-  it("aclara y oscurece sin salirse de 0–255", () => {
-    expect(shadeLensColor("#808080", 20)).toBe("#949494");
-    expect(shadeLensColor("#ffffff", 50)).toBe("#ffffff");
-    expect(shadeLensColor("#000000", -50)).toBe("#000000");
-  });
-
-  it("compone rgba con alfa acotado", () => {
-    expect(lensRgba("#102030", 0.5)).toBe("rgba(16,32,48,0.500)");
-    expect(lensRgba("#102030", 4)).toBe("rgba(16,32,48,1.000)");
-  });
-});
-
-describe("lensGradient", () => {
-  it("respeta la opacidad configurada", () => {
-    const low = lensGradient({ color: "#4b5563", intensity: 1, opacity: 0.1 }, 1);
-    const high = lensGradient({ color: "#4b5563", intensity: 1, opacity: 0.9 }, 1);
-    const alpha = (s) => Number(s.match(/,([0-9.]+)\)$/)[1]);
-    expect(alpha(high.mid)).toBeGreaterThan(alpha(low.mid));
-  });
-
-  it("aplica el tinte del tipo cuando no hay estilo", () => {
-    const sun = lensGradient(null, 0.5, "polarizado");
-    const clear = lensGradient(null, 0.5, "monofocal");
-    expect(sun.mid).not.toBe(clear.mid);
-    expect(sun.mid).toMatch(/^rgba\(\d+,\d+,\d+,[0-9.]+\)$/);
   });
 });
 

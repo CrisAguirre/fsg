@@ -7,7 +7,6 @@ export default function ScanCapture({
   overlayRef,
   threeLiveRef,
   livePts = 0,
-  arOk = null,
   onStartCamera,
   onCapture,
   onUpload,
@@ -61,7 +60,6 @@ export default function ScanCapture({
             <button type="button" className="btn btn--primary" onClick={onCapture}>
               {captureLabel}
             </button>
-            {arOk === false && <span className="tag">Probador 2D</span>}
           </div>
           <small>Requiere HTTPS y permiso de cámara. En iPhone usa Safari y el botón Capturar.</small>
           {children}

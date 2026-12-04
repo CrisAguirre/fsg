@@ -1,5 +1,5 @@
-// Probador virtual independiente (4.ª card): cámara en vivo con armazón 3D o
-// foto subida/capturada con modelo 2D/3D seleccionable. No depende del análisis
+// Probador virtual independiente (4.ª card): cámara en vivo con armazón 3D GLB o
+// foto subida/capturada con el mismo motor. No depende del análisis
 // facial ni de las recomendaciones; solo del catálogo de monturas.
 import { useEffect, useMemo, useState } from "react";
 import { normalizeImageFile } from "../../lib/imageUtils.js";
@@ -39,19 +39,6 @@ function ConsentGate({ onConsent, onClose }) {
         </button>
       </div>
     </section>
-  );
-}
-
-function ModeToggle({ use3D, onChange }) {
-  return (
-    <div className="tryon__mode" role="group" aria-label="Modelo de montura">
-      <button type="button" aria-pressed={use3D} onClick={() => onChange(true)}>
-        3D real
-      </button>
-      <button type="button" aria-pressed={!use3D} onClick={() => onChange(false)}>
-        2D
-      </button>
-    </div>
   );
 }
 
@@ -116,8 +103,6 @@ function FramePicker({ frames, tryId, onSelect }) {
  *   onLens: (v: string) => void,
  *   lensStyle: import("../../types").LensStyle,
  *   onLensStyle: (v: import("../../types").LensStyle) => void,
- *   use3D: boolean,
- *   onUse3D: (v: boolean) => void,
  *   lightweight?: boolean,
  *   showOriginal: boolean,
  *   onShowOriginal: (v: boolean) => void,
@@ -154,8 +139,6 @@ export default function TryOnStudio({
   onLens,
   lensStyle,
   onLensStyle,
-  use3D,
-  onUse3D,
   lightweight = false,
   showOriginal,
   onShowOriginal,
@@ -229,7 +212,6 @@ export default function TryOnStudio({
     showOriginal,
     frames: framesForTryOn,
     setArOk,
-    use3D,
     lightweight,
     scale: tryScale,
     rotate: tryRotate,
@@ -359,13 +341,14 @@ export default function TryOnStudio({
           <span className="tryon__eyebrow">Servicio alterno · opcional</span>
           <h2>Probador virtual de monturas</h2>
           <p>
-            Pruébate el catálogo con la cámara en vivo o sobre una foto. Elige 2D o 3D.
-            No requiere el escaneo facial.
+            Pruébate el catálogo con la cámara en vivo o sobre una foto, siempre con
+            modelos 3D GLB. No requiere el escaneo facial.
           </p>
           {lightweight ? (
             <p>
               <span className="tag tag--highlight">Modo ligero</span>{" "}
-              Se prioriza el 2D y se reducen las fotos para ahorrar datos. Puedes activar 3D manualmente.
+              Se reducen las fotos para ahorrar datos; la montura sigue siendo el
+              modelo 3D GLB.
             </p>
           ) : null}
         </div>
@@ -501,7 +484,7 @@ export default function TryOnStudio({
               />
 
               <div className="scanner__row">
-                <ModeToggle use3D={use3D} onChange={onUse3D} />
+                <span className="tag tag--price">3D real</span>
                 <label className="scanner__opacity" title="Transparencia de la montura">
                   Montura
                   <input
@@ -537,7 +520,8 @@ export default function TryOnStudio({
 
               {arOk === false && (
                 <p className="scanner__warning">
-                  ⚠ El 3D no está disponible en este dispositivo; se muestra el modo 2D.
+                  ⚠ El modelo 3D no está disponible en este dispositivo. Revisa WebGL y
+                  la conexión.
                 </p>
               )}
             </div>
@@ -644,7 +628,7 @@ export default function TryOnStudio({
                   />
 
                   <div className="scanner__row">
-                    <ModeToggle use3D={use3D} onChange={onUse3D} />
+                    <span className="tag tag--price">3D real · GLB</span>
                     <label className="scanner__opacity" title="Transparencia de la montura">
                       Montura
                       <input
@@ -708,7 +692,7 @@ export default function TryOnStudio({
 
                   {fitInfo && (
                     <small className="scanner__sub">
-                      Montaje {fitInfo.mode3D ? (fitInfo.modeGlb ? "3D GLB" : "3D") : "2D"}:
+                      Montaje 3D GLB:
                       IPD {fitInfo.ipdPx}px · ángulo {fitInfo.angDeg}°
                       {fitInfo.lensW ? ` · lente ${fitInfo.lensW}×${fitInfo.lensH}px` : ""}
                       {` · escala marco ${fitInfo.fitScale}×`}

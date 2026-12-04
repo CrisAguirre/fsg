@@ -1,4 +1,4 @@
-// Anclas faciales compartidas por los motores 2D y 3D.
+// Anclas faciales compartidas por las métricas 2D y el motor 3D.
 // MediaPipe Face Landmarker de 478 puntos incluye los iris (468-477). Cuando la
 // malla es de 468 puntos, los iris vienen como puntos placeholder o no existen,
 // así que se cae a las esquinas oculares para no romper fotos ni modelos viejos.

@@ -1,6 +1,5 @@
 // Estilo de lente configurable por el usuario: color, intensidad del color y
-// opacidad (tipo transitions). Es la fuente única para los tres motores de
-// try-on (GLB 3D, recorte 2D y vectorial).
+// opacidad (tipo transitions). Fuente única para el GLB 3D.
 import { lensKind, LENS_KIND } from "./frameStyle.js";
 
 // Color base del cristal neutro. La intensidad mezcla este tono con el elegido.
@@ -76,31 +75,4 @@ export function mixLensColor(color, intensity = 1) {
     g: a.g + (b.g - a.g) * t,
     b: a.b + (b.b - a.b) * t,
   });
-}
-
-/** Aclara (+) u oscurece (-) un color para el degradado del lente vectorial. */
-export function shadeLensColor(hex, delta = 0) {
-  const c = hexToRgb(hex);
-  if (!c) return hex;
-  return rgbToHex({ r: c.r + delta, g: c.g + delta, b: c.b + delta });
-}
-
-export function lensRgba(hex, alpha) {
-  const c = hexToRgb(hex) || hexToRgb(NEUTRAL_LENS);
-  return `rgba(${c.r},${c.g},${c.b},${clamp(Number(alpha) || 0, 0, 1).toFixed(3)})`;
-}
-
-/**
- * Degradado del cristal vectorial a partir del estilo configurado.
- * La opacidad del slider manda; la luz de la foto solo ajusta un poco.
- */
-export function lensGradient(style, light = 0.5, tint = "monofocal") {
-  const s = normalizeLensStyle(style, tint);
-  const base = mixLensColor(s.color, s.intensity);
-  const alpha = clamp(s.opacity + (1 - clamp(light, 0, 1)) * 0.06, 0.02, 1);
-  return {
-    hi: lensRgba(shadeLensColor(base, 46), alpha * 0.9),
-    mid: lensRgba(base, alpha),
-    lo: lensRgba(shadeLensColor(base, -38), Math.min(1, alpha * 1.08)),
-  };
 }

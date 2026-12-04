@@ -3,9 +3,7 @@ import {
   DEFAULT_FRAME_ADJUST,
   FRAME_ADJUST_LIMITS,
   clampFrameAdjust,
-  frameOffsetPx,
   isDefaultFrameAdjust,
-  tiltSquash,
 } from "./frameAdjust.js";
 
 describe("clampFrameAdjust", () => {
@@ -45,39 +43,5 @@ describe("isDefaultFrameAdjust", () => {
   it("detecta cualquier desviación", () => {
     expect(isDefaultFrameAdjust({ offsetY: 0.05 })).toBe(false);
     expect(isDefaultFrameAdjust({ tilt: -3 })).toBe(false);
-  });
-});
-
-describe("frameOffsetPx", () => {
-  it("escala con la IPD y sube con offsetY positivo", () => {
-    const { x, y } = frameOffsetPx(0.1, 0.1, 100);
-    expect(x).toBeCloseTo(10, 6);
-    expect(y).toBeCloseTo(-10, 6);
-  });
-
-  it("acota y tolera una IPD inválida", () => {
-    const { x, y } = frameOffsetPx(9, -9, 0);
-    expect(x).toBe(0);
-    expect(y).toBe(0);
-    const limited = frameOffsetPx(9, 9, 100);
-    expect(limited.x).toBeCloseTo(FRAME_ADJUST_LIMITS.offsetX[1] * 100, 6);
-    expect(limited.y).toBeCloseTo(-FRAME_ADJUST_LIMITS.offsetY[1] * 100, 6);
-  });
-});
-
-describe("tiltSquash", () => {
-  it("no deforma sin inclinación", () => {
-    expect(tiltSquash(0)).toBe(1);
-    expect(tiltSquash(null)).toBe(1);
-  });
-
-  it("sigue el coseno del ángulo", () => {
-    expect(tiltSquash(25)).toBeCloseTo(Math.cos((25 * Math.PI) / 180), 6);
-    expect(tiltSquash(-25)).toBeCloseTo(Math.cos((25 * Math.PI) / 180), 6);
-  });
-
-  it("acota el ángulo a los límites antes del coseno", () => {
-    expect(tiltSquash(180)).toBeCloseTo(Math.cos((25 * Math.PI) / 180), 6);
-    expect(tiltSquash(-180)).toBeCloseTo(Math.cos((25 * Math.PI) / 180), 6);
   });
 });

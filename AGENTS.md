@@ -54,8 +54,8 @@ Reglas de frontera:
 src/
 ├── pages/Scanner.jsx              # asistente de 3 pasos + probador autónomo opcional (4.ª card)
 ├── hooks/
-│   ├── useLiveCameraTryOn.js      # getUserMedia + MediaPipe VIDEO + try-on 3D/2D en vivo
-│   ├── usePhotoTryOn.js           # MediaPipe IMAGE + GLB 3D + recorte 2D + descarga HD
+│   ├── useLiveCameraTryOn.js      # getUserMedia + MediaPipe VIDEO + try-on 3D GLB en vivo
+│   ├── usePhotoTryOn.js           # MediaPipe IMAGE + GLB 3D en foto + descarga HD
 │   ├── useReportTryOn.js          # montajes del informe (carga/error, respuestas obsoletas)
 │   └── useConnectionQuality.js    # red lenta + preferencia manual + data-connection
 ├── lib/
@@ -88,7 +88,7 @@ src/
 │   ├── ScanReport.jsx             # informe imprimible (PDF) + JSON + galería top-10
 │   ├── ScannerMetrics.jsx         # panel morfométrico + corrección de forma
 │   ├── StepCards.jsx              # las 4 cards del paso 2 (la 3.ª obligatoria; la 4.ª alterna)
-│   ├── TryOnStudio.jsx            # probador autónomo: cámara en vivo 3D o foto 2D/3D
+│   ├── TryOnStudio.jsx            # probador autónomo: cámara en vivo o foto, solo GLB
 │   ├── TryOnDetail.jsx            # montura probada + lentes compatibles
 │   └── RecommendationCard.jsx     # tarjeta de recomendación
 └── components/tryon/
@@ -97,11 +97,10 @@ src/
     ├── studioEnvironment.js       # IBL PMREM + ACES + luces de estudio compartidas
     ├── lensStyle.js               # paleta, presets y mezcla color/intensidad/opacidad del lente
     ├── arLoader.js                # import() único de Frame3D/Three.js
-    ├── Frame3D.js                 # GlassesAR: pose + armazón procedural/GLB
+    ├── Frame3D.js                 # GlassesAR: pose + GLB real (sin procedural)
     ├── GlassesGLB.js              # carga, normalización y tintado de GLB
     ├── landmarks.js               # anclas oculares compartidas (iris 478 → esquinas)
-    ├── GlassesOverlay.js          # try-on vectorial 2D (fallback)
-    └── PhotoTryOn.js              # recorte 2D solo si es frontal (rectangular/rimless)
+    └── GlassesOverlay.js          # anclas y métricas 2D para el anclaje del GLB (sin dibujo)
 ```
 
 ### 2.3 Pasos para un refactor
@@ -124,8 +123,8 @@ src/
 5. **Cuatro cards:** informe del rostro · monturas recomendadas (probador 3D) ·
    escaneo con montura (**obligatorio**, bloqueado hasta confirmar la prueba
    física) · probador virtual (**opcional**, servicio alterno que no requiere el
-   escaneo: cámara en vivo con montura 3D o foto subida/capturada con modelo
-   2D/3D escogible).
+   escaneo: cámara en vivo con montura 3D o foto subida/capturada, siempre con
+   modelos GLB).
 6. **Escaneo 2, con la montura puesta:** se analiza solo el ajuste de esa montura
    (no se compara con el escaneo 1).
 7. **Informe membreteado** descargable (PDF por impresión del navegador + JSON) con
@@ -141,7 +140,7 @@ npm run lint          # 0 warnings
 npm run lint:eslint   # accesibilidad + hooks (0)
 npm run lint:css      # stylelint (0)
 npm run typecheck     # tsc --checkJs (0)
-npm test              # vitest (137)
+npm test              # vitest (124)
 npm run test:e2e      # playwright (10; `npx playwright install chromium` la primera vez)
 npm run build         # 0 errores y ningún chunk > 500 kB
 npm run test:pose     # 16/16 verificaciones numéricas
@@ -183,18 +182,32 @@ Definición de terminado:
 
 ## 4. Estado verificado (2026-12-01)
 
+- **Solo GLB: sin modelos caricaturescos ni recortes 2D (2026-12-04):** se
+  retiraron el armazón procedural de `Frame3D` (`buildGlassesGroup`), el dibujo
+  vectorial de `GlassesOverlay` (`drawGlasses`), el motor de recortes 2D
+  (`PhotoTryOn.js` y `public/tryon/`) y el selector 2D/3D. El probador (foto y
+  cámara en vivo), la sección «Vista previa + probador» del catálogo y el
+  informe usan únicamente GLB. Si el modelo no carga, `render()` devuelve `null`
+  y la UI avisa; no hay sustituto dibujado. `buildGlbGroup` clona con
+  `SkeletonUtils` porque los `SkinnedMesh` (p. ej. `rectangular-cam2`) salían
+  vacíos con `scene.clone`, y `redondo-small` corrige su orientación con
+  `rot [0,-90,0]`. El informe espera al GLB (`whenReady`, 9 s) y compone las dos
+  monturas reales; verificado con MediaPipe + WebGL sobre una foto real. En modo
+  ligero el informe mantiene el GLB (es la salida principal) con canvas/JPEG
+  reducidos. Gate: lint/ESLint/Stylelint/typecheck 0, `npm test` **124/124**,
+  `test:e2e` **10/10**, `build` OK, `test:pose`/`test:alignment` OK,
+  `validate:glb` 29 modelos y `validate:pwa` OK.
+
 - **Ajuste fino de la montura: posición e inclinación (2026-12-04):**
   `FrameAdjust` suma **Altura** y **Lados** (desplazamiento en fracción de IPD,
   ±25 %) e **Inclinación** (cabeceo frontal/atrás, ±25°) a Tamaño y Girar.
-  `src/lib/frameAdjust.js` centraliza límites, normalización y conversiones
-  (`frameOffsetPx`, `tiltSquash`). `Frame3D` aplica el desplazamiento y el
-  `pitch` sobre la pose sin mover el oclusor craneal; `GlassesOverlay` y
-  `PhotoTryOn` usan el mismo desplazamiento y aproximan el cabeceo con el
-  acortamiento `cos(tilt)`. Controles disponibles en el probador (foto y cámara
-  en vivo) y en el catálogo, con botón **Restablecer** y reinicio al cambiar de
-  montura. En vivo se invierte el eje horizontal porque video y overlays se
-  muestran en espejo. Gate: lint/ESLint/Stylelint/typecheck 0, `npm test`
-  **137/137**, `test:e2e` **10/10**, `build` OK, `test:pose` y
+  `src/lib/frameAdjust.js` centraliza límites y normalización
+  (`clampFrameAdjust`). `Frame3D` aplica el desplazamiento y el `pitch` sobre la
+  pose sin mover el oclusor craneal. Controles disponibles en el probador (foto
+  y cámara en vivo) y en el catálogo, con botón **Restablecer** y reinicio al
+  cambiar de montura. En vivo se invierte el eje horizontal porque video y
+  overlays se muestran en espejo. Gate: lint/ESLint/Stylelint/typecheck 0,
+  `npm test` **124/124**, `test:e2e` **10/10**, `build` OK, `test:pose` y
   `test:alignment` OK, `validate:glb` **29 modelos** (avisos de licencia
   pendientes). Sin cambios en contratos HTTP ni en la persistencia de fotos.
 
@@ -458,7 +471,7 @@ Definición de terminado:
   compara con el escaneo 1.
 - Probador virtual independiente (`TryOnStudio.jsx`): 4.ª card opcional y servicio
   alterno. Pestaña de **cámara en vivo** con armazón 3D siguiendo el rostro y
-  pestaña de **foto subida o capturada** con selector explícito 2D/3D, cambio de
+  pestaña de **foto subida o capturada** con el mismo motor **GLB**, cambio de
   montura, **tres controles de lente** (color, intensidad y opacidad con preset
   por tipo), comparar original, zoom, guardado HD y evidencia JSON. No
   requiere análisis facial ni recomendaciones; solo el catálogo (`GET /frames`).
@@ -557,12 +570,19 @@ Definición de terminado:
   refleje el mejor calce real.
 - Descartar la foto del escaneo 1: `lastScanFileRef` la mantiene en memoria para
   re-análisis inmediato en el escaneo con montura; no borrarla antes de ese paso.
-- Usar un recorte 2D en 3/4 para superponerlo sobre un rostro frontal: los assets
-  de `aviador`, `cuadrado`, `oval`, `redondo`, `wayfarer` y `cat-eye` vienen de
-  fotos de producto con patilla extendida y quedan torcidos. `hasFrontalPhotoAsset`
-  en `PhotoTryOn.js` limita el 2D a `rectangular` y `rimless`; el resto va al GLB
-  3D y, si falla, al vectorial. Solo ampliar esa lista con recortes frontales
-  verificados sobre un rostro real.
+- Usar un recorte 2D en 3/4 para superponerlo sobre un rostro frontal: el motor
+  de recortes 2D se retiró; no reintroducirlo sin validar los assets sobre un
+  rostro real.
+- Reintroducir el armazón procedural (`buildGlassesGroup`), el dibujo vectorial
+  (`drawGlasses`) o los recortes 2D (`PhotoTryOn`/`public/tryon`): se retiraron de
+  toda la app. Si el GLB no está disponible, `render()` devuelve `null` y la UI
+  avisa; no dibujar un sustituto. El informe espera al GLB real antes de componer
+  cada montaje.
+- Clonar GLB con `scene.clone`: los `SkinnedMesh` (p. ej. `rectangular-cam2`)
+  conservan el esqueleto original y se renderizan vacíos. Usar
+  `SkeletonUtils.clone` en `buildGlbGroup`.
+- Añadir un modelo con `rot` sin validar: `redondo-small` necesitaba `-90°` en Y
+  y salía de perfil. Revisar el GLB en el probador antes de sumarlo al pool.
 - Pasar la matriz facial de MediaPipe a `Matrix4.fromArray` sin transponer:
   llega en orden fila y Three.js la lee en columna, así que yaw/pitch/roll salen
   invertidos y la montura gira al revés (hasta ~20°). `poseFromMatrix` transpone
@@ -590,13 +610,15 @@ Definición de terminado:
   StrictMode simula el desmontaje y deja el `<img>` sin cargar (vista previa
   negra). Se revoca la URL anterior cuando llega una nueva, no en el cleanup.
 - Pisar el mapa base de un GLB que ya trae textura: `applySurfaceDetail` solo
-  rellena los mapas ausentes; `forceMap` se reserva para el armazón procedural.
+  rellena los mapas ausentes; `forceMap` queda para geometría propia, no para los
+  GLB del catálogo.
 - Añadir scripts inline al preloader estático de `index.html`: la CSP de
   `vercel.json` no los permite. El preloader usa solo CSS inline y el logo
   `/icons/icon-192.png`.
 - Descargar GLB/Three.js o precargar `Scanner.jsx` en modo ligero: `lightweight`
-  debe omitir el 3D del informe, reducir cámara/fotos/JPEG y desactivar la
-  precarga; el 3D solo se carga si el usuario lo activa a mano.
+  debe reducir cámara/fotos/JPEG y desactivar la precarga. No puede omitir la
+  montura: el probador usa GLB en ambos modos y el informe mantiene sus dos
+  montajes GLB con canvas y JPEG reducidos.
 - Ignorar `lightweight` en los hooks de cámara/foto: `useLiveCameraTryOn` pide
   640 px y `usePhotoTryOn` reduce canvas y calidad JPEG; mantener esos límites
   evita volver a penalizar a los dispositivos lentos.
@@ -604,6 +626,3 @@ Definición de terminado:
   iluminación vive en `studioEnvironment.js` (`setupStudioEnvironment` +
   `addStudioLights`). Una key cálida o un `environmentIntensity` alto lavan el
   carey y lo vuelven anaranjado.
-- Pintar brillos 2D con `fillRect` y `screen`/`multiply` sin `source-atop`: esos
-  blends también pintan el fondo transparente y dejan un rectángulo visible.
-  Cualquier veladura debe limitarse al alfa del armazón.

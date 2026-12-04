@@ -91,12 +91,6 @@ export default function Scanner() {
     setTryOffsetY(0);
     setTryTilt(0);
   };
-  const [use3D, setUse3D] = useState(() => !lightweight);
-  const use3DTouchedRef = useRef(false);
-  const handleUse3D = (value) => {
-    use3DTouchedRef.current = true;
-    setUse3D(value);
-  };
   const [showOriginal, setShowOriginal] = useState(false);
   const [zoomed, setZoomed] = useState(false);
   const [tryOn, setTryOn] = useState(true);
@@ -141,11 +135,6 @@ export default function Scanner() {
     tryLensRef.current = tryLens;
   }, [tryLens]);
 
-  // Si la red empeora y el usuario no eligió motor manualmente, prioriza 2D.
-  useEffect(() => {
-    if (lightweight && !use3DTouchedRef.current) setUse3D(false);
-  }, [lightweight]);
-
   // El tipo de lente fija los tres controles como preset; desde ahí el usuario
   // puede ajustarlos y su elección se conserva hasta que cambie de tipo.
   const handleLensStyle = (next) => {
@@ -171,13 +160,13 @@ export default function Scanner() {
   }, [tryId, frames, recs]);
 
   /** @type {import("../types").TryState} */
-  const initialTryRef = { on: true, forma: "rectangular", frame: null, metrics: null, alpha: 0.95, tint: "monofocal", lensStyle: lensPreset("monofocal"), use3D: true, scale: 1, rotate: 0, offsetX: 0, offsetY: 0, tilt: 0 };
+  const initialTryRef = { on: true, forma: "rectangular", frame: null, metrics: null, alpha: 0.95, tint: "monofocal", lensStyle: lensPreset("monofocal"), scale: 1, rotate: 0, offsetX: 0, offsetY: 0, tilt: 0 };
   const tryRef = useRef(initialTryRef);
   // El escaneo facial (y el escaneo con montura) solo captura la foto: no debe
   // superponer una montura virtual. El armazón 3D se enciende únicamente en el
   // probador del paso 2 y en la opción 4 (TryOnStudio).
   const liveTryOn = tryOn && !showOriginal && (phase === "catalog" || phase === "tryon");
-  const tryState = { on: liveTryOn, forma: tryFrame?.forma ?? "rectangular", frame: tryFrame ?? null, metrics, alpha: tryOpacity, tint: tryLens, lensStyle, use3D, scale: tryScale, rotate: tryRotate, offsetX: tryOffsetX, offsetY: tryOffsetY, tilt: tryTilt };
+  const tryState = { on: liveTryOn, forma: tryFrame?.forma ?? "rectangular", frame: tryFrame ?? null, metrics, alpha: tryOpacity, tint: tryLens, lensStyle, scale: tryScale, rotate: tryRotate, offsetX: tryOffsetX, offsetY: tryOffsetY, tilt: tryTilt };
   useEffect(() => {
     tryRef.current = tryState;
   });
@@ -222,7 +211,6 @@ export default function Scanner() {
     showOriginal,
     frames: framesForTryOn,
     setArOk,
-    use3D,
     lightweight,
     closeOnUnmount: true,
     scale: tryScale,
@@ -628,7 +616,7 @@ export default function Scanner() {
         {lightweight ? (
           <p className="scanner__sub">
             <span className="tag tag--highlight">Modo ligero</span>{" "}
-            {connectionLabel}: se prioriza el probador 2D y se reducen las fotos para ahorrar datos.
+            {connectionLabel}: se reducen las fotos y el canvas para ahorrar datos.
           </p>
         ) : null}
 
@@ -689,7 +677,6 @@ export default function Scanner() {
               overlayRef={overlayRef}
               threeLiveRef={threeLiveRef}
               livePts={livePts}
-              arOk={arOk}
               onStartCamera={startCamera}
               onCapture={() => capture("scan")}
               onUpload={(e) => onUpload(e, "scan")}
@@ -729,7 +716,6 @@ export default function Scanner() {
               overlayRef={overlayRef}
               threeLiveRef={threeLiveRef}
               livePts={livePts}
-              arOk={arOk}
               onStartCamera={startCamera}
               onCapture={() => capture("fit")}
               onUpload={(e) => onUpload(e, "fit")}
@@ -767,8 +753,6 @@ export default function Scanner() {
             onLens={handleSelectLens}
             lensStyle={lensStyle}
             onLensStyle={handleLensStyle}
-            use3D={use3D}
-            onUse3D={handleUse3D}
             lightweight={lightweight}
             showOriginal={showOriginal}
             onShowOriginal={setShowOriginal}
@@ -856,10 +840,7 @@ export default function Scanner() {
                   </div>
                   <div className="scanner__row">
                     <button type="button" className="btn btn--glass" onClick={startCamera}>Activar cámara</button>
-                    <label style={{ display: "flex", gap: ".4rem", alignItems: "center" }}>
-                      <input type="checkbox" checked={use3D} onChange={(e) => handleUse3D(e.target.checked)} />
-                      Armazón 3D real
-                    </label>
+                    <span className="tag tag--price">3D real · GLB</span>
                   </div>
                   <label className="scanner__live-select">
                     Montura en vivo
@@ -892,7 +873,7 @@ export default function Scanner() {
 
               {preview && (
                 <>
-                  <h3>Vista previa + probador {arOk ? <span className="tag tag--price">3D real</span> : <span className="tag">2D</span>}</h3>
+                  <h3>Vista previa + probador {arOk ? <span className="tag tag--price">3D real · GLB</span> : <span className="tag">3D no disponible</span>}</h3>
                   <img ref={photoImgRef} src={preview} alt="rostro para análisis" className="scanner__preview" style={{ display: "none" }} />
                   <div className="scanner__montage">
                     <div className={`scanner__zoomwrap ${zoomed ? "zoomed" : ""}`}>
@@ -943,7 +924,7 @@ export default function Scanner() {
                   </small>
                   {fitInfo && (
                     <small className="scanner__sub">
-                      Montaje {fitInfo.mode3D ? (fitInfo.modeGlb ? "3D GLB" : "3D") : "2D"}: IPD {fitInfo.ipdPx}px · ángulo {fitInfo.angDeg}°
+                      Montaje 3D GLB: IPD {fitInfo.ipdPx}px · ángulo {fitInfo.angDeg}°
                       {fitInfo.lensW ? ` · lente ${fitInfo.lensW}×${fitInfo.lensH}px` : ""}
                       {` · escala marco ${fitInfo.fitScale}×`}
                       {fitInfo.yaw != null ? ` · giro ${fitInfo.yaw}°` : ""}
@@ -1064,7 +1045,7 @@ export default function Scanner() {
         )}
 
         <p className="scanner__sub">
-          Probador virtual 3D · Grupo Prisma Visión (formas + ajuste por A/B/D y temporal_est). Usa los GLB de <code>/glasses/manifest.json</code> y, si no cargan, dibuja un armazón procedural con Three.js.
+          Probador virtual 3D · Grupo Prisma Visión (formas + ajuste por A/B/D y temporal_est). Usa solo los GLB de <code>/glasses/manifest.json</code>; si un modelo no carga, avisa y no dibuja un sustituto procedural.
         </p>
       </div>
       <Footer />

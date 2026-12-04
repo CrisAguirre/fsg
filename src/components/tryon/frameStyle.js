@@ -1,6 +1,5 @@
-// Fuente única de color del armazón y clasificación de tintes para los tres
-// motores de try-on: procedural 2D (GlassesOverlay), 3D (Frame3D) y GLB
-// (GlassesGLB). Cada motor conserva su propia opacidad y formato de salida.
+// Fuente única de color del armazón y clasificación de tintes para el motor
+// GLB (GlassesGLB). Cada acabado conserva su opacidad y formato de salida.
 
 // Color real del catálogo (nombres en español) → hex para render fotorrealista.
 export function frameColorHex(name = "") {

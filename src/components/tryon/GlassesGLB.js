@@ -4,6 +4,7 @@
 // El grupo devuelto tiene transform identidad en la raíz para que GlassesAR
 // pueda aplicarle la pose de la cabeza sin perder la normalización interna.
 import * as THREE from "three";
+import { clone as cloneWithSkeleton } from "three/addons/utils/SkeletonUtils.js";
 import { frameColorHex, frameMaterialProfile, isDarkColor, lensKind, LENS_KIND } from "./frameStyle.js";
 import { lensPreset, mixLensColor } from "./lensStyle.js";
 import { applySurfaceDetail, getSurfaceTextures } from "./surfaceTextures.js";
@@ -91,7 +92,7 @@ export async function getGlbEntry(forma) {
     if (r.ok) {
       return normalizeEntry(forma, { file: `${forma}.glb` });
     }
-  } catch { /* sin red: fallback procedural */ }
+  } catch { /* sin red: se sigue con la resolución por manifest */ }
   return null;
 }
 
@@ -370,6 +371,22 @@ function mainLensMeshes(meshes) {
   return meshes.filter((_, i) => widths[i] >= max * 0.4);
 }
 
+/**
+ * Caja de las mallas visibles en el espacio local de `root`. Ignora cámaras,
+ * luces y mallas auxiliares sin material (p. ej. el Icosphere de
+ * `rectangular-cam2`), que de otro modo fijan la escala y dejan la montura
+ * diminuta o fuera de encuadre.
+ */
+function boxOfVisibleMeshes(root) {
+  const box = new THREE.Box3();
+  root.updateMatrixWorld(true);
+  root.traverse((o) => {
+    if (!o.isMesh || !o.visible || !o.geometry?.attributes?.position) return;
+    box.union(new THREE.Box3().setFromObject(o));
+  });
+  return box;
+}
+
 function hasBakedTextures(material) {
   if (!material) return false;
   const mats = Array.isArray(material) ? material : [material];
@@ -422,17 +439,30 @@ function ensureBoxUVs(mesh, modelBox, modelSpan) {
  * raíz con transform identidad, hijo normalizado a `targetWidth` unidades IPD.
  */
 export function buildGlbGroup(scene, { targetWidth = DEFAULT_WIDTH, entry = null, tint = "monofocal", frame = null } = {}) {
-  const model = scene.clone(true);
+  // SkeletonUtils.clone rebindea los huesos de los SkinnedMesh. `scene.clone`
+  // deja el esqueleto apuntando a los huesos originales y los modelos con
+  // armadura (p. ej. rectangular-cam2) se renderizan vacíos o colapsados.
+  const model = cloneWithSkeleton(scene);
   model.updateMatrixWorld(true);
-  const box0 = new THREE.Box3().setFromObject(model);
+  // Oculta cámaras/luces y mallas auxiliares sin material antes de medir.
+  model.traverse((node) => {
+    const o = /** @type {any} */ (node);
+    if (o.isCamera || o.isLight) {
+      o.visible = false;
+      return;
+    }
+    if (!o.isMesh) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    if (!mats.some((m) => m)) o.visible = false;
+  });
+  const box0 = boxOfVisibleMeshes(model);
   const size0 = box0.getSize(new THREE.Vector3());
   const span0 = Math.max(size0.x, size0.y, size0.z, 1e-6);
-  model.traverse((o) => {
-    if (o.isCamera || o.isLight) o.visible = false;
-    if (o.isMesh) {
-      o.frustumCulled = false;
-      ensureBoxUVs(o, box0, span0);
-    }
+  model.traverse((node) => {
+    const o = /** @type {any} */ (node);
+    if (!o.isMesh) return;
+    o.frustumCulled = false;
+    if (o.visible) ensureBoxUVs(o, box0, span0);
   });
 
   // Centrar el modelo antes de rotarlo para que gire sobre su propio centro.
@@ -450,7 +480,7 @@ export function buildGlbGroup(scene, { targetWidth = DEFAULT_WIDTH, entry = null
   outer.add(inner);
   outer.updateMatrixWorld(true);
 
-  let box = new THREE.Box3().setFromObject(outer);
+  let box = boxOfVisibleMeshes(outer);
   const size = box.getSize(new THREE.Vector3());
   // Escalado por el frente óptico de la montura (primer 22 % de profundidad):
   // modelos con patillas abiertas (p. ej. `oval`, `wayfarer`, `redondo`) tienen
@@ -459,7 +489,7 @@ export function buildGlbGroup(scene, { targetWidth = DEFAULT_WIDTH, entry = null
   const frontZCut = box.max.z - size.z * 0.22;
   const tmpV = new THREE.Vector3();
   outer.traverse((o) => {
-    if (!(o instanceof THREE.Mesh) || !o.geometry?.attributes?.position) return;
+    if (!(o instanceof THREE.Mesh) || !o.visible || !o.geometry?.attributes?.position) return;
     const pos = o.geometry.attributes.position;
     for (let i = 0; i < pos.count; i += 1) {
       tmpV.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
@@ -472,7 +502,7 @@ export function buildGlbGroup(scene, { targetWidth = DEFAULT_WIDTH, entry = null
   outer.scale.setScalar(scale);
   outer.updateMatrixWorld(true);
 
-  box = new THREE.Box3().setFromObject(outer);
+  box = boxOfVisibleMeshes(outer);
   // Centrar por los cristales, no por la caja completa: las patillas y los
   // tornillos pueden desplazar el centro óptico varios píxeles. Si el GLB no
   // declara cristales, se mantiene el centrado por la caja completa.

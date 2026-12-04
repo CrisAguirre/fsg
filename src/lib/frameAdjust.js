@@ -1,6 +1,5 @@
 // Ajuste manual del armazón sobre el rostro. Fuente única de límites y
-// conversiones para los tres motores (Frame3D, GlassesOverlay y PhotoTryOn) y
-// para los sliders de la UI:
+// conversiones para Frame3D, el probador de foto y los sliders de la UI:
 //   - scale:   tamaño (1 = automático).
 //   - rotate:  giro en el plano de la cara (roll), grados.
 //   - offsetX: desplazamiento lateral, fracción de IPD (+ = derecha en pantalla).
@@ -43,33 +42,4 @@ export function clampFrameAdjust(adjust = {}) {
 export function isDefaultFrameAdjust(adjust = {}) {
   const a = clampFrameAdjust(adjust);
   return KEYS.every((key) => Math.abs(a[key] - DEFAULT_FRAME_ADJUST[key]) < 1e-6);
-}
-
-/**
- * Desplazamiento en píxeles del canvas. `offsetX`/`offsetY` son fracciones de
- * IPD. La Y del canvas crece hacia abajo, así que el signo se invierte aquí:
- * +offsetY (arriba) devuelve una Y negativa.
- */
-export function frameOffsetPx(offsetX, offsetY, ipdPx) {
-  const ipd = Number(ipdPx) > 0 ? Number(ipdPx) : 0;
-  const x = Number.isFinite(Number(offsetX)) ? Number(offsetX) : 0;
-  const y = Number.isFinite(Number(offsetY)) ? Number(offsetY) : 0;
-  const [lo, hi] = FRAME_ADJUST_LIMITS.offsetX;
-  const [loY, hiY] = FRAME_ADJUST_LIMITS.offsetY;
-  return {
-    x: clamp(x, lo, hi) * ipd,
-    y: -clamp(y, loY, hiY) * ipd,
-  };
-}
-
-/**
- * Acortamiento vertical al cabecear. En un plano girado sobre el eje
- * transversal la proyección ortográfica se reduce a cos(tilt); se pone un piso
- * para que el respaldo 2D no colapse.
- */
-export function tiltSquash(tiltDeg) {
-  const value = Number(tiltDeg);
-  const [lo, hi] = FRAME_ADJUST_LIMITS.tilt;
-  const deg = Number.isFinite(value) ? clamp(value, lo, hi) : 0;
-  return clamp(Math.cos((deg * Math.PI) / 180), 0.6, 1);
 }

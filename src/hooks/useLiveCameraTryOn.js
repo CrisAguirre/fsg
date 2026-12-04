@@ -1,10 +1,10 @@
-// Cámara en vivo + landmarks MediaPipe + try-on 3D/2D.
+// Cámara en vivo + landmarks MediaPipe + try-on 3D GLB (sin vectorial).
 // Encapsula el ciclo requestAnimationFrame, las sesiones cancelables y la
 // liberación de la cámara/WebGL. `Frame3D` se importa dinámicamente para que
 // Three.js no entre en el chunk inicial del escáner.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { drawGlasses, smoothLandmarks } from "../components/tryon/GlassesOverlay.js";
+import { smoothLandmarks } from "../components/tryon/GlassesOverlay.js";
 import { loadGlassesAR } from "../components/tryon/arLoader.js";
 import { blockMediapipeTelemetry } from "../lib/mediapipeTelemetry.js";
 import { MEDIAPIPE_MODEL_URL, MEDIAPIPE_WASM_URL } from "../lib/mediapipeConfig.js";
@@ -110,13 +110,12 @@ export function useLiveCameraTryOn({ tryRef, onError, lightweight = false }) {
             const lm = smoothLandmarks(prevLm, raw, smoothAlpha);
             smoothLmRef.current = lm;
             const t = tryRef.current;
-            // El 3D vive en su propio canvas; el 2D queda como fallback.
             if (t.on) {
               let drew3D = false;
-              // El 3D vive en su propio canvas; el 2D queda como fallback.
-              if (t.use3D && t.frame) {
-                // Primer frame tras habilitar 3D: se dispara la carga y se sigue
-                // mostrando el fallback 2D hasta que el chunk esté disponible.
+              // En vivo solo hay GLB: el motor vectorial se retiró y el recorte
+              // 2D fotográfico no está pensado para seguimiento por frame.
+              if (t.frame) {
+                // Primer frame: se dispara la carga del chunk de Three.js.
                 if (!glassesARClass) {
                   loadGlassesAR()
                     .then((Cls) => {
@@ -159,25 +158,14 @@ export function useLiveCameraTryOn({ tryRef, onError, lightweight = false }) {
               }
               setArOk((prev) => (prev === drew3D ? prev : drew3D));
               if (!drew3D) {
+                // Solo GLB: si el modelo aún no está listo o WebGL falla, no se
+                // dibuja una montura sustituta. Se limpia el canvas y la UI
+                // avisa de que el 3D no está disponible.
                 try {
                   arLiveRef.current?.clear();
                 } catch {
                   /* noop */
                 }
-                drawGlasses(ctx, lm, v.videoWidth, v.videoHeight, cnv.width, cnv.height, t.forma, undefined, {
-                  frame: t.frame,
-                  metrics: t.metrics,
-                  alpha: t.alpha,
-                  light: 0.55,
-                  tint: t.tint,
-                  lensStyle: t.lensStyle,
-                  scale: t.scale,
-                  // Mismo espejo que la vista 3D (ver comentario arriba).
-                  rotate: -(t.rotate ?? 0),
-                  offsetX: -(t.offsetX ?? 0),
-                  offsetY: t.offsetY,
-                  tilt: t.tilt,
-                });
               }
             } else {
               // Sin probador: limpiar también el canvas 3D para no dejar un armazón fantasma.

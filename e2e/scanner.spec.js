@@ -58,7 +58,7 @@ test("la cuarta card abre el probador virtual independiente", async ({ page }) =
   await expect(page.locator(".scanner__hub")).toBeVisible();
 });
 
-test("el probador independiente monta una foto y permite elegir 2D/3D", async ({ page }) => {
+test("el probador independiente monta una foto con GLB", async ({ page }) => {
   await page.goto("/scanner");
   await page.getByRole("button", { name: /Probar monturas sin escanear/ }).click();
 
@@ -71,13 +71,7 @@ test("el probador independiente monta una foto y permite elegir 2D/3D", async ({
 
   await expect(page.locator(".tryon .scanner__zoomwrap")).toBeVisible();
   await expect(page.locator(".scanner__trydetail")).toContainText("Aurora Rectangular");
-
-  const twoD = page.getByRole("button", { name: "2D", exact: true });
-  const threeD = page.getByRole("button", { name: "3D real", exact: true });
-  await twoD.click();
-  await expect(twoD).toHaveAttribute("aria-pressed", "true");
-  await threeD.click();
-  await expect(threeD).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".tryon .tag--price").first()).toContainText("3D real");
 
   await page.getByLabel("Montura para el probador").selectOption("F02");
   await expect(page.locator(".scanner__trydetail")).toContainText("Solar Redondo");

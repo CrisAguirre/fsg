@@ -84,7 +84,7 @@ export default function StepCards({
           <h3>Probador virtual</h3>
           <p>
             Pruébate cualquier montura del catálogo con la cámara en vivo o sobre una
-            foto, en 2D o 3D. No requiere el escaneo facial.
+            foto, con modelos 3D GLB. No requiere el escaneo facial.
           </p>
           <button type="button" className="btn btn--glass" onClick={onTryOn}>
             Abrir probador

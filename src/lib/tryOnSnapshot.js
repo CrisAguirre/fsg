@@ -1,20 +1,19 @@
 // Montajes 2D para el informe: la foto original y las dos monturas con mejor
-// compatibilidad, renderizadas en el cliente. No se suben ni se persisten.
-// Usa el mismo motor que el probador (recorte fotorrealista + respaldo vectorial)
-// y un único landmarker de imagen para ambas monturas.
-import { drawGlasses } from "../components/tryon/GlassesOverlay.js";
-import { drawPhotoTryOn, hasFrontalPhotoAsset } from "../components/tryon/PhotoTryOn.js";
+// compatibilidad, renderizadas en el cliente con el GLB real. Solo GLB: no hay
+// respaldo vectorial ni recorte 2D en el informe. No se suben ni se persisten.
 import { loadGlassesAR } from "../components/tryon/arLoader.js";
 import { getImageLandmarker } from "./faceLandmarker.js";
 import { pickDiverseFrames } from "./frameRanking.js";
 import { loadFramesWithModels } from "./glbModels.js";
-import { sampleBrightness } from "./imageUtils.js";
 
 const MAX_SIDE = 1280;
 const LIGHT_MAX_SIDE = 720;
 const JPEG_QUALITY = 0.9;
 const LIGHT_JPEG_QUALITY = 0.78;
 const MODEL_TIMEOUT_MS = 20000;
+// El informe espera al GLB real antes de componer cada montaje. Con el
+// armazón procedural retirado, un timeout corto dejaba el informe vacío.
+const GLB_TIMEOUT_MS = 9000;
 
 /** Rechaza si la promesa no resuelve a tiempo (CDN lento o colgado). */
 function withTimeout(promise, ms) {
@@ -39,7 +38,7 @@ export const SNAPSHOT_REASON_MESSAGE = {
   "no-face":
     "No se detectó un rostro claro en la foto, así que no se pudieron generar los montajes.",
   model: "No se pudo cargar el modelo de rostro. Revisa la conexión e inténtalo de nuevo.",
-  render: "No se pudieron dibujar los montajes en este dispositivo.",
+  render: "No se pudieron montar los modelos 3D en este dispositivo. Revisa WebGL y la conexión.",
 };
 
 /**
@@ -66,9 +65,11 @@ function loadPhoto(url) {
 }
 
 /**
- * Genera un JPEG por montura sobre la foto original.
- * En modo ligero se omite el GLB 3D (evita descargar Three.js) y se reduce el
- * tamaño/calidad del JPEG; el recorte 2D o el vectorial siguen funcionando.
+ * Genera un JPEG por montura sobre la foto original. Solo GLB: se espera a que
+ * el modelo real esté montado y, si no lo está, esa montura no se incluye (no
+ * se dibuja un sustituto caricaturesco). En modo ligero se reduce el canvas y
+ * la calidad del JPEG, pero se mantiene el GLB: el informe es la salida
+ * principal y debe mostrar la montura real.
  * @returns {Promise<{images: Array<object>, reason: string|null}>}
  */
 export async function renderTryOnSnapshots({
@@ -121,7 +122,6 @@ export async function renderTryOnSnapshots({
   const baseCtx = base.getContext("2d");
   if (!baseCtx) return { images: [], reason: "render" };
   baseCtx.drawImage(img, 0, 0, width, height);
-  const light = sampleBrightness(base);
 
   const images = [];
   let ar = null;
@@ -135,23 +135,22 @@ export async function renderTryOnSnapshots({
       ctx.drawImage(base, 0, 0);
 
       let drew = false;
-
-      // 1) GLB 3D (modelo nuevo): se usa para todas las formas, con la pose real
-      // de la foto. En modo ligero se omite para no descargar Three.js ni los GLB.
-      if (!lightweight) {
-        try {
-          if (!ar) {
-            const GlassesAR = await loadGlassesAR();
-            const arCanvas = document.createElement("canvas");
-            arCanvas.width = width;
-            arCanvas.height = height;
-            ar = new GlassesAR(arCanvas);
-            // Foto estática: recorta las patillas que se proyectarían sobre
-            // las mejillas al aplicar la pose.
-            ar.clipBack = true;
-          }
-          ar.setModel(frame, "monofocal", metrics);
-          await ar.whenReady(1500);
+      try {
+        if (!ar) {
+          const GlassesAR = await loadGlassesAR();
+          const arCanvas = document.createElement("canvas");
+          arCanvas.width = width;
+          arCanvas.height = height;
+          ar = new GlassesAR(arCanvas);
+          // Foto estática: recorta las patillas que se proyectarían sobre
+          // las mejillas al aplicar la pose.
+          ar.clipBack = true;
+        }
+        ar.setModel(frame, "monofocal", metrics);
+        // Solo se compone el montaje cuando el GLB real ya está montado.
+        // Antes se renderizaba el armazón procedural de espera y el informe
+        // mostraba modelos caricaturescos.
+        if (await ar.whenReady(GLB_TIMEOUT_MS)) {
           const pose = ar.render(
             landmarks,
             width,
@@ -162,44 +161,12 @@ export async function renderTryOnSnapshots({
             ctx.drawImage(ar.canvas, 0, 0, width, height);
             drew = true;
           }
-        } catch {
-          drew = false;
         }
+      } catch {
+        drew = false;
       }
 
-      // 2) Recorte 2D fotorrealista como respaldo solo si el asset es frontal.
-      // Los recortes en 3/4 (aviador, cuadrado, oval, redondo, wayfarer, cat-eye)
-      // quedan torcidos sobre un rostro frontal, así que no se usan.
-      if (!drew && hasFrontalPhotoAsset(frame)) {
-        try {
-          drew = !!(await drawPhotoTryOn(ctx, landmarks, width, height, frame, metrics, {
-            alpha: 1,
-            light,
-          }));
-        } catch {
-          drew = false;
-        }
-      }
-
-      // 3) Vectorial como último recurso (sin WebGL o sin GLB válido).
-      if (!drew) {
-        try {
-          drew = !!drawGlasses(
-            ctx,
-            landmarks,
-            width,
-            height,
-            width,
-            height,
-            frame?.forma ?? "rectangular",
-            undefined,
-            { frame, metrics, alpha: 1, light },
-          );
-        } catch {
-          drew = false;
-        }
-      }
-      // Si ningún motor pudo dibujar, no se muestra una foto repetida como montaje.
+      // Sin GLB no se muestra un dibujo sustituto ni una foto repetida.
       if (!drew) continue;
 
       images.push({

@@ -18,8 +18,8 @@ Este documento proporciona el contexto actual del proyecto para que otras inteli
 ## Información General
 *   **Organización / Marca:** Grupo Prisma Visión (GPV).
 *   **Nombre del Producto:** Glassescanner 3D (Escáner Facial y Asesoría Biométrica para Monturas).
-*   **Propósito:** Aplicación web de escaneo facial y recomendación de monturas con veredicto Compatible/Parcial/Incompatible explicado + probador virtual fotorrealista híbrido (3D GLB en foto y video / recorte 2D / 2D vectorial de respaldo).
-*   **Stack Tecnológico:** Vite, React 19 + React Router, MediaPipe Tasks-Vision (FaceLandmarker 478 pts), Three.js (GlassesAR 3D procedural y GLB por forma, cargado de forma diferida), Canvas 2D (PhotoTryOn con recortes transparentes y GlassesOverlay procedural), Context API para temas (`ThemeProvider` + `useTheme`). Backend hermano: `../Glassescanner-backend` (FastAPI + MediaPipe Python + Random Forest + SVM ML + MongoDB Motor).
+*   **Propósito:** Aplicación web de escaneo facial y recomendación de monturas con veredicto Compatible/Parcial/Incompatible explicado + probador virtual fotorrealista con modelos **3D GLB** en foto y video.
+*   **Stack Tecnológico:** Vite, React 19 + React Router, MediaPipe Tasks-Vision (FaceLandmarker 478 pts), Three.js (GlassesAR con GLB por forma, cargado de forma diferida), Context API para temas (`ThemeProvider` + `useTheme`). Backend hermano: `../Glassescanner-backend` (FastAPI + MediaPipe Python + Random Forest + SVM ML + MongoDB Motor).
 *   **Despliegue:** Front `https://glassescanner.vercel.app/` (Vercel) · Back `https://glassescanner-backend.onrender.com` (Render, Docker `python:3.11-slim` + sysdeps para OpenCV) · Mongo Atlas (`glassescanner`, seed local de 64 marcos).
 *   **Flujo del escáner (3 pasos):** (1) “Iniciar escaneo” → consentimiento → captura sin monturas; (2) cards de **informe del rostro** (foto original + montajes de las dos monturas mejor puntuadas, tipo, composición, medidas y % por forma/material/color/lente) y **monturas recomendadas** (probador 3D); (3) **escaneo obligatorio con la montura puesta**, habilitado solo tras confirmar la prueba física, que genera el **informe de ajuste** de esa montura (score, veredicto, centrado PD/IPD y motivos). Una **4.ª card opcional** abre el **probador virtual autónomo**: cámara en vivo con montura 3D o foto subida/capturada con modelo 2D/3D escogible, sin escaneo facial ni recomendaciones. Ambos informes se descargan en PDF (impresión del navegador) y JSON; nada se guarda en el servidor.
 *   **Estado Actual:** MVP funcional extremo a extremo con imagen corporativa oficial: landing + `/scanner` + `/catalogo` + `/admin/frames` + `/piloto` + `/creditos-3d`. Verificado 2026-11-19 (escaneo sin monturas + conexión + navegación + micro-texturas PBR + preloader): backend **38/38 tests PASS** (cobertura 91 %), frontend `npm run lint` **0 warnings**, `npm run lint:eslint` **0**, `npm run lint:css` **0**, `npm run typecheck` **0 errores**, `npm test` **118/118**, `npm run test:e2e` **10/10**, `npm run build` OK (`Scanner` 101.4 kB), `npm run test:pose` **14/14**, `npm run test:alignment` **19/19**, `npm run validate:glb` **8/8** y `npm run validate:pwa` OK.
@@ -66,7 +66,7 @@ fsg/
 │   │   │   ├── LensControls.jsx   # panel flotante: color, intensidad y opacidad del lente
 │   │   │   ├── ScannerMetrics.jsx # panel morfométrico + corrección de forma
 │   │   │   ├── TryOnDetail.jsx    # montura probada + lentes compatibles
-│   │   │   ├── TryOnStudio.jsx    # probador autónomo: cámara en vivo 3D o foto 2D/3D
+│   │   │   ├── TryOnStudio.jsx    # probador autónomo: cámara en vivo o foto, solo GLB
 │   │   │   └── RecommendationCard.jsx
 │   │   └── tryon/
 │   │       ├── frameStyle.js      # color de armazón + familia de tinte (fuente única)
@@ -74,9 +74,8 @@ fsg/
 │   │       ├── studioEnvironment.js # IBL PMREM + ACES + luces de estudio compartidas
 │   │       ├── lensStyle.js       # paleta, presets y mezcla color/intensidad/opacidad del lente
 │   │       ├── arLoader.js        # import() diferido de Frame3D/Three.js
-│   │       ├── PhotoTryOn.js      # try-on 2D fotorrealista (recortes webp) para modo foto
-│   │       ├── Frame3D.js         # armazón 3D procedural Three.js (GlassesAR)
-│   │       ├── GlassesOverlay.js  # probador 2D vectorial procedural 8 formas
+│   │       ├── Frame3D.js         # armazón 3D GLB (GlassesAR, sin procedural)
+│   │       ├── GlassesOverlay.js  # métricas 2D para el anclaje del GLB
 │   │       ├── landmarks.js       # anclas oculares compartidas (iris 478 → fallback esquinas)
 │   │       └── GlassesGLB.js      # carga, normalización y tintado de GLB
 │   ├── context/
@@ -85,7 +84,7 @@ fsg/
 │   │   └── useTheme.js            # hook de consumo
 │   ├── hooks/
 │   │   ├── useLiveCameraTryOn.js  # getUserMedia + MediaPipe VIDEO + try-on en vivo
-│   │   ├── usePhotoTryOn.js       # MediaPipe IMAGE + try-on foto + descarga HD
+│   │   ├── usePhotoTryOn.js       # MediaPipe IMAGE + GLB 3D en foto + descarga HD
 │   │   ├── useReportTryOn.js      # montajes del informe con estados de carga/error
 │   │   └── useConnectionQuality.js # red lenta + preferencia manual + data-connection
 │   ├── lib/
@@ -110,13 +109,11 @@ fsg/
 ├── public/
 │   ├── frames/                    # fotos base de catálogo (aviador.jpg, cat-eye.jpg, etc.)
 │   │   └── thumbs/                # miniaturas 480x360 para la galería del informe
-│   ├── tryon/                     # recortes transparentes (*-frame.webp, *-lens.webp, manifest.json)
-│   ├── glasses/                   # 8 GLB por forma + manifest.json + LICENSES.md + README.md
+│   ├── glasses/                   # 29 GLB + manifest.json + LICENSES.md + README.md
 │   ├── icons/                     # iconos PWA 192/512/maskable + apple-touch-icon
 │   ├── manifest.webmanifest       # manifiesto instalable (standalone + atajos)
 │   └── sw.js                      # service worker (shell offline + caché de assets)
 ├── scripts/
-│   ├── build_tryon_assets.py      # pipeline rembg + OpenCV para extraer marcos y cristales simétricos
 │   ├── build_frame_thumbs.py      # miniaturas 4:3 de public/frames para el informe
 │   ├── verify_pose.mjs            # verificación numérica de pose/escala (npm run test:pose)
 │   ├── verify_alignment.mjs       # anclas 2D/3D con iris/fallback (npm run test:alignment)
@@ -184,15 +181,15 @@ Front: `VITE_API_URL` (en `.env` local ignorado; configurar en Vercel). Back: `E
 ### Estructura nueva
 
 - `Scanner.jsx`: **1011 → 421 líneas**. Conserva consentimiento, estado del flujo, análisis y composición; ya no contiene cámara, MediaPipe ni descarga HD.
-- `hooks/useLiveCameraTryOn.js`: `getUserMedia`, FaceLandmarker en modo VIDEO, suavizado de landmarks, try-on 3D/2D y limpieza de stream/WebGL.
-- `hooks/usePhotoTryOn.js`: FaceLandmarker en modo IMAGE, prioridad GLB 3D → recorte 2D → vectorial, pose por matriz facial, métricas de ajuste y descarga HD a resolución natural.
+- `hooks/useLiveCameraTryOn.js`: `getUserMedia`, FaceLandmarker en modo VIDEO, suavizado de landmarks, try-on 3D GLB en vivo (sin vectorial) y limpieza de stream/WebGL.
+- `hooks/usePhotoTryOn.js`: FaceLandmarker en modo IMAGE, GLB 3D como único motor de la foto, pose por matriz facial, métricas de ajuste y descarga HD a resolución natural.
 - `hooks/useReportTryOn.js`: genera al abrir el informe la foto original y los montajes de las dos monturas con mejor score; expone `loading`/`error`, invalida respuestas obsoletas y se resetea al cerrar o borrar la foto.
 - `lib/faceLandmarker.js`: singleton del FaceLandmarker en modo IMAGE compartido por el probador y el informe (evita duplicar el modelo en memoria), con fallback GPU → CPU y telemetría bloqueada.
-- `lib/tryOnSnapshot.js`: `pickTopFrames` (ordena por score, deduplica y valida contra el catálogo) y `renderTryOnSnapshots` (recorte 2D fotorrealista con respaldo vectorial; JPEG en memoria, sin persistencia).
+- `lib/tryOnSnapshot.js`: `pickTopFrames` (ordena por score, deduplica y valida contra el catálogo) y `renderTryOnSnapshots` (montajes del informe **solo con GLB real**, espera a que el modelo esté montado; JPEG en memoria, sin persistencia).
 - `components/scanner/`: `FeedbackBox`, `LenteDot`, `ScannerMetrics`, `TryOnDetail`, `RecommendationCard`.
 - `lib/imageUtils.js`: brillo de referencia y normalización de fotos (≤1280 px, JPEG 0.88).
 - `lib/lensCompatibility.js`: reglas lente ↔ montura ↔ rostro.
-- `components/tryon/frameStyle.js`: **fuente única** de `frameColorHex`, `LENS_SWATCH`, `LENS_KIND` y `lensKind()`. `Frame3D`, `GlassesGLB`, `GlassesOverlay` y `PhotoTryOn` lo consumen; se eliminaron las copias.
+- `components/tryon/frameStyle.js`: **fuente única** de `frameColorHex`, `LENS_SWATCH`, `LENS_KIND` y `lensKind()`. `Frame3D` y `GlassesGLB` lo consumen; se eliminaron las copias.
 - `components/tryon/arLoader.js`: un único `import()` de `Frame3D.js`; lo usan ambos hooks.
 - `context/themeContextValue.js` + `useTheme.js`: separación para cumplir `react-refresh/only-export-components` (el nombre `themeContext.js` colisionaba con `ThemeContext.jsx` en Windows).
 
@@ -443,6 +440,13 @@ Three.js solo se descarga cuando el usuario activa el probador 3D. Ya no hay war
 *   `npm run test:e2e` → **10/10**; `validate:glb` → **8/8**; `build` → OK (`Scanner` 90.76 kB, `Frame3D` 13.31 kB diferido).
 *   Validación visual del pipeline exacto (`renderTryOnSnapshots`) sobre `caso-01` (frontal), `caso-08` (3/4, yaw ~27°) y `caso-20`: 2D frontal y GLB 3D centrados; las 6 formas 3D conservan el aro completo y sin patillas sobre las mejillas.
 
+## Verificación técnica 2026-12-04
+*   **Solo GLB:** se retiraron el armazón procedural, el try-on vectorial, el motor de recortes 2D (`PhotoTryOn.js`), `public/tryon/` y el selector 2D/3D. El probador (foto y cámara en vivo), la sección «Vista previa + probador» y el informe usan únicamente modelos GLB.
+*   **Informe verificado con MediaPipe real + WebGL:** la foto de prueba generó los dos montajes con `rectangular-cam2` y `redondo-small` (GLB visibles, sin sustitutos). `SkeletonUtils.clone` corrige los `SkinnedMesh` que salían vacíos y `redondo-small` queda con `rot [0,-90,0]`.
+*   Frontend `npm run lint`, `lint:eslint`, `lint:css`, `typecheck` → **0 hallazgos**.
+*   `npm test` → **124/124**; `npm run test:e2e` → **10/10**; `npm run build` → OK (`Scanner` 97.2 kB; Three.js diferido).
+*   `npm run test:pose` → **16/16**; `npm run test:alignment` → **19/19**; `npm run validate:glb` → **29 modelos** con avisos de licencia pendientes; `npm run validate:pwa` → OK.
+
 ## Verificación técnica 2026-11-12
 *   Frontend `npm run lint`, `lint:eslint`, `lint:css`, `typecheck` → **0 hallazgos**.
 *   `npm test` → **80/80** (4 de frontalidad en `PhotoTryOn.test.js`).
@@ -486,14 +490,14 @@ Three.js solo se descarga cuando el usuario activa el probador 3D. Ya no hay war
 *   ✓ `.gitignore` presente y activo en backend.
 *   ✓ `api.js` completo con optica_id, feedback y CRUD.
 *   ✓ Funnel de landing reparado hacia `/scanner` y `/catalogo`.
-*   ✓ Soporte completo de 8 formas en probador procedural y 64 monturas en stock.
+*   ✓ Soporte completo de 8 formas en el probador con GLB y 64 monturas en stock.
 *   ✓ Fix del sesgo de forma por aspecto de imagen (distancias en píxeles + test de regresión).
 *   ✓ Scoring con centrado óptico real (IPD) y contraste en 3 niveles; umbrales 80/60.
 *   ✓ Feedback por caso con forma real vs. detectada, marco puesto y `va_bien`.
 *   ✓ Clasificador de 7 formas: reglas primarias validadas contra los 7 arquetipos (`test_face_shape_validation.py`) y ML opt-in; el modelo proxy **no está validado** con ground truth real.
 *   ✓ Anotador v2 con métricas, badges comparativos y accuracy en vivo.
 *   ✓ Script de accuracy con comparación ML vs reglas vs ground truth.
-*   ✓ Probador con recortes transparentes, reflejos simétricos y cadena de fallback **3D GLB → recorte 2D → vectorial** en `/scanner` y descarga HD.
+*   ✓ Probador con GLB real y recortes 2D fotográficos frontales en `/scanner` y descarga HD; sin armazón procedural ni dibujo vectorial.
 *   ✓ `Scanner.jsx` desacoplado en hooks, componentes y utilidades (1011 → 421 líneas).
 *   ✓ Three.js/`Frame3D` fuera del chunk inicial y descargado solo al activar el 3D.
 *   ✓ `frameColorHex` y la clasificación de tintes unificados en `frameStyle.js`.

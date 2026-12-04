@@ -1,8 +1,8 @@
 // Controles manuales de ajuste de la montura sobre la foto o la cámara:
 // Tamaño, Altura, Lados, Girar (en el plano) e Inclinación (cabeceo
 // frontal/atrás). El ajuste automático (IPD, pose) se conserva; esto suma
-// encima. Los límites viven en `lib/frameAdjust.js` (fuente única con los
-// motores 2D/3D).
+// encima. Los límites viven en `lib/frameAdjust.js` (fuente única con el motor
+// 3D).
 import {
   FRAME_ADJUST_LIMITS,
   isDefaultFrameAdjust,

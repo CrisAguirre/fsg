@@ -1,5 +1,5 @@
 // Landmarker de MediaPipe para imágenes (foto subida o capturada).
-// Singleton compartido por el probador 2D y el informe: crear una instancia por
+// Singleton compartido por el probador y el informe: crear una instancia por
 // consumidor duplica el modelo en memoria y puede fallar en móviles con poca RAM.
 // La telemetría de MediaPipe se corta antes de cargar el CDN (privacidad).
 import { blockMediapipeTelemetry } from "./mediapipeTelemetry.js";

@@ -164,18 +164,20 @@ export class GlassesAR {
     this._lastScale = null;
     // Ajuste manual del usuario: escala (1 = automática), rotación en el plano
     // (grados, positivo = sentido horario en pantalla), desplazamiento lateral
-    // y vertical (fracción de IPD) y cabeceo frontal/atrás (grados).
+    // y vertical (fracción de IPD), cabeceo frontal/atrás y orientación lateral
+    // (yaw, hacia dónde miran los lentes).
     this.userScale = 1;
     this.userRotate = 0;
     this.userOffsetX = 0;
     this.userOffsetY = 0;
     this.userTilt = 0;
+    this.userYaw = 0;
   }
 
   /**
    * Aplica un ajuste manual normalizado. Se llama en cada frame del probador en
    * vivo (barato) y al cambiar los sliders en foto.
-   * @param {{scale?: number, rotate?: number, offsetX?: number, offsetY?: number, tilt?: number}} [adjust]
+   * @param {{scale?: number, rotate?: number, offsetX?: number, offsetY?: number, tilt?: number, yaw?: number}} [adjust]
    */
   setUserAdjust(adjust = {}) {
     const a = clampFrameAdjust(adjust);
@@ -184,6 +186,7 @@ export class GlassesAR {
     this.userOffsetX = a.offsetX;
     this.userOffsetY = a.offsetY;
     this.userTilt = a.tilt;
+    this.userYaw = a.yaw;
   }
 
   /**
@@ -348,10 +351,12 @@ export class GlassesAR {
       offsetX: this.userOffsetX,
       offsetY: this.userOffsetY,
       tilt: this.userTilt,
+      yaw: this.userYaw,
     });
     const userScale = adjust.scale;
     const userRotRad = (adjust.rotate * Math.PI) / 180;
     const tiltRad = (adjust.tilt * Math.PI) / 180;
+    const yawRad = (adjust.yaw * Math.PI) / 180;
     if (alpha < 1) {
       // Suavizado de rotación primero: la pose se usa para el euler de abajo.
       const lerp = (a, b) => a + (b - a) * alpha;
@@ -373,10 +378,10 @@ export class GlassesAR {
     let py = -(pose.cy * ch - ch / 2);
     // `pose.ipd * cw` ya está proyectado en 2D (acortado por cos(yaw)). Compensar
     // ese factor evita que la rotación 3D vuelva a encoger la montura en giros.
-    // En la convención de MediaPipe (matriz facial y heurístico), +yaw apunta
-    // al lado derecho del sujeto (izquierda de imagen) y +pitch mira arriba; en
-    // Three.js (Y arriba, Z hacia cámara) los tres ejes llevan signo opuesto.
-    const euler = new THREE.Euler(-pose.pitch + tiltRad, -pose.yaw, -(pose.roll + userRotRad), "YXZ");
+    // Orden YXZ: orientación (yaw) + cabeceo (pitch) + giro en el plano (roll).
+    // El yaw manual suma al de la cabeza: positivo gira los lentes hacia la
+    // derecha de la pantalla (el frente +Z se acerca a +X).
+    const euler = new THREE.Euler(-pose.pitch + tiltRad, -pose.yaw + yawRad, -(pose.roll + userRotRad), "YXZ");
     const localX = new THREE.Vector3(1, 0, 0).applyEuler(euler);
     const projScale = clamp(Math.hypot(localX.x, localX.y), 0.55, 1);
     let s = Math.max(1e-6, (pose.ipd * cw) / projScale);

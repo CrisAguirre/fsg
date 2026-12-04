@@ -1,8 +1,8 @@
 // Controles manuales de ajuste de la montura sobre la foto o la cámara:
-// Tamaño, Altura, Lados, Girar (en el plano) e Inclinación (cabeceo
-// frontal/atrás). El ajuste automático (IPD, pose) se conserva; esto suma
-// encima. Los límites viven en `lib/frameAdjust.js` (fuente única con el motor
-// 3D).
+// Tamaño, Altura, Lados, Girar (en el plano), Inclinación (cabeceo) y
+// Orientación (yaw: hacia dónde miran los lentes). El ajuste automático (IPD,
+// pose) se conserva; esto suma encima. Los límites viven en
+// `lib/frameAdjust.js` (fuente única con el motor 3D).
 import {
   FRAME_ADJUST_LIMITS,
   isDefaultFrameAdjust,
@@ -18,6 +18,7 @@ const signedDeg = (v) => `${v > 0 ? "+" : ""}${Math.round(v)}°`;
  *   offsetX?: number, onOffsetX?: (v: number) => void,
  *   offsetY?: number, onOffsetY?: (v: number) => void,
  *   tilt?: number, onTilt?: (v: number) => void,
+ *   yaw?: number, onYaw?: (v: number) => void,
  *   onReset?: () => void,
  * }} props
  */
@@ -32,9 +33,11 @@ export default function FrameAdjust({
   onOffsetY,
   tilt = 0,
   onTilt,
+  yaw = 0,
+  onYaw,
   onReset,
 }) {
-  const adjusted = !isDefaultFrameAdjust({ scale, rotate, offsetX, offsetY, tilt });
+  const adjusted = !isDefaultFrameAdjust({ scale, rotate, offsetX, offsetY, tilt, yaw });
   return (
     <div className="frameadjust" role="group" aria-label="Ajuste manual de la montura">
       <label className="frameadjust__ctl" title="Escala de la montura">
@@ -110,6 +113,22 @@ export default function FrameAdjust({
           aria-label="Inclinación frontal y hacia atrás de la montura"
         />
         <b>{signedDeg(tilt)}</b>
+      </label>
+      <label
+        className="frameadjust__ctl"
+        title="Giro lateral (yaw): hacia dónde miran los lentes; + hacia la derecha de la pantalla"
+      >
+        <span>Orientación</span>
+        <input
+          type="range"
+          min={FRAME_ADJUST_LIMITS.yaw[0]}
+          max={FRAME_ADJUST_LIMITS.yaw[1]}
+          step="1"
+          value={yaw}
+          onChange={(e) => onYaw?.(Number(e.target.value))}
+          aria-label="Orientación lateral de la montura (hacia dónde miran los lentes)"
+        />
+        <b>{signedDeg(yaw)}</b>
       </label>
       {onReset && adjusted && (
         <button

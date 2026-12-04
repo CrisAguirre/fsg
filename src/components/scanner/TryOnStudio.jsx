@@ -118,6 +118,8 @@ function FramePicker({ frames, tryId, onSelect }) {
  *   onOffsetY: (v: number) => void,
  *   tryTilt: number,
  *   onTilt: (v: number) => void,
+ *   tryYaw: number,
+ *   onYaw: (v: number) => void,
  *   onResetAdjust?: () => void,
  *   metrics: import("../../types").TryMetrics | null,
  *   consent: boolean,
@@ -154,6 +156,8 @@ export default function TryOnStudio({
   onOffsetY,
   tryTilt,
   onTilt,
+  tryYaw,
+  onYaw,
   onResetAdjust = () => {},
   metrics,
   consent,
@@ -218,6 +222,7 @@ export default function TryOnStudio({
     offsetX: tryOffsetX,
     offsetY: tryOffsetY,
     tilt: tryTilt,
+    yaw: tryYaw,
   });
 
   // La URL de la foto es local: se libera al cambiarla o al cerrar el probador.
@@ -480,6 +485,8 @@ export default function TryOnStudio({
                 onOffsetY={onOffsetY}
                 tilt={tryTilt}
                 onTilt={onTilt}
+                yaw={tryYaw}
+                onYaw={onYaw}
                 onReset={onResetAdjust}
               />
 
@@ -596,6 +603,8 @@ export default function TryOnStudio({
                     onOffsetY={onOffsetY}
                     tilt={tryTilt}
                     onTilt={onTilt}
+                    yaw={tryYaw}
+                    onYaw={onYaw}
                     onReset={onResetAdjust}
                   />
                   {photoWarn && <p className="scanner__warning">⚠ {photoWarn}</p>}

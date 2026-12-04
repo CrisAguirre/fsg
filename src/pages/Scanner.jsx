@@ -85,12 +85,14 @@ export default function Scanner() {
   const [tryOffsetX, setTryOffsetX] = useState(0);
   const [tryOffsetY, setTryOffsetY] = useState(0);
   const [tryTilt, setTryTilt] = useState(0);
+  const [tryYaw, setTryYaw] = useState(0);
   const resetFrameAdjust = () => {
     setTryScale(1);
     setTryRotate(0);
     setTryOffsetX(0);
     setTryOffsetY(0);
     setTryTilt(0);
+    setTryYaw(0);
   };
   const [showOriginal, setShowOriginal] = useState(false);
   const [zoomed, setZoomed] = useState(false);
@@ -118,6 +120,7 @@ export default function Scanner() {
     setTryOffsetX(0);
     setTryOffsetY(0);
     setTryTilt(0);
+    setTryYaw(0);
     setTryModel(null);
   }
 
@@ -161,13 +164,13 @@ export default function Scanner() {
   }, [tryId, frames, recs]);
 
   /** @type {import("../types").TryState} */
-  const initialTryRef = { on: true, forma: "rectangular", frame: null, metrics: null, alpha: 0.95, tint: "monofocal", lensStyle: lensPreset("monofocal"), scale: 1, rotate: 0, offsetX: 0, offsetY: 0, tilt: 0 };
+  const initialTryRef = { on: true, forma: "rectangular", frame: null, metrics: null, alpha: 0.95, tint: "monofocal", lensStyle: lensPreset("monofocal"), scale: 1, rotate: 0, offsetX: 0, offsetY: 0, tilt: 0, yaw: 0 };
   const tryRef = useRef(initialTryRef);
   // El escaneo facial (y el escaneo con montura) solo captura la foto: no debe
   // superponer una montura virtual. El armazón 3D se enciende únicamente en el
   // probador del paso 2 y en la opción 4 (TryOnStudio).
   const liveTryOn = tryOn && !showOriginal && (phase === "catalog" || phase === "tryon");
-  const tryState = { on: liveTryOn, forma: tryFrame?.forma ?? "rectangular", frame: tryFrame ?? null, metrics, alpha: tryOpacity, tint: tryLens, lensStyle, scale: tryScale, rotate: tryRotate, offsetX: tryOffsetX, offsetY: tryOffsetY, tilt: tryTilt };
+  const tryState = { on: liveTryOn, forma: tryFrame?.forma ?? "rectangular", frame: tryFrame ?? null, metrics, alpha: tryOpacity, tint: tryLens, lensStyle, scale: tryScale, rotate: tryRotate, offsetX: tryOffsetX, offsetY: tryOffsetY, tilt: tryTilt, yaw: tryYaw };
   useEffect(() => {
     tryRef.current = tryState;
   });
@@ -219,6 +222,7 @@ export default function Scanner() {
     offsetX: tryOffsetX,
     offsetY: tryOffsetY,
     tilt: tryTilt,
+    yaw: tryYaw,
   });
 
   // Montajes del informe (foto original + dos mejores monturas). Se generan al
@@ -769,6 +773,8 @@ export default function Scanner() {
             onOffsetY={setTryOffsetY}
             tryTilt={tryTilt}
             onTilt={setTryTilt}
+            tryYaw={tryYaw}
+            onYaw={setTryYaw}
             onResetAdjust={resetFrameAdjust}
             metrics={metrics}
             consent={consent}
@@ -867,6 +873,8 @@ export default function Scanner() {
                     onOffsetY={setTryOffsetY}
                     tilt={tryTilt}
                     onTilt={setTryTilt}
+                    yaw={tryYaw}
+                    onYaw={setTryYaw}
                     onReset={resetFrameAdjust}
                   />
                 </>
@@ -911,6 +919,8 @@ export default function Scanner() {
                     onOffsetY={setTryOffsetY}
                     tilt={tryTilt}
                     onTilt={setTryTilt}
+                    yaw={tryYaw}
+                    onYaw={setTryYaw}
                     onReset={resetFrameAdjust}
                   />
                   {photoWarn && <p className="scanner__warning">⚠ {photoWarn}</p>}

@@ -75,4 +75,6 @@ export interface TryState {
   offsetY?: number;
   /** Cabeceo manual en grados (+ = parte superior hacia el usuario). */
   tilt?: number;
+  /** Orientación lateral (yaw) en grados (+ = lentes hacia la derecha). */
+  yaw?: number;
 }

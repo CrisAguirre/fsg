@@ -29,6 +29,7 @@ export function usePhotoTryOn({
   offsetX = 0,
   offsetY = 0,
   tilt = 0,
+  yaw = 0,
 }) {
   const photoCanvasRef = useRef(null);
   const photoImgRef = useRef(null);
@@ -54,6 +55,7 @@ export function usePhotoTryOn({
   const offsetXRef = useRef(offsetX);
   const offsetYRef = useRef(offsetY);
   const tiltRef = useRef(tilt);
+  const yawRef = useRef(yaw);
   useEffect(() => {
     scaleRef.current = scale;
   }, [scale]);
@@ -69,6 +71,9 @@ export function usePhotoTryOn({
   useEffect(() => {
     tiltRef.current = tilt;
   }, [tilt]);
+  useEffect(() => {
+    yawRef.current = yaw;
+  }, [yaw]);
   const [fitInfo, setFitInfo] = useState(null);
   const [photoWarn, setPhotoWarn] = useState("");
 
@@ -92,6 +97,7 @@ export function usePhotoTryOn({
       offsetX: offsetXRef.current,
       offsetY: offsetYRef.current,
       tilt: tiltRef.current,
+      yaw: yawRef.current,
     };
     (async () => {
       setPhotoWarn("");
@@ -248,12 +254,12 @@ export function usePhotoTryOn({
     const style = normalizeLensStyle(lensStyle, tryLens);
     try {
       ar.setLensStyle(style, tryLens);
-      ar.setUserAdjust({ scale, rotate, offsetX, offsetY, tilt });
+      ar.setUserAdjust({ scale, rotate, offsetX, offsetY, tilt, yaw });
       ar.render(lm, cnv.width, cnv.height, lastMatrixRef.current ? { matrix: lastMatrixRef.current } : null);
     } catch {
       /* mantiene el último render válido */
     }
-  }, [lensStyle, tryLens, scale, rotate, offsetX, offsetY, tilt]);
+  }, [lensStyle, tryLens, scale, rotate, offsetX, offsetY, tilt, yaw]);
 
   // El canvas 3D de la foto se desmonta con la página: liberar su contexto WebGL.
   useEffect(() => {
@@ -319,6 +325,7 @@ export function usePhotoTryOn({
               offsetX: t.offsetX,
               offsetY: t.offsetY,
               tilt: t.tilt,
+              yaw: t.yaw,
             });
             await arPhotoRef.current.whenReady(3000);
             const pose = arPhotoRef.current.render(lm, rw, rh, matrix ? { matrix } : null);

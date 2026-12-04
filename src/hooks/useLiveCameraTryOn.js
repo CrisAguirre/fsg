@@ -146,6 +146,7 @@ export function useLiveCameraTryOn({ tryRef, onError, lightweight = false }) {
                         offsetX: -(t.offsetX ?? 0),
                         offsetY: t.offsetY,
                         tilt: t.tilt,
+                        yaw: -(t.yaw ?? 0),
                       });
                       const mat = res?.facialTransformationMatrixes?.[0]?.data ?? null;
                       const pose = ar.render(lm, cnv.width, cnv.height, mat ? { matrix: mat } : null);

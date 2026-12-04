@@ -35,10 +35,15 @@ export const FRAME_SHAPE_LABEL = {
 
 let manifestPromise = null;
 
-/** Carga (una sola vez) el manifest de modelos. Nunca rechaza. */
+/**
+ * Carga (una sola vez por página) el manifest de modelos, **sin caché**.
+ * El manifest cambia de `rot`/materiales sin cambiar de nombre de archivo; si se
+ * sirve desde el service worker o `force-cache`, los ajustes nuevos no llegan al
+ * usuario. La query evita además la caché de la versión anterior del SW.
+ */
 export function loadGlbManifest() {
   if (!manifestPromise) {
-    manifestPromise = fetch(MANIFEST_URL, { cache: "force-cache" })
+    manifestPromise = fetch(`${MANIFEST_URL}?v=${Date.now()}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : {}))
       .catch(() => ({}));
   }

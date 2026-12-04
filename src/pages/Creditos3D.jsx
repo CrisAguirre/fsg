@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
+import { loadGlbManifest } from '../lib/glbModels.js';
 import './Creditos3D.css';
 
 const ORDEN = ['rectangular', 'cuadrado', 'redondo', 'oval', 'aviador', 'wayfarer', 'cat-eye', 'rimless'];
@@ -12,14 +13,11 @@ function Creditos3D() {
 
   useEffect(() => {
     let alive = true;
-    fetch('/glasses/manifest.json', { cache: 'force-cache' })
-      .then((r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.json();
-      })
+    loadGlbManifest()
       .then((data) => {
         if (!alive) return;
-        const models = data?.models && typeof data.models === 'object'
+        if (!data?.models) throw new Error('manifest vacío');
+        const models = data.models && typeof data.models === 'object'
           ? Object.entries(data.models).map(([id, entry]) => ({ id, ...entry }))
           : ORDEN
             .filter((forma) => data?.[forma])

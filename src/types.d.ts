@@ -64,4 +64,8 @@ export interface TryState {
   tint: string;
   lensStyle: LensStyle;
   use3D: boolean;
+  /** Escala manual del armazón (1 = automática). */
+  scale?: number;
+  /** Rotación manual en el plano, en grados (positivo = sentido horario). */
+  rotate?: number;
 }

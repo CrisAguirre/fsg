@@ -139,6 +139,18 @@ export function drawGlasses(ctx, lm, vw, vh, cw, ch, forma = "rectangular", colo
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
   ctx.globalAlpha = alpha;
+  // Ajuste manual del usuario (Tamaño/Girar): escala y rota todo el armazón
+  // alrededor del punto medio entre ojos, sumando a la inclinación automática.
+  const userScale = clamp(opts.scale ?? 1, 0.5, 2);
+  const userRot = (opts.rotate ?? 0) * Math.PI / 180;
+  const midX = (lc.x + rc.x) / 2;
+  const midY = (lc.y + rc.y) / 2;
+  if (userScale !== 1 || userRot !== 0) {
+    ctx.translate(midX, midY);
+    ctx.rotate(userRot);
+    ctx.scale(userScale, userScale);
+    ctx.translate(-midX, -midY);
+  }
 
   const paintLens = (cx, cy, mirror = 1) => {
     const path = buildLensPath(W, H, forma, mirror);
@@ -261,8 +273,6 @@ export function drawGlasses(ctx, lm, vw, vh, cw, ch, forma = "rectangular", colo
   if (frame?.A_mm && frame?.D_mm && ipdMm > 0 && ipdPx > 1) {
     lensCX = clamp((ipdPx * (frame.A_mm + frame.D_mm) / 2) / ipdMm, ipdPx * 0.4, ipdPx * 0.7);
   }
-  const midX = (lc.x + rc.x) / 2;
-  const midY = (lc.y + rc.y) / 2;
   const ux = Math.cos(ang);
   const uy = Math.sin(ang);
   const cxL = { x: midX - ux * lensCX, y: midY - uy * lensCX };

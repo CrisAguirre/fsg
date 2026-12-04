@@ -61,7 +61,8 @@ describe("frameMaterialProfile", () => {
     expect(metal.color).toBe("#c19a3a");
     expect(metal.metalness).toBeGreaterThan(0.8);
     expect(acetate.metalness).toBeLessThan(0.1);
-    expect(acetate.clearcoat).toBeGreaterThan(0.5);
+    expect(acetate.clearcoat).toBeLessThan(0.5); // opaco: sin laca brillante
+    expect(acetate.roughness).toBeGreaterThan(0.3);
   });
 
   it("marca el cristal como transparente y con menos tinte", () => {

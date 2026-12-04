@@ -359,6 +359,10 @@ export class GlassesAR {
     this._lastEuler = null;
     this._lastPos = null;
     this._lastScale = null;
+    // Ajuste manual del usuario: escala (1 = automática) y rotación en el plano
+    // (grados, positivo = sentido horario en pantalla).
+    this.userScale = 1;
+    this.userRotate = 0;
   }
 
   /**
@@ -512,6 +516,8 @@ export class GlassesAR {
       }
       : base;
     const alpha = clamp(this.poseSmoothing ?? 1, 0.1, 1);
+    const userScale = clamp(this.userScale ?? 1, 0.5, 2);
+    const userRotRad = (this.userRotate ?? 0) * Math.PI / 180;
     if (alpha < 1) {
       // Suavizado de rotación primero: la pose se usa para el euler de abajo.
       const lerp = (a, b) => a + (b - a) * alpha;
@@ -536,7 +542,7 @@ export class GlassesAR {
     // En la convención de MediaPipe (matriz facial y heurístico), +yaw apunta
     // al lado derecho del sujeto (izquierda de imagen) y +pitch mira arriba; en
     // Three.js (Y arriba, Z hacia cámara) los tres ejes llevan signo opuesto.
-    const euler = new THREE.Euler(-pose.pitch, -pose.yaw, -pose.roll, "YXZ");
+    const euler = new THREE.Euler(-pose.pitch, -pose.yaw, -(pose.roll + userRotRad), "YXZ");
     const localX = new THREE.Vector3(1, 0, 0).applyEuler(euler);
     const projScale = clamp(Math.hypot(localX.x, localX.y), 0.55, 1);
     let s = Math.max(1e-6, (pose.ipd * cw) / projScale);
@@ -555,6 +561,7 @@ export class GlassesAR {
       this._lastPos = null;
       this._lastScale = null;
     }
+    s = s * userScale;
     this.group.position.set(px, py, 0);
     this.group.scale.setScalar(s);
     // Orden YXZ: guiño (yaw) + cabeceo (pitch) + giro (roll)

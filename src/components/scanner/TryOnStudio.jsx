@@ -7,6 +7,7 @@ import { useLiveCameraTryOn } from "../../hooks/useLiveCameraTryOn.js";
 import { usePhotoTryOn } from "../../hooks/usePhotoTryOn.js";
 import LensControls from "./LensControls.jsx";
 import TryOnDetail from "./TryOnDetail.jsx";
+import FrameAdjust from "./FrameAdjust.jsx";
 
 function ConsentGate({ onConsent, onClose }) {
   const [accepted, setAccepted] = useState(false);
@@ -119,6 +120,10 @@ function FramePicker({ frames, tryId, onSelect }) {
  *   onShowOriginal: (v: boolean) => void,
  *   tryOn: boolean,
  *   onTryOn: (v: boolean) => void,
+ *   tryScale: number,
+ *   onScale: (v: number) => void,
+ *   tryRotate: number,
+ *   onRotate: (v: number) => void,
  *   metrics: import("../../types").TryMetrics | null,
  *   consent: boolean,
  *   onConsent: (v: boolean) => void,
@@ -144,6 +149,10 @@ export default function TryOnStudio({
   onShowOriginal,
   tryOn,
   onTryOn,
+  tryScale,
+  onScale,
+  tryRotate,
+  onRotate,
   metrics,
   consent,
   onConsent,
@@ -191,6 +200,8 @@ export default function TryOnStudio({
     setArOk,
     use3D,
     lightweight,
+    scale: tryScale,
+    rotate: tryRotate,
   });
 
   // La URL de la foto es local: se libera al cambiarla o al cerrar el probador.
@@ -540,6 +551,7 @@ export default function TryOnStudio({
                     </div>
                     <LensControls lensStyle={lensStyle} tint={tryLens} onChange={onLensStyle} />
                   </div>
+                  <FrameAdjust scale={tryScale} onScale={onScale} rotate={tryRotate} onRotate={onRotate} />
                   {photoWarn && <p className="scanner__warning">⚠ {photoWarn}</p>}
 
                   <div className="scanner__row">

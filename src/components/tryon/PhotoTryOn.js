@@ -177,8 +177,9 @@ export async function drawPhotoTryOn(ctx, lm, cw, ch, frame, metrics, opts = {})
     const targetWidthIpd = clamp(Number(frame.ancho_total_mm) / ipdMm, 1.75, 2.55);
     fitScale = clamp(targetWidthIpd / assetWidthIpd, 0.88, 1.18);
   }
-  const scale = (m.ipdPx / dp) * fitScale;
-  const angle = Math.atan2(m.rc.y - m.lc.y, m.rc.x - m.lc.x) - Math.atan2(p1.y - p0.y, p1.x - p0.x);
+  const scale = (m.ipdPx / dp) * fitScale * clamp(opts.scale ?? 1, 0.5, 2);
+  const angle = Math.atan2(m.rc.y - m.lc.y, m.rc.x - m.lc.x) - Math.atan2(p1.y - p0.y, p1.x - p0.x)
+    + (opts.rotate ?? 0) * Math.PI / 180;
 
   const frameCanvas = tintedFrame(asset, frame);
   const profile = frameMaterialProfile(frame);

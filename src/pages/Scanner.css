@@ -96,6 +96,13 @@
 .scanner__opacity { display: flex; gap: .4rem; align-items: center; font-size: .85rem; color: var(--text-secondary); }
 .scanner__opacity input[type="range"] { width: 110px; accent-color: var(--text-heading); }
 
+/* Controles manuales Tamaño / Girar sobre el montaje */
+.frameadjust { display: flex; gap: .8rem; flex-wrap: wrap; padding: .55rem .7rem; border: 1px solid var(--border-glass); border-radius: 10px; background: var(--bg-glass); }
+.frameadjust__ctl { display: grid; grid-template-columns: auto auto auto; align-items: center; gap: .45rem; font-size: .8rem; color: var(--text-secondary); }
+.frameadjust__ctl span { min-width: 3.2rem; font-weight: 600; color: var(--text-heading); }
+.frameadjust__ctl input[type="range"] { width: 130px; accent-color: var(--text-heading); }
+.frameadjust__ctl b { min-width: 2.8rem; text-align: right; font-variant-numeric: tabular-nums; color: var(--text-heading); }
+
 /* Panel flotante del lente sobre el montaje (paso 2 y probador virtual) */
 .lensctl { position: absolute; right: .7rem; bottom: .7rem; z-index: 4; display: grid; justify-items: end; gap: .4rem; font-family: var(--font-sans); }
 .lensctl__toggle { display: inline-flex; align-items: center; gap: .45rem; min-height: 38px; padding: .4rem .7rem; border-radius: 999px; border: 1px solid var(--border-glass); background: rgba(10, 14, 22, .74); color: var(--text-heading); font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); box-shadow: var(--shadow-sm); }

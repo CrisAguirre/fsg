@@ -29,6 +29,8 @@ export function usePhotoTryOn({
   use3D,
   lightweight = false,
   closeOnUnmount = false,
+  scale = 1,
+  rotate = 0,
 }) {
   const photoCanvasRef = useRef(null);
   const photoImgRef = useRef(null);
@@ -49,6 +51,16 @@ export function usePhotoTryOn({
   useEffect(() => {
     lensStyleRef.current = lensStyle;
   }, [lensStyle]);
+  // Tamaño/Girar manuales: se leen por ref para no re-ejecutar el efecto principal
+  // (y MediaPipe) en cada tick del slider; un efecto aparte re-renderiza.
+  const scaleRef = useRef(scale);
+  const rotateRef = useRef(rotate);
+  useEffect(() => {
+    scaleRef.current = scale;
+  }, [scale]);
+  useEffect(() => {
+    rotateRef.current = rotate;
+  }, [rotate]);
   const [fitInfo, setFitInfo] = useState(null);
   const [photoWarn, setPhotoWarn] = useState("");
 
@@ -69,6 +81,8 @@ export function usePhotoTryOn({
       tint: tryLens,
       lensStyle: lensStyleRef.current,
       use3D,
+      scale: scaleRef.current,
+      rotate: rotateRef.current,
     };
     (async () => {
       setPhotoWarn("");
@@ -162,6 +176,8 @@ export function usePhotoTryOn({
             if (dead) return;
             // El estilo pudo cambiar mientras cargaba el GLB.
             ar.setLensStyle(lensStyleRef.current, t.tint);
+            ar.userScale = t.scale ?? 1;
+            ar.userRotate = t.rotate ?? 0;
             pose3D = ar.render(lm, cnv.width, cnv.height, matrix ? { matrix } : null);
             drew3D = !!pose3D;
           } catch {
@@ -174,6 +190,8 @@ export function usePhotoTryOn({
               alpha: t.alpha,
               tint: t.tint,
               lensStyle: lensStyleRef.current,
+              scale: t.scale,
+              rotate: t.rotate,
               light,
             });
             drewPhoto = !!fit;
@@ -197,6 +215,8 @@ export function usePhotoTryOn({
               light,
               tint: t.tint,
               lensStyle: lensStyleRef.current,
+              scale: t.scale,
+              rotate: t.rotate,
             });
           }
         }
@@ -272,9 +292,9 @@ export function usePhotoTryOn({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [preview, tryId, tryOn, metrics, tryOpacity, tryLens, showOriginal, frames, use3D, lightweight]);
 
-  // Cambios de lente en caliente: el 3D muta los materiales del grupo actual y
-  // re-renderiza con la pose cacheada; el 2D/vectorial recompone la foto con los
-  // landmarks cacheados. No vuelve a ejecutar MediaPipe por cada tick.
+  // Cambios de lente/tamaño/giro en caliente: el 3D muta los materiales y re-renderiza
+  // con la pose cacheada; el 2D/vectorial recompone la foto con los landmarks
+  // cacheados. No vuelve a ejecutar MediaPipe por cada tick del slider.
   useEffect(() => {
     const lm = lastPhotoLmRef.current;
     const cnv = photoCanvasRef.current;
@@ -286,6 +306,8 @@ export function usePhotoTryOn({
     if (use3D && lastModeRef.current === "3d" && frame.forma !== "rimless" && ar && threePhotoRef.current) {
       try {
         ar.setLensStyle(style, tryLens);
+        ar.userScale = scale;
+        ar.userRotate = rotate;
         ar.render(lm, cnv.width, cnv.height, lastMatrixRef.current ? { matrix: lastMatrixRef.current } : null);
         return;
       } catch {
@@ -306,6 +328,8 @@ export function usePhotoTryOn({
       alpha: alphaNow,
       tint: tryLens,
       lensStyle: style,
+      scale,
+      rotate,
       light,
     })
       .then((fit) => {
@@ -318,13 +342,15 @@ export function usePhotoTryOn({
           light,
           tint: tryLens,
           lensStyle: style,
+          scale,
+          rotate,
         });
       })
       .catch(() => {
         /* conserva la foto base */
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lensStyle, tryLens]);
+  }, [lensStyle, tryLens, scale, rotate]);
 
   // El canvas 3D de la foto se desmonta con la página: liberar su contexto WebGL.
   useEffect(() => {
@@ -389,6 +415,8 @@ export function usePhotoTryOn({
           try {
             arPhotoRef.current.setModel(t.frame, t.tint, t.metrics);
             arPhotoRef.current.setLensStyle(t.lensStyle, t.tint);
+            arPhotoRef.current.userScale = t.scale ?? 1;
+            arPhotoRef.current.userRotate = t.rotate ?? 0;
             const pose = arPhotoRef.current.render(lm, rw, rh, matrix ? { matrix } : null);
             if (pose) {
               fctx.drawImage(overlay, 0, 0, nat.W, nat.H);
@@ -412,6 +440,8 @@ export function usePhotoTryOn({
               alpha: 1,
               tint: t.tint,
               lensStyle: t.lensStyle,
+              scale: t.scale,
+              rotate: t.rotate,
               light: 0.5,
             });
             drewPhoto = !!fitPhoto;
@@ -426,6 +456,8 @@ export function usePhotoTryOn({
               light: 0.5,
               tint: t.tint,
               lensStyle: t.lensStyle,
+              scale: t.scale,
+              rotate: t.rotate,
             });
           }
         }

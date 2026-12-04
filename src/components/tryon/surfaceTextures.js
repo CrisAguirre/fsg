@@ -235,12 +235,13 @@ export function applySurfaceDetail(material, profile = {}, { forceMap = false } 
       );
     }
     material.ior = 1.5;
-    material.specularIntensity = finish === "matte" ? 0.35 : 0.85;
+    // Specular bajo: la montura se lee opaca, con un brillo suave no metálico.
+    material.specularIntensity = finish === "matte" ? 0.22 : 0.42;
     material.specularColor = new THREE.Color(0xffffff);
     if (finish === "acetate" || finish === "carey") {
-      // Laca de acetato pulido: un sheen cálido sutil en los bordes rasantes.
-      material.sheen = 0.12;
-      material.sheenRoughness = 0.6;
+      // Sheen muy tenue en los bordes rasantes: vida sin parecer laca.
+      material.sheen = 0.05;
+      material.sheenRoughness = 0.7;
       material.sheenColor = new THREE.Color(0xfff4e6);
     }
     if (finish === "metal" || finish === "mixed") {

@@ -58,33 +58,33 @@ export function frameFinish(frame = {}) {
   return FRAME_FINISH.ACETATE;
 }
 
-// Valores PBR por acabado. El clearcoat solo se aplica cuando el material
-// admite MeshPhysicalMaterial; así el acetato/carey gana brillo de laca sin
-// convertir los metales en plástico.
+// Valores PBR por acabado. Dirección opaca/satinada: se baja el clearcoat
+// (laca) y la intensidad del entorno, y se sube la rugosidad para que las
+// monturas se lean como material sólido y no como plástico brillante o dibujo.
 const FINISH_PROFILE = {
   [FRAME_FINISH.METAL]: {
-    metalness: 0.94, roughness: 0.22, clearcoat: 0.18, clearcoatRoughness: 0.18,
-    envMapIntensity: 1.38, tintStrength: 0.82,
+    metalness: 0.92, roughness: 0.4, clearcoat: 0.08, clearcoatRoughness: 0.3,
+    envMapIntensity: 0.85, tintStrength: 0.82,
   },
   [FRAME_FINISH.MIXED]: {
-    metalness: 0.68, roughness: 0.26, clearcoat: 0.58, clearcoatRoughness: 0.14,
-    envMapIntensity: 1.18, tintStrength: 0.8,
+    metalness: 0.6, roughness: 0.42, clearcoat: 0.2, clearcoatRoughness: 0.3,
+    envMapIntensity: 0.78, tintStrength: 0.8,
   },
   [FRAME_FINISH.CAREY]: {
-    metalness: 0.02, roughness: 0.22, clearcoat: 0.98, clearcoatRoughness: 0.07,
-    envMapIntensity: 1.05, tintStrength: 0.9,
+    metalness: 0.02, roughness: 0.45, clearcoat: 0.32, clearcoatRoughness: 0.32,
+    envMapIntensity: 0.72, tintStrength: 0.9,
   },
   [FRAME_FINISH.TRANSPARENT]: {
-    metalness: 0, roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.04,
-    envMapIntensity: 1.25, tintStrength: 0.45, opacity: 0.82,
+    metalness: 0, roughness: 0.16, clearcoat: 0.5, clearcoatRoughness: 0.2,
+    envMapIntensity: 0.8, tintStrength: 0.45, opacity: 0.82,
   },
   [FRAME_FINISH.MATTE]: {
-    metalness: 0.02, roughness: 0.58, clearcoat: 0.1, clearcoatRoughness: 0.45,
-    envMapIntensity: 0.62, tintStrength: 0.88,
+    metalness: 0.02, roughness: 0.62, clearcoat: 0.06, clearcoatRoughness: 0.5,
+    envMapIntensity: 0.5, tintStrength: 0.88,
   },
   [FRAME_FINISH.ACETATE]: {
-    metalness: 0.04, roughness: 0.24, clearcoat: 0.94, clearcoatRoughness: 0.08,
-    envMapIntensity: 1.0, tintStrength: 0.9,
+    metalness: 0.02, roughness: 0.45, clearcoat: 0.32, clearcoatRoughness: 0.32,
+    envMapIntensity: 0.72, tintStrength: 0.9,
   },
 };
 

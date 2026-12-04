@@ -6,7 +6,7 @@
 // La 4.ª card es opcional e independiente: abre `TryOnStudio` sin exigir análisis.
 // La lógica pesada vive en hooks (cámara, MediaPipe, 3D) y en `lib/` (porcentajes,
 // compatibilidad). Aquí solo se compone el flujo.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import Navbar from "../components/layout/Navbar.jsx";
 import Footer from "../components/layout/Footer.jsx";
@@ -113,9 +113,14 @@ export default function Scanner() {
   }
 
   const baseTryFrame = frames.find((x) => x.id === tryId) ?? frames[0] ?? null;
-  const tryFrame = baseTryFrame && tryModel
-    ? { ...baseTryFrame, modelo: tryModel.id, forma: tryModel.forma }
-    : baseTryFrame;
+  const tryFrame = useMemo(() => (
+    baseTryFrame && tryModel
+      ? { ...baseTryFrame, modelo: tryModel.id, forma: tryModel.forma }
+      : baseTryFrame
+  ), [baseTryFrame, tryModel]);
+  const framesForTryOn = useMemo(() => (
+    tryFrame ? frames.map((f) => (f.id === tryId ? tryFrame : f)) : frames
+  ), [frames, tryId, tryFrame]);
   const fitFrame = frames.find((x) => x.id === fitFrameId) ?? null;
   const tryLensRef = useRef(tryLens);
   useEffect(() => {

@@ -127,6 +127,13 @@ function FramePicker({ frames, tryId, onSelect }) {
  *   onScale: (v: number) => void,
  *   tryRotate: number,
  *   onRotate: (v: number) => void,
+ *   tryOffsetX: number,
+ *   onOffsetX: (v: number) => void,
+ *   tryOffsetY: number,
+ *   onOffsetY: (v: number) => void,
+ *   tryTilt: number,
+ *   onTilt: (v: number) => void,
+ *   onResetAdjust?: () => void,
  *   metrics: import("../../types").TryMetrics | null,
  *   consent: boolean,
  *   onConsent: (v: boolean) => void,
@@ -158,6 +165,13 @@ export default function TryOnStudio({
   onScale,
   tryRotate,
   onRotate,
+  tryOffsetX,
+  onOffsetX,
+  tryOffsetY,
+  onOffsetY,
+  tryTilt,
+  onTilt,
+  onResetAdjust = () => {},
   metrics,
   consent,
   onConsent,
@@ -219,6 +233,9 @@ export default function TryOnStudio({
     lightweight,
     scale: tryScale,
     rotate: tryRotate,
+    offsetX: tryOffsetX,
+    offsetY: tryOffsetY,
+    tilt: tryTilt,
   });
 
   // La URL de la foto es local: se libera al cambiarla o al cerrar el probador.
@@ -469,6 +486,19 @@ export default function TryOnStudio({
                 forma={tryFrame?.forma || ""}
                 onChange={onModelChange}
               />
+              <FrameAdjust
+                scale={tryScale}
+                onScale={onScale}
+                rotate={tryRotate}
+                onRotate={onRotate}
+                offsetX={tryOffsetX}
+                onOffsetX={onOffsetX}
+                offsetY={tryOffsetY}
+                onOffsetY={onOffsetY}
+                tilt={tryTilt}
+                onTilt={onTilt}
+                onReset={onResetAdjust}
+              />
 
               <div className="scanner__row">
                 <ModeToggle use3D={use3D} onChange={onUse3D} />
@@ -571,7 +601,19 @@ export default function TryOnStudio({
                     </div>
                     <LensControls lensStyle={lensStyle} tint={tryLens} onChange={onLensStyle} />
                   </div>
-                  <FrameAdjust scale={tryScale} onScale={onScale} rotate={tryRotate} onRotate={onRotate} />
+                  <FrameAdjust
+                    scale={tryScale}
+                    onScale={onScale}
+                    rotate={tryRotate}
+                    onRotate={onRotate}
+                    offsetX={tryOffsetX}
+                    onOffsetX={onOffsetX}
+                    offsetY={tryOffsetY}
+                    onOffsetY={onOffsetY}
+                    tilt={tryTilt}
+                    onTilt={onTilt}
+                    onReset={onResetAdjust}
+                  />
                   {photoWarn && <p className="scanner__warning">⚠ {photoWarn}</p>}
 
                   <div className="scanner__row">

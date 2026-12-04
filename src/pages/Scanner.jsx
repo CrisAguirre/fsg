@@ -77,9 +77,20 @@ export default function Scanner() {
   const [tryLens, setTryLens] = useState("monofocal");
   const [lensStyle, setLensStyle] = useState(() => lensPreset("monofocal"));
   const lensTouchedRef = useRef(false);
-  // Ajuste manual de Tamaño (escala) y Girar (rotación en el plano) de la montura.
+  // Ajuste manual de la montura: Tamaño (escala), Altura/Lados (posición en
+  // fracción de IPD), Girar (rotación en el plano) e Inclinación (cabeceo).
   const [tryScale, setTryScale] = useState(1);
   const [tryRotate, setTryRotate] = useState(0);
+  const [tryOffsetX, setTryOffsetX] = useState(0);
+  const [tryOffsetY, setTryOffsetY] = useState(0);
+  const [tryTilt, setTryTilt] = useState(0);
+  const resetFrameAdjust = () => {
+    setTryScale(1);
+    setTryRotate(0);
+    setTryOffsetX(0);
+    setTryOffsetY(0);
+    setTryTilt(0);
+  };
   const [use3D, setUse3D] = useState(() => !lightweight);
   const use3DTouchedRef = useRef(false);
   const handleUse3D = (value) => {
@@ -102,13 +113,16 @@ export default function Scanner() {
     if (initialFrame) setTryId(initialFrame);
   }
 
-  // Al cambiar de montura se reinicia el ajuste manual de Tamaño/Girar
-  // (estado derivado durante el render, no en un efecto).
+  // Al cambiar de montura se reinicia el ajuste manual (estado derivado durante
+  // el render, no en un efecto).
   const [prevTryId, setPrevTryId] = useState(tryId);
   if (tryId !== prevTryId) {
     setPrevTryId(tryId);
     setTryScale(1);
     setTryRotate(0);
+    setTryOffsetX(0);
+    setTryOffsetY(0);
+    setTryTilt(0);
     setTryModel(null);
   }
 
@@ -157,13 +171,13 @@ export default function Scanner() {
   }, [tryId, frames, recs]);
 
   /** @type {import("../types").TryState} */
-  const initialTryRef = { on: true, forma: "rectangular", frame: null, metrics: null, alpha: 0.95, tint: "monofocal", lensStyle: lensPreset("monofocal"), use3D: true, scale: 1, rotate: 0 };
+  const initialTryRef = { on: true, forma: "rectangular", frame: null, metrics: null, alpha: 0.95, tint: "monofocal", lensStyle: lensPreset("monofocal"), use3D: true, scale: 1, rotate: 0, offsetX: 0, offsetY: 0, tilt: 0 };
   const tryRef = useRef(initialTryRef);
   // El escaneo facial (y el escaneo con montura) solo captura la foto: no debe
   // superponer una montura virtual. El armazón 3D se enciende únicamente en el
   // probador del paso 2 y en la opción 4 (TryOnStudio).
   const liveTryOn = tryOn && !showOriginal && (phase === "catalog" || phase === "tryon");
-  const tryState = { on: liveTryOn, forma: tryFrame?.forma ?? "rectangular", frame: tryFrame ?? null, metrics, alpha: tryOpacity, tint: tryLens, lensStyle, use3D, scale: tryScale, rotate: tryRotate };
+  const tryState = { on: liveTryOn, forma: tryFrame?.forma ?? "rectangular", frame: tryFrame ?? null, metrics, alpha: tryOpacity, tint: tryLens, lensStyle, use3D, scale: tryScale, rotate: tryRotate, offsetX: tryOffsetX, offsetY: tryOffsetY, tilt: tryTilt };
   useEffect(() => {
     tryRef.current = tryState;
   });
@@ -213,6 +227,9 @@ export default function Scanner() {
     closeOnUnmount: true,
     scale: tryScale,
     rotate: tryRotate,
+    offsetX: tryOffsetX,
+    offsetY: tryOffsetY,
+    tilt: tryTilt,
   });
 
   // Montajes del informe (foto original + dos mejores monturas). Se generan al
@@ -761,6 +778,13 @@ export default function Scanner() {
             onScale={setTryScale}
             tryRotate={tryRotate}
             onRotate={setTryRotate}
+            tryOffsetX={tryOffsetX}
+            onOffsetX={setTryOffsetX}
+            tryOffsetY={tryOffsetY}
+            onOffsetY={setTryOffsetY}
+            tryTilt={tryTilt}
+            onTilt={setTryTilt}
+            onResetAdjust={resetFrameAdjust}
             metrics={metrics}
             consent={consent}
             onConsent={setConsent}
@@ -850,6 +874,19 @@ export default function Scanner() {
                     forma={tryFrame?.forma || ""}
                     onChange={setTryModel}
                   />
+                  <FrameAdjust
+                    scale={tryScale}
+                    onScale={setTryScale}
+                    rotate={tryRotate}
+                    onRotate={setTryRotate}
+                    offsetX={tryOffsetX}
+                    onOffsetX={setTryOffsetX}
+                    offsetY={tryOffsetY}
+                    onOffsetY={setTryOffsetY}
+                    tilt={tryTilt}
+                    onTilt={setTryTilt}
+                    onReset={resetFrameAdjust}
+                  />
                 </>
               )}
 
@@ -881,7 +918,19 @@ export default function Scanner() {
                     </div>
                     <LensControls lensStyle={lensStyle} tint={tryLens} onChange={handleLensStyle} disabled={!tryOn} />
                   </div>
-                  <FrameAdjust scale={tryScale} onScale={setTryScale} rotate={tryRotate} onRotate={setTryRotate} />
+                  <FrameAdjust
+                    scale={tryScale}
+                    onScale={setTryScale}
+                    rotate={tryRotate}
+                    onRotate={setTryRotate}
+                    offsetX={tryOffsetX}
+                    onOffsetX={setTryOffsetX}
+                    offsetY={tryOffsetY}
+                    onOffsetY={setTryOffsetY}
+                    tilt={tryTilt}
+                    onTilt={setTryTilt}
+                    onReset={resetFrameAdjust}
+                  />
                   {photoWarn && <p className="scanner__warning">⚠ {photoWarn}</p>}
                   <FrameStrip
                     recs={recs}

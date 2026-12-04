@@ -138,6 +138,13 @@ export function useLiveCameraTryOn({ tryRef, onError, lightweight = false }) {
                       ar.poseSmoothing = smoothAlpha;
                       ar.setModel(t.frame, t.tint, t.metrics);
                       ar.setLensStyle(t.lensStyle, t.tint);
+                      ar.setUserAdjust({
+                        scale: t.scale,
+                        rotate: t.rotate,
+                        offsetX: t.offsetX,
+                        offsetY: t.offsetY,
+                        tilt: t.tilt,
+                      });
                       const mat = res?.facialTransformationMatrixes?.[0]?.data ?? null;
                       const pose = ar.render(lm, cnv.width, cnv.height, mat ? { matrix: mat } : null);
                       drew3D = !!pose;
@@ -161,6 +168,11 @@ export function useLiveCameraTryOn({ tryRef, onError, lightweight = false }) {
                   light: 0.55,
                   tint: t.tint,
                   lensStyle: t.lensStyle,
+                  scale: t.scale,
+                  rotate: t.rotate,
+                  offsetX: t.offsetX,
+                  offsetY: t.offsetY,
+                  tilt: t.tilt,
                 });
               }
             } else {

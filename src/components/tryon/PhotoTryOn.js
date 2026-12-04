@@ -5,6 +5,11 @@
 import { measureGlasses, pupilDecentration } from "./GlassesOverlay.js";
 import { frameColorHex, frameMaterialProfile, isDarkColor } from "./frameStyle.js";
 import { mixLensColor, normalizeLensStyle } from "./lensStyle.js";
+import {
+  clampFrameAdjust,
+  frameOffsetPx,
+  tiltSquash,
+} from "../../lib/frameAdjust.js";
 
 const ASSET_BASE = "/tryon";
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -177,9 +182,16 @@ export async function drawPhotoTryOn(ctx, lm, cw, ch, frame, metrics, opts = {})
     const targetWidthIpd = clamp(Number(frame.ancho_total_mm) / ipdMm, 1.75, 2.55);
     fitScale = clamp(targetWidthIpd / assetWidthIpd, 0.88, 1.18);
   }
-  const scale = (m.ipdPx / dp) * fitScale * clamp(opts.scale ?? 1, 0.5, 2);
+  const adjust = clampFrameAdjust({
+    scale: opts.scale,
+    rotate: opts.rotate,
+    offsetX: opts.offsetX,
+    offsetY: opts.offsetY,
+    tilt: opts.tilt,
+  });
+  const scale = (m.ipdPx / dp) * fitScale * adjust.scale;
   const angle = Math.atan2(m.rc.y - m.lc.y, m.rc.x - m.lc.x) - Math.atan2(p1.y - p0.y, p1.x - p0.x)
-    + (opts.rotate ?? 0) * Math.PI / 180;
+    + (adjust.rotate * Math.PI) / 180;
 
   const frameCanvas = tintedFrame(asset, frame);
   const profile = frameMaterialProfile(frame);
@@ -197,6 +209,11 @@ export async function drawPhotoTryOn(ctx, lm, cw, ch, frame, metrics, opts = {})
   ctx.save();
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
+  // Desplazamiento manual y cabeceo alrededor del centro óptico del rostro.
+  const shift = frameOffsetPx(adjust.offsetX, adjust.offsetY, m.ipdPx);
+  ctx.translate(qMid.x + shift.x, qMid.y + shift.y);
+  ctx.scale(1, tiltSquash(adjust.tilt));
+  ctx.translate(-qMid.x, -qMid.y);
   ctx.translate(qMid.x, qMid.y);
   ctx.rotate(angle);
   ctx.scale(scale, scale);

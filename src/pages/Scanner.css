@@ -102,6 +102,7 @@
 .frameadjust__ctl span { min-width: 3.2rem; font-weight: 600; color: var(--text-heading); }
 .frameadjust__ctl input[type="range"] { width: 130px; accent-color: var(--text-heading); }
 .frameadjust__ctl b { min-width: 2.8rem; text-align: right; font-variant-numeric: tabular-nums; color: var(--text-heading); }
+.frameadjust__reset { align-self: center; margin-left: auto; }
 
 /* Panel flotante del lente sobre el montaje (paso 2 y probador virtual) */
 .lensctl { position: absolute; right: .7rem; bottom: .7rem; z-index: 4; display: grid; justify-items: end; gap: .4rem; font-family: var(--font-sans); }

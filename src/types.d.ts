@@ -70,4 +70,10 @@ export interface TryState {
   scale?: number;
   /** Rotación manual en el plano, en grados (positivo = sentido horario). */
   rotate?: number;
+  /** Desplazamiento lateral manual, fracción de IPD (+ = derecha en pantalla). */
+  offsetX?: number;
+  /** Desplazamiento vertical manual, fracción de IPD (+ = arriba). */
+  offsetY?: number;
+  /** Cabeceo manual en grados (+ = parte superior hacia el usuario). */
+  tilt?: number;
 }

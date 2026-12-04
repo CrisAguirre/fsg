@@ -5,6 +5,12 @@
 import { frameColorHex } from "./frameStyle.js";
 import { lensGradient } from "./lensStyle.js";
 import { eyeAnchors } from "./landmarks.js";
+import {
+  clampFrameAdjust,
+  frameOffsetPx,
+  isDefaultFrameAdjust,
+  tiltSquash,
+} from "../../lib/frameAdjust.js";
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
@@ -139,16 +145,23 @@ export function drawGlasses(ctx, lm, vw, vh, cw, ch, forma = "rectangular", colo
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
   ctx.globalAlpha = alpha;
-  // Ajuste manual del usuario (Tamaño/Girar): escala y rota todo el armazón
-  // alrededor del punto medio entre ojos, sumando a la inclinación automática.
-  const userScale = clamp(opts.scale ?? 1, 0.5, 2);
-  const userRot = (opts.rotate ?? 0) * Math.PI / 180;
+  // Ajuste manual del usuario: tamaño, giro en el plano, desplazamiento
+  // lateral/vertical y cabeceo. El cabeceo se aproxima con el acortamiento
+  // vertical de la proyección (coseno), que es lo que se ve en 2D.
+  const adjust = clampFrameAdjust({
+    scale: opts.scale,
+    rotate: opts.rotate,
+    offsetX: opts.offsetX,
+    offsetY: opts.offsetY,
+    tilt: opts.tilt,
+  });
   const midX = (lc.x + rc.x) / 2;
   const midY = (lc.y + rc.y) / 2;
-  if (userScale !== 1 || userRot !== 0) {
-    ctx.translate(midX, midY);
-    ctx.rotate(userRot);
-    ctx.scale(userScale, userScale);
+  if (!isDefaultFrameAdjust(adjust)) {
+    const shift = frameOffsetPx(adjust.offsetX, adjust.offsetY, ipdPx);
+    ctx.translate(midX + shift.x, midY + shift.y);
+    ctx.rotate((adjust.rotate * Math.PI) / 180);
+    ctx.scale(adjust.scale, adjust.scale * tiltSquash(adjust.tilt));
     ctx.translate(-midX, -midY);
   }
 

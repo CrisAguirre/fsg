@@ -163,7 +163,7 @@ export function usePhotoTryOn({
         let pose3D = null;
         let drewPhoto = false;
         let fit = null;
-        if (t.use3D && t.frame && t.frame.forma !== "rimless" && arCanvas) {
+        if (t.use3D && t.frame && arCanvas) {
           try {
             const GlassesAR = await loadGlassesAR();
             if (dead) return;
@@ -303,7 +303,7 @@ export function usePhotoTryOn({
     if (!frame) return;
     const style = normalizeLensStyle(lensStyle, tryLens);
     const ar = arPhotoRef.current;
-    if (use3D && lastModeRef.current === "3d" && frame.forma !== "rimless" && ar && threePhotoRef.current) {
+    if (use3D && lastModeRef.current === "3d" && ar && threePhotoRef.current) {
       try {
         ar.setLensStyle(style, tryLens);
         ar.userScale = scale;
@@ -401,7 +401,7 @@ export function usePhotoTryOn({
         // Misma prioridad que en pantalla: 3D primero, 2D como respaldo.
         let drew3D = false;
         const overlay = threePhotoRef.current;
-        if (t.use3D && t.frame?.forma !== "rimless" && overlay && arPhotoRef.current) {
+        if (t.use3D && overlay && arPhotoRef.current) {
           const prevW = overlay.width;
           const prevH = overlay.height;
           // Límite de textura WebGL: fotos muy grandes se renderizan a escala

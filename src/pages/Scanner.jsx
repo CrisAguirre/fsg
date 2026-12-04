@@ -22,6 +22,7 @@ import FrameStrip from "../components/scanner/FrameStrip.jsx";
 import LensControls from "../components/scanner/LensControls.jsx";
 import FrameAdjust from "../components/scanner/FrameAdjust.jsx";
 import ScanCapture from "../components/scanner/ScanCapture.jsx";
+import PhotoTips from "../components/scanner/PhotoTips.jsx";
 import ScanReport from "../components/scanner/ScanReport.jsx";
 import StepCards from "../components/scanner/StepCards.jsx";
 import TryOnStudio from "../components/scanner/TryOnStudio.jsx";
@@ -647,19 +648,22 @@ export default function Scanner() {
         )}
 
         {phase === "capture" && (
-          <ScanCapture
-            tab={tab}
-            onTab={(t) => { setTab(t); if (t === "subir") stopCamera(); }}
-            videoRef={videoRef}
-            overlayRef={overlayRef}
-            threeLiveRef={threeLiveRef}
-            livePts={livePts}
-            arOk={arOk}
-            onStartCamera={startCamera}
-            onCapture={() => capture("scan")}
-            onUpload={(e) => onUpload(e, "scan")}
-            hint="Escaneo del rostro sin monturas: centra tu cara de frente y con buena luz."
-          />
+          <>
+            <PhotoTips />
+            <ScanCapture
+              tab={tab}
+              onTab={(t) => { setTab(t); if (t === "subir") stopCamera(); }}
+              videoRef={videoRef}
+              overlayRef={overlayRef}
+              threeLiveRef={threeLiveRef}
+              livePts={livePts}
+              arOk={arOk}
+              onStartCamera={startCamera}
+              onCapture={() => capture("scan")}
+              onUpload={(e) => onUpload(e, "scan")}
+              hint="Escaneo del rostro sin monturas: centra tu cara de frente y con buena luz."
+            />
+          </>
         )}
 
         {phase === "captureFit" && (

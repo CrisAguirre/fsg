@@ -113,9 +113,8 @@ export function useLiveCameraTryOn({ tryRef, onError, lightweight = false }) {
             // El 3D vive en su propio canvas; el 2D queda como fallback.
             if (t.on) {
               let drew3D = false;
-              // Rimless no tiene malla de cristal en el GLB: el recorte 2D es
-              // el único motor donde el control de lente tiene efecto visible.
-              if (t.use3D && t.frame && t.frame.forma !== "rimless") {
+              // El 3D vive en su propio canvas; el 2D queda como fallback.
+              if (t.use3D && t.frame) {
                 // Primer frame tras habilitar 3D: se dispara la carga y se sigue
                 // mostrando el fallback 2D hasta que el chunk esté disponible.
                 if (!glassesARClass) {

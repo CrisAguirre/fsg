@@ -134,23 +134,9 @@ export async function renderTryOnSnapshots({
 
       let drew = false;
 
-      // 1) Recorte 2D fotorrealista solo si el asset es frontal. Los recortes
-      // en 3/4 (aviador, cuadrado, oval, redondo, wayfarer, cat-eye) quedan
-      // torcidos sobre un rostro frontal, así que no se usan.
-      if (hasFrontalPhotoAsset(frame)) {
-        try {
-          drew = !!(await drawPhotoTryOn(ctx, landmarks, width, height, frame, metrics, {
-            alpha: 1,
-            light,
-          }));
-        } catch {
-          drew = false;
-        }
-      }
-
-      // 2) GLB 3D: frontal por construcción y con la pose real de la foto.
-      // En modo ligero se omite para no descargar Three.js ni los GLB.
-      if (!drew && !lightweight) {
+      // 1) GLB 3D (modelo nuevo): se usa para todas las formas, con la pose real
+      // de la foto. En modo ligero se omite para no descargar Three.js ni los GLB.
+      if (!lightweight) {
         try {
           if (!ar) {
             const GlassesAR = await loadGlassesAR();
@@ -174,6 +160,20 @@ export async function renderTryOnSnapshots({
             ctx.drawImage(ar.canvas, 0, 0, width, height);
             drew = true;
           }
+        } catch {
+          drew = false;
+        }
+      }
+
+      // 2) Recorte 2D fotorrealista como respaldo solo si el asset es frontal.
+      // Los recortes en 3/4 (aviador, cuadrado, oval, redondo, wayfarer, cat-eye)
+      // quedan torcidos sobre un rostro frontal, así que no se usan.
+      if (!drew && hasFrontalPhotoAsset(frame)) {
+        try {
+          drew = !!(await drawPhotoTryOn(ctx, landmarks, width, height, frame, metrics, {
+            alpha: 1,
+            light,
+          }));
         } catch {
           drew = false;
         }

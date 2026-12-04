@@ -191,8 +191,10 @@ Definición de terminado:
   y la UI avisa; no hay sustituto dibujado. `buildGlbGroup` clona con
   `SkeletonUtils` porque los `SkinnedMesh` (p. ej. `rectangular-cam2`) salían
   vacíos con `scene.clone`, y `redondo-small` corrige su orientación con
-  `rot [0,-90,0]`. `wayfarer-moscot` queda con `rot [0,90,0]` y `rimless-gold`
-  con `rot [0,-90,0]`; `oval-specs` ya era frontal y sustituye al oval viejo
+  `rot [0,-90,0]` (F19/F23/F24); `redondo` y `redondo-black` ya son frontales a
+  0. `wayfarer-moscot` queda con `rot [0,90,0]`; `rimless` (F57/F58/F60) con
+  `rot [0,-90,0]`, `rimless-gold` (F61/F62/F64) con `[0,-90,0]` y
+  `rimless-titanium` (F59/F63) se mantiene en 0 porque ya es frontal.
   (F30 usaba el antiguo por el reparto del pool). Se retiró el `oval.glb`
   antiguo (fuera de los 28 archivos del inventario): la forma `oval` apunta a
   `models/oval-specs.glb` y `manifest.models` queda en **28**. Además,

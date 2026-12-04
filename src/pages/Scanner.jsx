@@ -36,6 +36,9 @@ import { usePhotoTryOn } from "../hooks/usePhotoTryOn.js";
 import "./Scanner.css";
 
 const RECS_PREVIEW = 12;
+// En «Vista previa + probador» solo se ofrecen monturas con compatibilidad
+// de 70 % o más; por debajo no se muestran.
+const MIN_TRYON_SCORE = 70;
 
 const sourceLabel = (tab) => (tab === "camara" ? "Cámara en vivo" : "Foto subida");
 
@@ -110,11 +113,37 @@ export default function Scanner() {
     if (initialFrame) setTryId(initialFrame);
   }
 
+  // Monturas que se pueden ofrecer en «Vista previa + probador»: 70 % o más.
+  // No se ocultan del catálogo ni del hub; solo de este probador.
+  const compatibleRecs = useMemo(() => {
+    const frameIds = new Set(frames.map((frame) => frame.id));
+    return recs.filter(
+      (rec) => Number(rec.score) >= MIN_TRYON_SCORE && frameIds.has(rec.frame_id),
+    );
+  }, [recs, frames]);
+  const compatibleFrameIds = useMemo(
+    () => new Set(compatibleRecs.map((rec) => rec.frame_id)),
+    [compatibleRecs],
+  );
+  const compatibleFrames = useMemo(
+    () => frames.filter((frame) => compatibleFrameIds.has(frame.id)),
+    [frames, compatibleFrameIds],
+  );
+  // En «Vista previa + probador», si la montura activa no llega al 70 % se usa
+  // la mejor compatible sin mutar `tryId` (así el hub conserva su selección).
+  const selectedTryId = (
+    phase === "catalog"
+    && compatibleRecs.length > 0
+    && !compatibleFrameIds.has(tryId)
+  )
+    ? compatibleRecs[0].frame_id
+    : tryId;
+
   // Al cambiar de montura se reinicia el ajuste manual (estado derivado durante
   // el render, no en un efecto).
-  const [prevTryId, setPrevTryId] = useState(tryId);
-  if (tryId !== prevTryId) {
-    setPrevTryId(tryId);
+  const [prevTryId, setPrevTryId] = useState(selectedTryId);
+  if (selectedTryId !== prevTryId) {
+    setPrevTryId(selectedTryId);
     setTryScale(1);
     setTryRotate(0);
     setTryOffsetX(0);
@@ -124,15 +153,15 @@ export default function Scanner() {
     setTryModel(null);
   }
 
-  const baseTryFrame = frames.find((x) => x.id === tryId) ?? frames[0] ?? null;
+  const baseTryFrame = frames.find((x) => x.id === selectedTryId) ?? frames[0] ?? null;
   const tryFrame = useMemo(() => (
     baseTryFrame && tryModel
       ? { ...baseTryFrame, modelo: tryModel.id, forma: tryModel.forma }
       : baseTryFrame
   ), [baseTryFrame, tryModel]);
   const framesForTryOn = useMemo(() => (
-    tryFrame ? frames.map((f) => (f.id === tryId ? tryFrame : f)) : frames
-  ), [frames, tryId, tryFrame]);
+    tryFrame ? frames.map((f) => (f.id === selectedTryId ? tryFrame : f)) : frames
+  ), [frames, selectedTryId, tryFrame]);
   const fitFrame = frames.find((x) => x.id === fitFrameId) ?? null;
   const tryLensRef = useRef(tryLens);
   useEffect(() => {
@@ -161,7 +190,7 @@ export default function Scanner() {
       if (!lensTouchedRef.current) setLensStyle(lensPreset(lenses[0].tipo));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tryId, frames, recs]);
+  }, [selectedTryId, frames, recs]);
 
   /** @type {import("../types").TryState} */
   const initialTryRef = { on: true, forma: "rectangular", frame: null, metrics: null, alpha: 0.95, tint: "monofocal", lensStyle: lensPreset("monofocal"), scale: 1, rotate: 0, offsetX: 0, offsetY: 0, tilt: 0, yaw: 0 };
@@ -169,7 +198,9 @@ export default function Scanner() {
   // El escaneo facial (y el escaneo con montura) solo captura la foto: no debe
   // superponer una montura virtual. El armazón 3D se enciende únicamente en el
   // probador del paso 2 y en la opción 4 (TryOnStudio).
-  const liveTryOn = tryOn && !showOriginal && (phase === "catalog" || phase === "tryon");
+  const liveTryOn = tryOn && !showOriginal
+    && (phase === "catalog" || phase === "tryon")
+    && (phase !== "catalog" || compatibleRecs.length > 0);
   const tryState = { on: liveTryOn, forma: tryFrame?.forma ?? "rectangular", frame: tryFrame ?? null, metrics, alpha: tryOpacity, tint: tryLens, lensStyle, scale: tryScale, rotate: tryRotate, offsetX: tryOffsetX, offsetY: tryOffsetY, tilt: tryTilt, yaw: tryYaw };
   useEffect(() => {
     tryRef.current = tryState;
@@ -206,8 +237,8 @@ export default function Scanner() {
   } = usePhotoTryOn({
     preview: phase === "catalog" ? preview : null,
     tryRef,
-    tryId,
-    tryOn,
+    tryId: selectedTryId,
+    tryOn: phase === "catalog" ? tryOn && compatibleRecs.length > 0 : tryOn,
     metrics,
     tryOpacity,
     tryLens,
@@ -602,7 +633,7 @@ export default function Scanner() {
       const blob = new Blob([JSON.stringify(ev, null, 2)], { type: "application/json" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `evidencia-${tryId || "montura"}.json`;
+      a.download = `evidencia-${selectedTryId || "montura"}.json`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     } catch { /* noop */ }
@@ -849,14 +880,20 @@ export default function Scanner() {
                     <button type="button" className="btn btn--glass" onClick={startCamera}>Activar cámara</button>
                     <span className="tag tag--price">3D real · GLB</span>
                   </div>
-                  <label className="scanner__live-select">
-                    Montura en vivo
-                    <select value={tryId} onChange={(e) => setTryId(e.target.value)} aria-label="Montura para cámara en vivo" className="scanner__select">
-                      {frames.map((f) => (
-                        <option key={f.id} value={f.id}>{f.nombre} · {f.forma}</option>
-                      ))}
-                    </select>
-                  </label>
+                  {compatibleFrames.length > 0 ? (
+                    <label className="scanner__live-select">
+                      Montura en vivo
+                      <select value={selectedTryId} onChange={(e) => setTryId(e.target.value)} aria-label="Montura para cámara en vivo" className="scanner__select">
+                        {compatibleFrames.map((f) => (
+                          <option key={f.id} value={f.id}>{f.nombre} · {f.forma}</option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : (
+                    <p className="scanner__warning">
+                      No hay monturas con compatibilidad de 70 % o más para probar en vivo.
+                    </p>
+                  )}
                   <ModelPicker
                     value={tryModel?.id ?? ""}
                     forma={tryFrame?.forma || ""}
@@ -924,12 +961,18 @@ export default function Scanner() {
                     onReset={resetFrameAdjust}
                   />
                   {photoWarn && <p className="scanner__warning">⚠ {photoWarn}</p>}
-                  <FrameStrip
-                    recs={recs}
-                    frames={frames}
-                    tryId={tryId}
-                    onSelect={(id) => { setTryId(id); setTryOn(true); }}
-                  />
+                  {compatibleRecs.length > 0 ? (
+                    <FrameStrip
+                      recs={compatibleRecs}
+                      frames={frames}
+                      tryId={selectedTryId}
+                      onSelect={(id) => { setTryId(id); setTryOn(true); }}
+                    />
+                  ) : (
+                    <p className="scanner__warning">
+                      No hay monturas con compatibilidad de 70 % o más para este rostro.
+                    </p>
+                  )}
                   <small className="scanner__sub">
                     Modelos 3D con licencias abiertas · <Link to="/creditos-3d">autores y atribuciones</Link>
                   </small>
@@ -942,14 +985,16 @@ export default function Scanner() {
                       {metrics ? ` · sien-sien ${Number(metrics.temporal_est ?? 0).toFixed(1)}mm (est.)` : ""}
                     </small>
                   )}
-                  <TryOnDetail
-                    frame={tryFrame}
-                    recs={recs}
-                    tryId={tryId}
-                    metrics={metrics}
-                    tryLens={tryLens}
-                    onSelectLens={handleSelectLens}
-                  />
+                  {compatibleRecs.length > 0 && (
+                    <TryOnDetail
+                      frame={tryFrame}
+                      recs={recs}
+                      tryId={selectedTryId}
+                      metrics={metrics}
+                      tryLens={tryLens}
+                      onSelectLens={handleSelectLens}
+                    />
+                  )}
                   <div className="scanner__row">
                     <label style={{ display: "flex", gap: ".4rem", alignItems: "center" }}>
                       <input type="checkbox" checked={tryOn} onChange={(e) => setTryOn(e.target.checked)} />
@@ -982,7 +1027,7 @@ export default function Scanner() {
                     <button
                       type="button"
                       className="btn btn--primary"
-                      onClick={() => { setFitFrameId(tryId); go("captureFit"); }}
+                      onClick={() => { setFitFrameId(selectedTryId); go("captureFit"); }}
                     >
                       ✅ Me la probé · Escanear con montura
                     </button>

@@ -80,16 +80,19 @@ describe("pickModelForFrame", () => {
 });
 
 describe("applyFrameModels", () => {
-  it("enriquece cada montura sin tocar las que ya traen modelo", () => {
+  it("asigna un modelo válido y descarta formas sin GLB declarado", () => {
     const frames = [
       { id: "F01", forma: "rectangular" },
       { id: "F02", forma: "rectangular", modelo: "elegido" },
       { id: "F03", forma: "redondo" },
+      { id: "F04", forma: "aviador" },
     ];
     const out = applyFrameModels(frames, MANIFEST);
     expect(out[0].modelo).toBe(pickModelForFrame(frames[0], MANIFEST));
-    expect(out[1]).toBe(frames[1]);
+    expect(modelPool(MANIFEST, "rectangular").some((m) => m.id === out[1].modelo)).toBe(true);
+    expect(out[1]).not.toBe(frames[1]);
     expect(modelPool(MANIFEST, "redondo").some((m) => m.id === out[2].modelo)).toBe(true);
+    expect(out).toHaveLength(3); // F04 (aviador sin pool) no se coloca
     expect(frames[0].modelo).toBeUndefined();
   });
 

@@ -182,6 +182,15 @@ Definición de terminado:
 
 ## 4. Estado verificado (2026-12-01)
 
+- **Vista previa + probador: umbral 70 % y solo GLB del inventario
+  (2026-12-04):** `Scanner` calcula `compatibleRecs` con `score >= 70` y solo
+  frames presentes en el catálogo enriquecido; el `FrameStrip`, el selector en
+  vivo y la montura activa se limitan a ese conjunto (si la activa no cumple, se
+  usa la mejor compatible). `applyFrameModels` descarta frames sin un `modelo`
+  declarado en `manifest.models` (28), así no se coloca ninguna montura fuera de
+  los GLB. Si no hay ninguna >= 70, la sección muestra un aviso y no superpone
+  montura.
+
 - **Solo GLB: sin modelos caricaturescos ni recortes 2D (2026-12-04):** se
   retiraron el armazón procedural de `Frame3D` (`buildGlassesGroup`), el dibujo
   vectorial de `GlassesOverlay` (`drawGlasses`), el motor de recortes 2D

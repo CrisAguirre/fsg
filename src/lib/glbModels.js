@@ -92,12 +92,22 @@ export function pickModelForFrame(frame, manifest) {
   return pool[stableHash(frame?.id) % pool.length].id;
 }
 
-/** Devuelve una copia de `frames` con `modelo` resuelto (respeta uno previo). */
+/** Copia de `frames` con un `modelo` válido del manifest; descarta las formas
+ *  que no tengan ningún modelo declarado (no se inventan GLB fuera del catálogo). */
 export function applyFrameModels(frames, manifest) {
   if (!Array.isArray(frames) || !manifest?.models) return frames;
-  return frames.map((frame) => (
-    frame?.modelo ? frame : { ...frame, modelo: pickModelForFrame(frame, manifest) }
-  ));
+  const validIds = new Set(listModels(manifest).map((model) => model.id));
+  const out = [];
+  for (const frame of frames) {
+    if (!frame) continue;
+    if (frame.modelo && validIds.has(frame.modelo)) {
+      out.push(frame);
+      continue;
+    }
+    const model = pickModelForFrame(frame, manifest);
+    if (validIds.has(model)) out.push({ ...frame, modelo: model });
+  }
+  return out;
 }
 
 /** Carga el manifest y enriquece las monturas; si falla, deja las originales. */

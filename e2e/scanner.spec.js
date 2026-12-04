@@ -131,14 +131,14 @@ test("monturas, prueba física y escaneo con montura cierran el flujo", async ({
 
   const strip = page.getByRole("group", { name: "Monturas recomendadas para probar" });
   await expect(strip).toBeVisible();
-  await expect(strip.getByRole("button")).toHaveCount(2);
+  // Solo se ofrecen monturas con compatibilidad >= 70 % (F01 = 88; F02 = 61).
+  await expect(strip.getByRole("button")).toHaveCount(1);
+  await expect(strip).toContainText("Aurora Rectangular");
+  await expect(strip).not.toContainText("Solar Redondo");
   await expect(page.locator(".scanner__trydetail")).toContainText("Aurora Rectangular");
 
-  await strip.getByRole("button", { name: /Solar Redondo/ }).click();
-  await expect(page.locator(".scanner__trydetail")).toContainText("Solar Redondo");
-
   await page.getByRole("button", { name: /Me la probé/ }).click();
-  await expect(page.locator(".scanner__fitbar")).toContainText("Solar Redondo");
+  await expect(page.locator(".scanner__fitbar")).toContainText("Aurora Rectangular");
 
   await page.getByRole("button", { name: /Subir foto/ }).click();
   await page.locator('input[type="file"]').setInputFiles("public/frames/rectangular.jpg");
@@ -146,6 +146,6 @@ test("monturas, prueba física y escaneo con montura cierran el flujo", async ({
   const fit = page.locator(".report-doc");
   await expect(fit).toBeVisible();
   await expect(fit).toContainText("Montura evaluada");
-  await expect(fit).toContainText("Solar Redondo");
+  await expect(fit).toContainText("Aurora Rectangular");
   await expect(fit).toContainText("Centrado óptico");
 });

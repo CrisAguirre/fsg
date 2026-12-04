@@ -94,3 +94,15 @@ export function applyFrameModels(frames, manifest) {
     frame?.modelo ? frame : { ...frame, modelo: pickModelForFrame(frame, manifest) }
   ));
 }
+
+/** Carga el manifest y enriquece las monturas; si falla, deja las originales. */
+export async function loadFramesWithModels(frames) {
+  if (!Array.isArray(frames) || frames.length === 0) return frames;
+  try {
+    const manifest = await loadGlbManifest();
+    return applyFrameModels(frames, manifest);
+  } catch {
+    return frames;
+  }
+}
+

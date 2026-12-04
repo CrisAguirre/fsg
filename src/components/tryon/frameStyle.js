@@ -63,28 +63,31 @@ export function frameFinish(frame = {}) {
 // monturas se lean como material sólido y no como plástico brillante o dibujo.
 const FINISH_PROFILE = {
   [FRAME_FINISH.METAL]: {
-    metalness: 0.92, roughness: 0.4, clearcoat: 0.08, clearcoatRoughness: 0.3,
-    envMapIntensity: 0.85, tintStrength: 0.82,
+    // Metal: rugosidad baja + reflejos de entorno altos para que se lea metálico,
+    // no plástico gris. No lleva el acabado opaco.
+    metalness: 0.93, roughness: 0.24, clearcoat: 0.12, clearcoatRoughness: 0.2,
+    envMapIntensity: 1.3, tintStrength: 0.82,
   },
   [FRAME_FINISH.MIXED]: {
-    metalness: 0.6, roughness: 0.42, clearcoat: 0.2, clearcoatRoughness: 0.3,
-    envMapIntensity: 0.78, tintStrength: 0.8,
+    metalness: 0.65, roughness: 0.3, clearcoat: 0.45, clearcoatRoughness: 0.18,
+    envMapIntensity: 1.1, tintStrength: 0.8,
   },
   [FRAME_FINISH.CAREY]: {
-    metalness: 0.02, roughness: 0.45, clearcoat: 0.32, clearcoatRoughness: 0.32,
-    envMapIntensity: 0.72, tintStrength: 0.9,
+    metalness: 0.02, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.3,
+    envMapIntensity: 0.75, tintStrength: 0.9,
   },
   [FRAME_FINISH.TRANSPARENT]: {
-    metalness: 0, roughness: 0.16, clearcoat: 0.5, clearcoatRoughness: 0.2,
-    envMapIntensity: 0.8, tintStrength: 0.45, opacity: 0.82,
+    metalness: 0, roughness: 0.14, clearcoat: 0.6, clearcoatRoughness: 0.18,
+    envMapIntensity: 0.9, tintStrength: 0.45, opacity: 0.82,
   },
   [FRAME_FINISH.MATTE]: {
-    metalness: 0.02, roughness: 0.62, clearcoat: 0.06, clearcoatRoughness: 0.5,
-    envMapIntensity: 0.5, tintStrength: 0.88,
+    metalness: 0.02, roughness: 0.6, clearcoat: 0.08, clearcoatRoughness: 0.5,
+    envMapIntensity: 0.55, tintStrength: 0.88,
   },
   [FRAME_FINISH.ACETATE]: {
-    metalness: 0.02, roughness: 0.45, clearcoat: 0.32, clearcoatRoughness: 0.32,
-    envMapIntensity: 0.72, tintStrength: 0.9,
+    // Acetato/carey opacos: sin laca, rugosidad media, reflejo tenue.
+    metalness: 0.02, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.3,
+    envMapIntensity: 0.75, tintStrength: 0.9,
   },
 };
 

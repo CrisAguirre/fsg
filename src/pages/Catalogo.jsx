@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
 import { listFrames } from '../lib/api';
+import { filterAvailableFrames } from '../lib/frameStock.js';
 import './Catalogo.css';
 
 const FORMAS = [
@@ -89,7 +90,7 @@ export default function Catalogo() {
     listFrames()
       .then((data) => {
         if (active) {
-          setFrames(data || []);
+          setFrames(filterAvailableFrames(data || []));
           setLoading(false);
         }
       })

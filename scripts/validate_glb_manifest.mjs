@@ -188,7 +188,9 @@ if (errors.length) {
   process.exit(1);
 }
 
-const pendingCount = rows.filter((r) => String(r.license).toUpperCase() === "PENDIENTE").length;
+const pendingCount = rows.filter(
+  (r) => r.kind === "modelo" && String(r.license).toUpperCase() === "PENDIENTE",
+).length;
 console.log(
   `\n✓ Manifest válido: ${FORMAS.length} formas y ${Object.keys(modelEntries).length} modelos con GLB.` +
   (pendingCount ? ` ${pendingCount} con atribución PENDIENTE.` : ""),

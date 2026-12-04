@@ -109,7 +109,7 @@ fsg/
 ├── public/
 │   ├── frames/                    # fotos base de catálogo (aviador.jpg, cat-eye.jpg, etc.)
 │   │   └── thumbs/                # miniaturas 480x360 para la galería del informe
-│   ├── glasses/                   # 29 GLB + manifest.json + LICENSES.md + README.md
+│   ├── glasses/                   # 28 GLB + manifest.json + LICENSES.md + README.md
 │   ├── icons/                     # iconos PWA 192/512/maskable + apple-touch-icon
 │   ├── manifest.webmanifest       # manifiesto instalable (standalone + atajos)
 │   └── sw.js                      # service worker (shell offline + caché de assets)
@@ -444,8 +444,8 @@ Three.js solo se descarga cuando el usuario activa el probador 3D. Ya no hay war
 *   **Solo GLB:** se retiraron el armazón procedural, el try-on vectorial, el motor de recortes 2D (`PhotoTryOn.js`), `public/tryon/` y el selector 2D/3D. El probador (foto y cámara en vivo), la sección «Vista previa + probador» y el informe usan únicamente modelos GLB.
 *   **Informe verificado con MediaPipe real + WebGL:** la foto de prueba generó los dos montajes con `rectangular-cam2` y `redondo-small` (GLB visibles, sin sustitutos). `SkeletonUtils.clone` corrige los `SkinnedMesh` que salían vacíos y `redondo-small` queda con `rot [0,-90,0]`.
 *   Frontend `npm run lint`, `lint:eslint`, `lint:css`, `typecheck` → **0 hallazgos**.
-*   `npm test` → **124/124**; `npm run test:e2e` → **10/10**; `npm run build` → OK (`Scanner` 97.2 kB; Three.js diferido).
-*   `npm run test:pose` → **16/16**; `npm run test:alignment` → **19/19**; `npm run validate:glb` → **29 modelos** con avisos de licencia pendientes; `npm run validate:pwa` → OK.
+*   `npm test` → **128/128**; `npm run test:e2e` → **10/10**; `npm run build` → OK (`Scanner` 97.2 kB; Three.js diferido).
+*   `npm run test:pose` → **16/16**; `npm run test:alignment` → **19/19**; `npm run validate:glb` → **28 modelos** con avisos de licencia pendientes; `npm run validate:pwa` → OK.
 
 ## Verificación técnica 2026-11-12
 *   Frontend `npm run lint`, `lint:eslint`, `lint:css`, `typecheck` → **0 hallazgos**.

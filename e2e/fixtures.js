@@ -38,6 +38,25 @@ export const FRAMES = [
     color: "Dorado",
     imagen_url: "",
   },
+  {
+    id: "F27",
+    nombre: "Oval Clásico Metal",
+    forma: "oval",
+    marca: "Aria",
+    genero: "unisex",
+    estilo: "formal",
+    talla: "M",
+    precio_rango: "medio",
+    tipo_lente: ["monofocal"],
+    ancho_total_mm: 137,
+    A_mm: 50,
+    B_mm: 33,
+    D_mm: 17,
+    patilla_mm: 140,
+    material: "Metal",
+    color: "Dorado",
+    imagen_url: "",
+  },
 ];
 
 /** Mockea los endpoints que consume el front en las páginas bajo prueba. */
@@ -63,6 +82,12 @@ export const METRICS = {
 
 /** Respuesta mínima de `POST /recommend`, ordenada por score. */
 export const RECS = [
+  {
+    frame_id: "F27",
+    score: 99,
+    verdict: "compatible",
+    reasons: ["Montura sin stock físico en la óptica"],
+  },
   {
     frame_id: "F01",
     score: 88,

@@ -80,30 +80,31 @@
     "modified": "Integrado y orientado de frente (atribución pendiente)."
   },
   "oval": {
-    "file": "oval.glb",
+    "forma": "oval",
+    "file": "models/oval-specs.glb",
     "rot": [
       0,
       0,
       0
     ],
-    "y": -0.04,
-    "scale": 0.82,
-    "lensMaterials": [
-      "Grey-green tinted lens"
-    ],
+    "y": 0,
+    "scale": 1,
     "lensOpacity": 0.16,
-    "frameMaterials": [
-      "Tortoiseshell acetate"
+    "lensMaterials": [
+      "Material.004"
     ],
-    "frameMaterial": "carey",
-    "source": "sunglasses.glb (sunglasses-453a7394)",
-    "title": "Sunglasses (Tortoiseshell Acetate)",
-    "author": "Innerscene 3D Parts Library",
-    "author_url": "https://www.innerscene.com",
-    "source_url": "https://www.innerscene.com/tools/library/3d-parts/sunglasses-453a7394",
-    "license": "CC0-1.0",
-    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "modified": "Centrado, escalado por IPD y cristales aclarados para try-on."
+    "frameMaterials": [
+      "Material.005"
+    ],
+    "frameMaterial": "acetato",
+    "source": "eyeglass_specs2.glb",
+    "title": "Oval Eyeglasses Specs",
+    "author": "Pendiente de atribución",
+    "author_url": "",
+    "source_url": "Pendiente",
+    "license": "PENDIENTE",
+    "license_url": "",
+    "modified": "Integrado para el probador virtual (atribución pendiente)."
   },
   "aviador": {
     "file": "aviador.glb",
@@ -578,33 +579,6 @@
       "license": "PENDIENTE",
       "license_url": "",
       "modified": "Integrado para el probador virtual (atribución pendiente)."
-    },
-    "oval": {
-      "file": "oval.glb",
-      "rot": [
-        0,
-        0,
-        0
-      ],
-      "y": -0.04,
-      "scale": 0.82,
-      "lensMaterials": [
-        "Grey-green tinted lens"
-      ],
-      "lensOpacity": 0.16,
-      "frameMaterials": [
-        "Tortoiseshell acetate"
-      ],
-      "frameMaterial": "carey",
-      "source": "sunglasses.glb (sunglasses-453a7394)",
-      "title": "Sunglasses (Tortoiseshell Acetate)",
-      "author": "Innerscene 3D Parts Library",
-      "author_url": "https://www.innerscene.com",
-      "source_url": "https://www.innerscene.com/tools/library/3d-parts/sunglasses-453a7394",
-      "license": "CC0-1.0",
-      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "modified": "Centrado, escalado por IPD y cristales aclarados para try-on.",
-      "forma": "oval"
     },
     "oval-specs": {
       "forma": "oval",

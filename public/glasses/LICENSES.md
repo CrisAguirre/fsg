@@ -25,7 +25,6 @@ materiales); la geometría original no se edita en disco.
 | Redondo | `redondo` | `redondo.glb` | `ray_ban_circle_glasses.glb` | Pendiente de atribución | PENDIENTE | 3.76 MB |
 | Redondo | `redondo-black` | `models/redondo-black.glb` | `black_round_eyeglasses.glb` | Pendiente de atribución | PENDIENTE | 8.18 MB |
 | Redondo | `redondo-small` | `models/redondo-small.glb` | `glasses_circle_small.glb` | Pendiente de atribución | PENDIENTE | 6.55 MB |
-| Oval | `oval` | `oval.glb` | `sunglasses.glb (sunglasses-453a7394)` | Innerscene 3D Parts Library | CC0-1.0 | 1.03 MB |
 | Oval | `oval-specs` | `models/oval-specs.glb` | `eyeglass_specs2.glb` | Pendiente de atribución | PENDIENTE | 4.25 MB |
 | Aviador | `aviador` | `aviador.glb` | `aviator_glasses.glb` | Pendiente de atribución | PENDIENTE | 7.54 MB |
 | Aviador | `aviador-red` | `models/aviador-red.glb` | `gafas_aviator_red.glb` | Pendiente de atribución | PENDIENTE | 16.04 MB |

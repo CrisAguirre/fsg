@@ -11,6 +11,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import Navbar from "../components/layout/Navbar.jsx";
 import Footer from "../components/layout/Footer.jsx";
 import { analyzePhoto, recommend, listFrames, API_URL, wakeBackend } from "../lib/api.js";
+import { filterAvailableFrames, filterAvailableRecs } from "../lib/frameStock.js";
 import { normalizeImageFile } from "../lib/imageUtils.js";
 import { lensCompatibility } from "../lib/lensCompatibility.js";
 import { loadFramesWithModels } from "../lib/glbModels.js";
@@ -235,7 +236,7 @@ export default function Scanner() {
     let alive = true;
 
     const applyFrames = async (list) => {
-      const enriched = await loadFramesWithModels(list);
+      const enriched = await loadFramesWithModels(filterAvailableFrames(list));
       if (!alive) return;
       setFrames(enriched);
       if (list.length > 0 && !list.some((f) => f.id === (initialFrameRef.current || "F01"))) {
@@ -328,7 +329,7 @@ export default function Scanner() {
   async function ensureCatalog() {
     if (frames.length > 0) return frames;
     try {
-      const list = await loadFramesWithModels(await listFrames());
+      const list = filterAvailableFrames(await loadFramesWithModels(await listFrames()));
       setFrames(list);
       if (list.length > 0 && !list.some((f) => f.id === tryId)) setTryId(list[0].id);
       return list;
@@ -340,7 +341,7 @@ export default function Scanner() {
   /** Reintento manual desde el probador virtual (servicio alterno). */
   async function reloadFrames() {
     try {
-      const list = await loadFramesWithModels(await listFrames());
+      const list = filterAvailableFrames(await loadFramesWithModels(await listFrames()));
       setFrames(list);
       if (list.length > 0 && !list.some((f) => f.id === tryId)) setTryId(list[0].id);
       setBackendOk(true);
@@ -455,7 +456,7 @@ export default function Scanner() {
     setLoading("Recalculando con la forma corregida…");
     try {
       const r = await recommend(m, null);
-      const sorted = r.sort((a, b) => b.score - a.score);
+      const sorted = filterAvailableRecs(r.sort((a, b) => b.score - a.score));
       setRecs(sorted);
       saveLastScan(m, sorted);
     } catch {
@@ -504,7 +505,7 @@ export default function Scanner() {
       await ensureCatalog();
       setLoading("Calculando compatibilidades con el stock…");
       const r = await recommend(m, null);
-      const sorted = r.sort((a, b) => b.score - a.score);
+      const sorted = filterAvailableRecs(r.sort((a, b) => b.score - a.score));
       if (mode === "fit") {
         const effectiveId = targetFrameId || fitFrameId || tryId || recs[0]?.frame_id || frames[0]?.id || "";
         if (effectiveId && !fitFrameId) setFitFrameId(effectiveId);

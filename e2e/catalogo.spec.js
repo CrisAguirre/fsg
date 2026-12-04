@@ -10,6 +10,8 @@ test("el catálogo pinta las monturas y asocia los filtros con su label", async 
 
   await expect(page.getByRole("heading", { name: /Aurora Rectangular/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /Solar Redondo/i })).toBeVisible();
+  // F27 no tiene stock físico: frameStock.js la oculta del catálogo público.
+  await expect(page.getByRole("heading", { name: /Oval Clásico Metal/i })).toHaveCount(0);
 
   // getByLabel solo resuelve si el <label> apunta al <select>.
   for (const label of ["Género", "Estilo", "Talla", "Rango de Precio", "Lente Compatible"]) {

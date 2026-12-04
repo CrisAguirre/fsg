@@ -140,12 +140,12 @@ npm run lint          # 0 warnings
 npm run lint:eslint   # accesibilidad + hooks (0)
 npm run lint:css      # stylelint (0)
 npm run typecheck     # tsc --checkJs (0)
-npm test              # vitest (124)
+npm test              # vitest (128)
 npm run test:e2e      # playwright (10; `npx playwright install chromium` la primera vez)
 npm run build         # 0 errores y ningún chunk > 500 kB
 npm run test:pose     # 16/16 verificaciones numéricas
 npm run test:alignment # 19/19 anclas 2D/3D (iris + fallback)
-npm run validate:glb  # 8/8 formas + 29 modelos GLB (avisos de licencia pendientes)
+npm run validate:glb  # 8/8 formas + 28 modelos GLB (avisos de licencia pendientes)
 npm run validate:pwa  # manifest, iconos y service worker
 npm run test:pwa      # build + SW registrado + shell offline (vite preview)
 
@@ -191,12 +191,16 @@ Definición de terminado:
   y la UI avisa; no hay sustituto dibujado. `buildGlbGroup` clona con
   `SkeletonUtils` porque los `SkinnedMesh` (p. ej. `rectangular-cam2`) salían
   vacíos con `scene.clone`, y `redondo-small` corrige su orientación con
-  `rot [0,-90,0]`. El informe espera al GLB (`whenReady`, 9 s) y compone las dos
-  monturas reales; verificado con MediaPipe + WebGL sobre una foto real. En modo
-  ligero el informe mantiene el GLB (es la salida principal) con canvas/JPEG
-  reducidos. Gate: lint/ESLint/Stylelint/typecheck 0, `npm test` **124/124**,
-  `test:e2e` **10/10**, `build` OK, `test:pose`/`test:alignment` OK,
-  `validate:glb` 29 modelos y `validate:pwa` OK.
+  `rot [0,-90,0]`. Se retiró el `oval.glb` antiguo (fuera de los 28 archivos del
+  inventario): la forma `oval` apunta a `models/oval-specs.glb` y `manifest.models`
+  queda en **28**. Además, `lib/frameStock.js` oculta **F27 Oval Clásico Metal**
+  (sin stock físico) del catálogo, el probador, las recomendaciones y el informe.
+  El informe espera al GLB (`whenReady`, 9 s) y compone las dos monturas reales;
+  verificado con MediaPipe + WebGL sobre una foto real. En modo ligero el informe
+  mantiene el GLB (es la salida principal) con canvas/JPEG reducidos. Gate:
+  lint/ESLint/Stylelint/typecheck 0, `npm test` **128/128**, `test:e2e` **10/10**,
+  `build` OK, `test:pose`/`test:alignment` OK, `validate:glb` 28 modelos y
+  `validate:pwa` OK.
 
 - **Ajuste fino de la montura: posición e inclinación (2026-12-04):**
   `FrameAdjust` suma **Altura** y **Lados** (desplazamiento en fracción de IPD,
@@ -207,8 +211,8 @@ Definición de terminado:
   y cámara en vivo) y en el catálogo, con botón **Restablecer** y reinicio al
   cambiar de montura. En vivo se invierte el eje horizontal porque video y
   overlays se muestran en espejo. Gate: lint/ESLint/Stylelint/typecheck 0,
-  `npm test` **124/124**, `test:e2e` **10/10**, `build` OK, `test:pose` y
-  `test:alignment` OK, `validate:glb` **29 modelos** (avisos de licencia
+  `npm test` **128/128**, `test:e2e` **10/10**, `build` OK, `test:pose` y
+  `test:alignment` OK, `validate:glb` **28 modelos** (avisos de licencia
   pendientes). Sin cambios en contratos HTTP ni en la persistencia de fotos.
 
 - **Refactor final de realismo, centrado, navegación, reporte y orientación 3D (2026-12-01):**
@@ -578,6 +582,10 @@ Definición de terminado:
   toda la app. Si el GLB no está disponible, `render()` devuelve `null` y la UI
   avisa; no dibujar un sustituto. El informe espera al GLB real antes de componer
   cada montaje.
+- Mostrar una montura que no esté en los 28 GLB del inventario (`manifest.models`)
+  o que no se tenga físicamente: el probador/informe solo deben usar los modelos
+  declarados y `lib/frameStock.js` excluye las monturas sin stock (F27). No
+  reintroducir `oval.glb` ni modelos fuera de `models`.
 - Clonar GLB con `scene.clone`: los `SkinnedMesh` (p. ej. `rectangular-cam2`)
   conservan el esqueleto original y se renderizan vacíos. Usar
   `SkeletonUtils.clone` en `buildGlbGroup`.

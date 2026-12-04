@@ -110,6 +110,7 @@ test("el informe se abre membreteado y con compatibilidad por tipo", async ({ pa
   const productGallery = doc.locator(".report__frames");
   await expect(productGallery).toBeVisible();
   await expect(productGallery.locator(".report__frame-card")).toHaveCount(2);
+  await expect(productGallery).not.toContainText("Oval Clásico Metal");
   await expect(productGallery.locator("img").first()).toBeVisible();
 
   // Registro visual: la foto original aparece primero; los montajes dependen de

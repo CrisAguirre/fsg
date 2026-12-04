@@ -402,7 +402,8 @@ export class GlassesAR {
   }
 
   setModel(frame, tint = "monofocal", metrics = null) {
-    const key = `${frame?.id ?? frame?.forma ?? "?"}|${tint}|${frame?.color}|${frame?.material}|${metrics?.ipd_mm_est ?? "?"}|${frame?.ancho_total_mm ?? "?"}`;
+    const modelId = frame?.modelo || frame?.forma || "rectangular";
+    const key = `${frame?.id ?? modelId}|${modelId}|${tint}|${frame?.color}|${frame?.material}|${metrics?.ipd_mm_est ?? "?"}|${frame?.ancho_total_mm ?? "?"}`;
     if (key === this.key) return;
     this.key = key;
     // Al cambiar de modelo se reinicia el suavizado para no interpolar la
@@ -427,7 +428,7 @@ export class GlassesAR {
     this.applyEntryScale = !(ipd > 0 && Number(frame?.ancho_total_mm) > 0);
     // El color/material forma parte de la clave: el GLB se tiñe por catálogo.
     const finishKey = `${frame?.color || ""}|${frame?.material || ""}`;
-    const glbKey = `${forma}|${targetWidth.toFixed(3)}|${tint}|${this.applyEntryScale ? "s" : "n"}|${finishKey}`;
+    const glbKey = `${modelId}|${targetWidth.toFixed(3)}|${tint}|${this.applyEntryScale ? "s" : "n"}|${finishKey}`;
     const cachedGlb = this.glbGroups.get(glbKey);
     if (cachedGlb) {
       // El GLB ya está normalizado y cacheado: se reutiliza sin parpadeo.
@@ -447,14 +448,14 @@ export class GlassesAR {
   }
 
   _loadGlb(frame, tint, targetWidth, glbKey) {
-    const forma = frame?.forma || "rectangular";
+    const modelId = frame?.modelo || frame?.forma || "rectangular";
     const token = ++this.glbToken;
-    this.pendingGlbForma = forma;
-    loadGlb(forma).then((loaded) => {
-      if (!loaded || token !== this.glbToken || this.pendingGlbForma !== forma) return;
+    this.pendingGlbForma = modelId;
+    loadGlb(modelId).then((loaded) => {
+      if (!loaded || token !== this.glbToken || this.pendingGlbForma !== modelId) return;
       const entryScale = this.applyEntryScale ? (Number(loaded.entry?.scale) || 1) : 1;
       const width = (Number(loaded.entry?.targetWidth) || targetWidth) * entryScale;
-      const key = glbKey || `${forma}|${width.toFixed(3)}|${tint}`;
+      const key = glbKey || `${modelId}|${width.toFixed(3)}|${tint}`;
       let group = this.glbGroups.get(key);
       if (!group) {
         group = buildGlbGroup(loaded.gltf.scene, {
@@ -462,7 +463,7 @@ export class GlassesAR {
         });
         this.glbGroups.set(key, group);
       }
-      if (token !== this.glbToken || this.pendingGlbForma !== forma) return;
+      if (token !== this.glbToken || this.pendingGlbForma !== modelId) return;
       const previous = this.group;
       this.group = group;
       this.usingGlb = true;

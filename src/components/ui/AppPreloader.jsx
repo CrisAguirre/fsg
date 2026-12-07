@@ -48,14 +48,8 @@ export default function AppPreloader({
           glowColor={isDark ? "#d2d2d2" : "#1f1f1f"}
           lineColor={isDark ? "#ffffff" : "#000000"}
           secondaryColor={isDark ? "#7a7a7a" : "#555555"}
-          threads={56}
-          density={0.9}
-          particles={0.35}
+          density={1.1}
           speed={0.35}
-          glow={0.6}
-          brightness={0.9}
-          vignette={0.4}
-          mouseInteraction={false}
         />
       ) : null}
 

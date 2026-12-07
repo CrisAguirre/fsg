@@ -10,6 +10,11 @@ export default defineConfig({
     baseURL: "http://localhost:5173",
     trace: "on-first-retry",
   },
+  // El primer render carga chunks diferidos (Scanner/Catálogo) y, en frío,
+  // puede superar los 5 s por defecto en CI o con varios workers.
+  expect: { timeout: 10000 },
+  // MediaPipe + GLB en frío pueden superar los 30 s con varios workers.
+  timeout: 60000,
   projects: [{
     name: "chromium",
     use: {

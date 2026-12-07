@@ -59,7 +59,11 @@ export function canonicalizeFrames(frames) {
   return CANONICAL_FRAME_IDS.flatMap((id) => {
     const frame = byId.get(id);
     if (!frame) return [];
-    return [{ ...frame, modelo: CANONICAL_MODEL_BY_FRAME[id] }];
+    const model = CANONICAL_MODEL_BY_FRAME[id];
+    // La foto de producto se sustituye por un render del GLB real para que
+    // catálogo, paso 2, probador e informe muestren exactamente esa montura.
+    const preview = `/frames/previews/${model}.jpg`;
+    return [{ ...frame, modelo: model, preview_url: preview, imagen_url: preview }];
   });
 }
 

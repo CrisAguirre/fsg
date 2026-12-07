@@ -144,7 +144,7 @@ npm run lint          # 0 warnings
 npm run lint:eslint   # accesibilidad + hooks (0)
 npm run lint:css      # stylelint (0)
 npm run typecheck     # tsc --checkJs (0)
-npm test              # vitest (135)
+npm test              # vitest (137)
 npm run test:e2e      # playwright (11; `npx playwright install chromium` la primera vez)
 npm run build         # 0 errores y ningún chunk > 500 kB
 npm run test:pose     # 16/16 verificaciones numéricas
@@ -186,10 +186,20 @@ Definición de terminado:
 
 ## 4. Estado verificado (2026-12-01)
 
+- **Previews reales, aviso de color y auditoría de formas faciales (2026-12-07):**
+  cada una de las 22 monturas canónicas usa un render de su propio GLB en
+  `public/frames/previews/<modelo>.jpg` (catálogo, paso 2, probador e informe),
+  en lugar de la foto genérica por forma. El home añade bajo la descripción un
+  aviso de que marco y lente se configuran en tiempo real en el montaje/cámara
+  3D. Se auditaron las 7 formas faciales: frontend (`FORMAS`/etiquetas), selector
+  de corrección y reanálisis con `/recommend`; backend `classify_face` valida los
+  7 arquetipos (`23 passed`). Gate: `npm test` **137/137**, `test:e2e`
+  **11/11**, build OK, `validate:glb` **22 modelos / 7 formas**, PWA OK.
+
 - **Loader Ghost Fibers, home narrativo y catálogo canónico (2026-12-07):** el
   home centra título y descripción de qué hace la app y dónde está cada función;
-  `AppPreloader` monta **Ghost Fibers** en blanco/grises (modo oscuro y claro)
-  solo en el overlay principal y lo desactiva en automatización/modo ligero.
+  el fondo del home monta **Ghost Fibers** en blanco/grises (modo oscuro y claro)
+  en canvas 2D, detrás del contenido, y el loader queda solo con logo/anel.
   Se retiró la página y la ruta `/admin/frames`, su enlace en el navbar, el CSS
   exclusivo y el CRUD admin del cliente; `/piloto` conserva su propio
   `Piloto.css`. `canonicalFrames.js` limita catálogo, escáner, recomendaciones e

@@ -23,8 +23,10 @@ function folioOf(iso) {
   return `GPV-${stamp}-${hhmm}`;
 }
 
-/** Miniatura de producto por forma; el informe cae a `imagen_url` si falta. */
+/** Miniatura de la montura: render de su GLB; si falta, cae a la foto de forma. */
 function thumbOf(frame) {
+  if (frame?.preview_url) return frame.preview_url;
+  if (frame?.imagen_url) return frame.imagen_url;
   const key = String(frame?.forma ?? "").trim().toLowerCase();
   return key ? `/frames/thumbs/${key}.jpg` : "";
 }

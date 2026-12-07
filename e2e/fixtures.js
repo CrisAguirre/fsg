@@ -20,7 +20,7 @@ export const FRAMES = [
     imagen_url: "",
   },
   {
-    id: "F02",
+    id: "F17",
     nombre: "Solar Redondo",
     forma: "redondo",
     marca: "Prisma",
@@ -95,7 +95,7 @@ export const RECS = [
     reasons: ["Proporción compatible", "Centrado óptico correcto", "Apoyo nasal adecuado"],
   },
   {
-    frame_id: "F02",
+    frame_id: "F17",
     score: 61,
     verdict: "parcial",
     reasons: ["Forma parcialmente compatible", "Revisar altura del lente", "Apoyo nasal ajustado"],

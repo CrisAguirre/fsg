@@ -14,24 +14,15 @@
   inset: 0;
   z-index: 1000;
   padding: var(--space-lg);
-  overflow: hidden;
-  background: var(--bg-deep);
+  background:
+    radial-gradient(circle at 50% 30%, var(--accent-soft), transparent 46%),
+    var(--bg-deep);
   animation: app-preloader-in 0.25s var(--ease-out) both;
 }
 
 .app-preloader--page {
-  position: relative;
   min-height: 60vh;
   padding: calc(var(--navbar-height) + var(--space-3xl)) var(--space-lg) var(--space-3xl);
-  overflow: hidden;
-}
-
-.app-preloader__fibers {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  opacity: 0.62;
-  pointer-events: none;
 }
 
 .app-preloader--inline {
@@ -39,8 +30,6 @@
 }
 
 .app-preloader__panel {
-  position: relative;
-  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -208,8 +197,4 @@
 [data-connection="light"] .app-preloader__panel {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-}
-
-[data-connection="light"] .app-preloader__fibers {
-  display: none;
 }

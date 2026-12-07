@@ -32,6 +32,8 @@ import PhotoTips from "../components/scanner/PhotoTips.jsx";
 import ScanReport from "../components/scanner/ScanReport.jsx";
 import StepCards from "../components/scanner/StepCards.jsx";
 import TryOnStudio from "../components/scanner/TryOnStudio.jsx";
+import GhostFibers from "../components/ui/GhostFibers.jsx";
+import { useTheme } from "../context/useTheme";
 import { lensPreset, normalizeLensStyle } from "../components/tryon/lensStyle.js";
 import { DEFAULT_FRAME_COLOR, withFrameColor } from "../components/tryon/frameStyle.js";
 import { useConnectionQuality } from "../hooks/useConnectionQuality.js";
@@ -51,6 +53,7 @@ export default function Scanner() {
   const initialFrame = searchParams.get("frameId");
   const initialFrameRef = useRef(initialFrame);
   const { lightweight, label: connectionLabel } = useConnectionQuality();
+  const { isDark } = useTheme();
   /** @type {import("react").MutableRefObject<File | null>} */
   const lastScanFileRef = useRef(null);
 
@@ -671,6 +674,18 @@ export default function Scanner() {
       <HomeBoot />
       <Navbar />
       <div className="container scanner">
+        {phase === "capture" && !preview ? (
+          <GhostFibers
+            className="scanner__bg"
+            aria-hidden="true"
+            lightMode={!isDark}
+            glowColor={isDark ? "#d2d2d2" : "#1f1f1f"}
+            lineColor={isDark ? "#ffffff" : "#000000"}
+            secondaryColor={isDark ? "#7a7a7a" : "#555555"}
+            density={1.2}
+            speed={0.3}
+          />
+        ) : null}
         <header className="scanner__hero">
           <h1>Escáner Facial <span className="text-gradient">Grupo Prisma Visión</span></h1>
           <p className="scanner__sub scanner__hero-copy">
@@ -679,6 +694,11 @@ export default function Scanner() {
             recomendadas, el probador 3D y el informe descargable. También puedes
             explorar todas las monturas desde el menú Catálogo. La foto se procesa
             solo para este análisis y no se almacena en el servidor.
+          </p>
+          <p className="scanner__hero-note">
+            <span aria-hidden="true">🎨</span>
+            Podrás cambiar el color del marco y del lente en tiempo real al ver el
+            montaje o al abrir la cámara del probador 3D.
           </p>
         </header>
         {lightweight ? (

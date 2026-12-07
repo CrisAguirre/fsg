@@ -213,33 +213,5 @@ export const sendFeedback = (data) =>
     body: JSON.stringify(data),
   });
 
-export const getFeedbackStats = () => req("/feedback/stats", {}, { retries: 1 });
-
-export const createFrame = (frame, adminKey) =>
-  req("/frames", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-Admin-Key": adminKey },
-    body: JSON.stringify(frame),
-  });
-
-export const updateFrame = (id, frame, adminKey) =>
-  req(`/frames/${encodeURIComponent(id)}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json", "X-Admin-Key": adminKey },
-    body: JSON.stringify(frame),
-  });
-
-export const deleteFrame = (id, adminKey) =>
-  req(`/frames/${encodeURIComponent(id)}`, {
-    method: "DELETE",
-    headers: { "X-Admin-Key": adminKey },
-  });
-
-export const seedFrames = (adminKey) =>
-  req("/frames/seed", {
-    method: "POST",
-    headers: { "X-Admin-Key": adminKey },
-  });
-
 export { API_URL };
 

@@ -10,8 +10,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import Navbar from "../components/layout/Navbar.jsx";
 import Footer from "../components/layout/Footer.jsx";
+import HomeBoot from "../components/layout/HomeBoot.jsx";
 import { analyzePhoto, recommend, listFrames, API_URL, wakeBackend } from "../lib/api.js";
 import { filterAvailableFrames, filterAvailableRecs, filterRecsForFrames } from "../lib/frameStock.js";
+import { canonicalizeFrames } from "../lib/canonicalFrames.js";
 import { normalizeImageFile } from "../lib/imageUtils.js";
 import { lensCompatibility } from "../lib/lensCompatibility.js";
 import { loadFramesWithModels } from "../lib/glbModels.js";
@@ -285,11 +287,14 @@ export default function Scanner() {
     let alive = true;
 
     const applyFrames = async (list) => {
-      const enriched = await loadFramesWithModels(filterAvailableFrames(list));
+      // Solo las 22 monturas con GLB propio (una por modelo de la carpeta glb).
+      const canonical = canonicalizeFrames(filterAvailableFrames(list));
+      const enriched = await loadFramesWithModels(canonical);
       if (!alive) return;
       setFrames(enriched);
-      if (list.length > 0 && !list.some((f) => f.id === (initialFrameRef.current || "F01"))) {
-        setTryId(list[0].id);
+      const wanted = initialFrameRef.current || "F01";
+      if (enriched.length > 0 && !enriched.some((f) => f.id === wanted)) {
+        setTryId(enriched[0].id);
       }
     };
 
@@ -541,7 +546,7 @@ export default function Scanner() {
       // despertarlo antes de subir la foto. Así el error rojo solo aparece
       // cuando de verdad no hay conexión.
       if (backendOk === false) {
-        setLoading("Despertando el servidor de análisis…");
+        setLoading("Preparando el análisis…");
         try {
           await wakeBackend({ force: true, timeoutMs: 25000 });
           setBackendOk(true);
@@ -663,12 +668,19 @@ export default function Scanner() {
 
   return (
     <>
+      <HomeBoot />
       <Navbar />
       <div className="container scanner">
-        <h1>Escáner Facial · <span className="text-gradient">Grupo Prisma Visión</span></h1>
-        <p className="scanner__sub">
-          Análisis facial · estimaciones orientativas · Backend: <code>{API_URL}</code> · {backendOk === null ? "…" : backendOk ? "en línea ✓" : "sin conexión ✕"}
-        </p>
+        <header className="scanner__hero">
+          <h1>Escáner Facial <span className="text-gradient">Grupo Prisma Visión</span></h1>
+          <p className="scanner__sub scanner__hero-copy">
+            Todo empieza aquí: acepta el consentimiento y activa la cámara o sube una
+            foto. En esta misma pantalla verás tu análisis facial, las monturas
+            recomendadas, el probador 3D y el informe descargable. También puedes
+            explorar todas las monturas desde el menú Catálogo. La foto se procesa
+            solo para este análisis y no se almacena en el servidor.
+          </p>
+        </header>
         {lightweight ? (
           <p className="scanner__sub">
             <span className="tag tag--highlight">Modo ligero</span>{" "}

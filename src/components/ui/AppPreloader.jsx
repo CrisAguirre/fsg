@@ -1,4 +1,5 @@
 import { useTheme } from "../../context/useTheme";
+import GhostFibers from "./GhostFibers.jsx";
 import "./AppPreloader.css";
 
 /**
@@ -22,10 +23,15 @@ export default function AppPreloader({
   skipLabel = "Continuar sin esperar",
   className = "",
 }) {
-  const { logo } = useTheme();
+  const { logo, isDark } = useTheme();
   const percent = typeof progress === "number"
     ? Math.max(0, Math.min(100, progress))
     : null;
+  // El efecto WebGL se reserva para el overlay principal. En el fallback de
+  // Suspense y en automatización se evita para no competir con la carga de la
+  // ruta ni con el render de los tests.
+  const showFibers = variant === "overlay"
+    && !(typeof navigator !== "undefined" && navigator.webdriver);
 
   return (
     <div
@@ -34,6 +40,25 @@ export default function AppPreloader({
       aria-live="polite"
       aria-busy="true"
     >
+      {showFibers ? (
+        <GhostFibers
+          className="app-preloader__fibers"
+          aria-hidden="true"
+          lightMode={!isDark}
+          glowColor={isDark ? "#d2d2d2" : "#1f1f1f"}
+          lineColor={isDark ? "#ffffff" : "#000000"}
+          secondaryColor={isDark ? "#7a7a7a" : "#555555"}
+          threads={56}
+          density={0.9}
+          particles={0.35}
+          speed={0.35}
+          glow={0.6}
+          brightness={0.9}
+          vignette={0.4}
+          mouseInteraction={false}
+        />
+      ) : null}
+
       <div className="app-preloader__panel">
         <div className="app-preloader__logo" aria-hidden="true">
           <span className="app-preloader__halo" />

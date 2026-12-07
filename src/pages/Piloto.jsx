@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import Navbar from "../components/layout/Navbar.jsx";
 import Footer from "../components/layout/Footer.jsx";
 import { API_URL } from "../lib/api.js";
-import "./AdminFrames.css";
+import "./Piloto.css";
 
 const FORMAS = ["oval", "redondo", "cuadrado", "corazon", "diamante", "oblongo", "triangular"];
 
@@ -57,25 +57,25 @@ export default function Piloto() {
   return (
     <>
       <Navbar />
-      <div className="container admin">
+      <div className="container piloto">
         <h1>Modo Piloto Óptica · <span className="text-gradient">Grupo Prisma Visión</span></h1>
         <p className="scanner__sub">Flujo de validación en óptica (5 min por persona). 1) Escanea en <Link to="/scanner">/scanner</Link> 2) registra aquí el caso clínico.</p>
       {scan ? (
-        <p className="glass admin__stats">
+        <p className="glass piloto__stats">
           Precargado del último escaneo: forma <b>{scan.face_shape}</b>
           {formaDetectada && formaDetectada !== scan.face_shape ? ` (detectada: ${formaDetectada})` : ""}
           {scan.frame_id ? ` · top-1 ${scan.frame_id} (${scan.score ?? "?"} pts, ${scan.verdict ?? "?"})` : ""}.
           Si el óptico corrigió la forma, el escaneo ya la trae.
         </p>
       ) : (
-        <p className="glass admin__stats">
+        <p className="glass piloto__stats">
           No hay un escaneo reciente en esta sesión. Puedes llenar el caso a mano o
           volver al <Link to="/scanner">escáner</Link> para precargar forma y top-1.
         </p>
       )}
       {msg && <p>{msg}</p>}
-      <form className="glass admin__form" onSubmit={guardar}>
-        <div className="admin__grid">
+      <form className="glass piloto__form" onSubmit={guardar}>
+        <div className="piloto__grid">
           <label>Óptica<input value={optica} onChange={(e) => setOptica(e.target.value)} required /></label>
           <label>Caso #<input type="number" min="1" max="99" value={caso} onChange={(e) => setCaso(Number(e.target.value))} required /></label>
           <label>Forma real (ojo óptico)<select value={formaReal} onChange={(e) => setFormaReal(e.target.value)}>{FORMAS.map((f) => <option key={f}>{f}</option>)}</select></label>

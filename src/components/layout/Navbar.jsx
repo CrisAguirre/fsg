@@ -40,7 +40,6 @@ function Navbar() {
         <ul className="navbar__links">
           <li><Link to="/catalogo">Catálogo</Link></li>
           <li><Link to="/informacion">Información</Link></li>
-          <li><Link to="/admin/frames">Admin</Link></li>
         </ul>
 
         <div className="navbar__actions">

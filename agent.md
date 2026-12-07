@@ -20,7 +20,7 @@ Este documento proporciona el contexto actual del proyecto para que otras inteli
 *   **Stack Tecnológico:** Vite, React 19 + React Router, MediaPipe Tasks-Vision (FaceLandmarker 478 pts), Three.js (GlassesAR con GLB por forma, cargado de forma diferida), Context API para temas (`ThemeProvider` + `useTheme`). Backend hermano: `../Glassescanner-backend` (FastAPI + MediaPipe Python + Random Forest + SVM ML + MongoDB Motor).
 *   **Despliegue:** Front `https://glassescanner.vercel.app/` (Vercel) · Back `https://glassescanner-backend.onrender.com` (Render, Docker `python:3.11-slim` + sysdeps para OpenCV) · Mongo Atlas (`glassescanner`, seed local de 64 marcos).
 *   **Flujo del escáner (3 pasos):** (1) el home (`/`) abre directamente la captura con el consentimiento Ley 1581 inline y una única tarjeta de cámara/foto; la landing informativa vive en `/informacion`. «Capturar rostro» se habilita cuando la cámara está encendida. (2) cards de **informe del rostro** (foto original + montajes de las dos monturas mejor puntuadas, tipo, composición, medidas y % por forma/material/color/lente) y **monturas recomendadas** (probador 3D); (3) **escaneo obligatorio con la montura puesta**, habilitado solo tras confirmar la prueba física, que genera el **informe de ajuste** de esa montura (score, veredicto, centrado PD/IPD y motivos). Una **4.ª card opcional** abre el **probador virtual autónomo**: cámara en vivo con montura 3D o foto subida/capturada, sin escaneo facial ni recomendaciones. Ambos informes se descargan en PDF (impresión del navegador) y JSON; nada se guarda en el servidor.
-*   **Estado Actual:** MVP funcional extremo a extremo con imagen corporativa oficial: `/` (escáner funcional) + `/informacion` (landing) + `/catalogo` + `/admin/frames` + `/piloto` + `/creditos-3d`. Verificado 2026-12-07: backend **38/38 tests PASS** (cobertura 91 %, Ruff limpio), frontend `npm run lint` **0 warnings**, `npm run lint:eslint` **0**, `npm run lint:css` **0**, `npm run typecheck` **0 errores**, `npm test` **132/132**, `npm run test:e2e` **11/11**, `npm run build` OK, `npm run test:pose` **16/16**, `npm run test:alignment` **19/19**, `npm run validate:glb` **22 modelos / 7 formas**, `npm run validate:pwa` OK y `npm audit --omit=dev` **0 vulnerabilidades**.
+*   **Estado Actual:** MVP funcional extremo a extremo con imagen corporativa oficial: `/` (escáner funcional) + `/informacion` (landing) + `/catalogo` + `/piloto` + `/creditos-3d`. El admin se retiró y el catálogo se limita a **22 monturas canónicas, una por GLB**. El loader principal usa **Ghost Fibers** en blanco/grises. Verificado 2026-12-07: backend **38/38 tests PASS** (cobertura 91 %, Ruff limpio), frontend `npm run lint` **0 warnings**, `npm run lint:eslint` **0**, `npm run lint:css` **0**, `npm run typecheck` **0 errores**, `npm test` **135/135**, `npm run test:e2e` **11/11**, `npm run build` OK, `npm run test:pose` **16/16**, `npm run test:alignment` **19/19**, `npm run validate:glb` **22 modelos / 7 formas**, `npm run validate:pwa` OK y `npm audit` **0 vulnerabilidades**.
 
 ## Identidad Corporativa y Diseño (Design System)
 El diseño combina **Minimalismo Corporativo Prémium** con **Aeroglass / Glassmorphism** de alta gama óptica.
@@ -53,9 +53,10 @@ fsg/
 │   ├── assets/logo/logo.png, logowhite.png, logoblack.png
 │   ├── assets/data/               # planeación.md + 4 refs WhatsApp — rebranding Prisma Visión
 │   ├── components/
-│   │   ├── layout/ (Navbar con links Catálogo/Información/Admin + selector de tema, Footer, HomeBoot.jsx)
+│   │   ├── layout/ (Navbar con links Catálogo/Información + selector de tema, Footer, HomeBoot.jsx)
 │   │   ├── ui/GlassCard.jsx
 │   │   ├── ui/AppPreloader.jsx/.css # preloader con logo (overlay/página/inline)
+│   │   ├── ui/GhostFibers.jsx/.css  # fondo animado blanco/gris del loader
 │   │   ├── ui/ErrorBoundary.jsx/.css # red de seguridad con logo + recarga
 │   │   ├── ui/UpdatePrompt.jsx/.css  # aviso de versión nueva del PWA (SW en espera)
 │   │   ├── scanner/               # UI presentacional extraída del escáner
@@ -87,6 +88,7 @@ fsg/
 │   │   └── useConnectionQuality.js # red lenta + preferencia manual + data-connection
 │   ├── lib/
 │   │   ├── api.js                 # health, analyze (timeout 45s), recommend, frames con caché, feedback, CRUD, wakeBackend
+│   │   ├── canonicalFrames.js     # 22 monturas canónicas, una por GLB (catálogo/escáner/informe)
 │   │   ├── connection.js          # detección de red lenta/ahorro de datos (pura) + override manual
 │   │   ├── faceLandmarker.js      # landmarker IMAGE compartido (GPU con fallback a CPU)
 │   │   ├── frameRanking.js        # ranking + diversidad por forma para el informe
@@ -100,9 +102,8 @@ fsg/
 │   │   ├── Scanner.jsx/.css       # home funcional: consentimiento inline, captura y flujo de 3 pasos + probador
 │   │   ├── Landing.jsx            # landing informativa en /informacion (enlazada desde el navbar)
 │   │   ├── Catalogo.jsx/.css      # catálogo público con filtros por forma/género/estilo/talla/precio/lente
-│   │   ├── AdminFrames.jsx/.css   # CRUD por optica_id con X-Admin-Key + stats feedback
 │   │   ├── Creditos3D.jsx/.css    # atribuciones de los 22 GLB desde el manifest
-│   │   └── Piloto.jsx             # registro guiado por caso (optica_id, caso_n)
+│   │   └── Piloto.jsx/.css        # registro guiado por caso (optica_id, caso_n)
 │   ├── App.css / AppRoutes.jsx (carga diferida de rutas + AppPreloader) / main.jsx (retira el preloader estático)
 │   └── index.css
 ├── public/

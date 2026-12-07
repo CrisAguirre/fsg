@@ -1,0 +1,71 @@
+// Catálogo canónico: una montura por cada GLB de `public/glasses/models`.
+//
+// El backend conserva el inventario histórico (64 referencias), pero la app
+// solo muestra y recomienda las 22 monturas que tienen modelo 3D propio. El
+// mapeo es explícito para garantizar que cada GLB aparezca exactamente una vez
+// y que ningún frame de otras fuentes se cuele en catálogo, escáner o informe.
+export const CANONICAL_MODEL_BY_FRAME = Object.freeze({
+  // Rectangular (5 modelos)
+  F01: "rectangular",
+  F02: "rectangular-metal",
+  F03: "rectangular-cam",
+  F04: "rectangular-cam2",
+  F05: "rectangular-safety",
+  // Cuadrado (2)
+  F09: "cuadrado",
+  F10: "cuadrado-black",
+  // Redondo (3)
+  F17: "redondo",
+  F18: "redondo-black",
+  F19: "redondo-small",
+  // Oval (1)
+  F25: "oval-specs",
+  // Aviador (3)
+  F33: "aviador",
+  F34: "aviador-red",
+  F35: "aviador-orange",
+  // Wayfarer (5)
+  F41: "wayfarer",
+  F42: "wayfarer-moscot",
+  F43: "wayfarer-orange",
+  F44: "wayfarer-plastic",
+  F45: "wayfarer-rims",
+  // Rimless (3)
+  F57: "rimless",
+  F58: "rimless-gold",
+  F59: "rimless-titanium",
+});
+
+export const CANONICAL_FRAME_IDS = Object.freeze(
+  Object.keys(CANONICAL_MODEL_BY_FRAME),
+);
+
+const CANONICAL_ID_SET = new Set(CANONICAL_FRAME_IDS);
+
+/** true si la montura pertenece a las 22 con GLB propio. */
+export function isCanonicalFrameId(id) {
+  return CANONICAL_ID_SET.has(String(id ?? "").trim().toUpperCase());
+}
+
+/**
+ * Filtra y ordena el catálogo a las 22 monturas canónicas, fijando el `modelo`
+ * 3D que le corresponde. Las monturas ausentes en el backend simplemente no se
+ * muestran; nunca se inventa una equivalencia con otro GLB.
+ * @param {Array<Record<string, any>>} frames
+ */
+export function canonicalizeFrames(frames) {
+  if (!Array.isArray(frames)) return [];
+  const byId = new Map(frames.map((frame) => [String(frame?.id || "").toUpperCase(), frame]));
+  return CANONICAL_FRAME_IDS.flatMap((id) => {
+    const frame = byId.get(id);
+    if (!frame) return [];
+    return [{ ...frame, modelo: CANONICAL_MODEL_BY_FRAME[id] }];
+  });
+}
+
+/** Recomendaciones limitadas a las 22 monturas canónicas. */
+export function filterCanonicalRecs(recs) {
+  return Array.isArray(recs)
+    ? recs.filter((rec) => rec && isCanonicalFrameId(rec.frame_id))
+    : [];
+}

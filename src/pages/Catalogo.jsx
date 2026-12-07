@@ -4,6 +4,7 @@ import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
 import { listFrames } from '../lib/api';
 import { filterAvailableFrames } from '../lib/frameStock.js';
+import { canonicalizeFrames } from '../lib/canonicalFrames.js';
 import './Catalogo.css';
 
 const FORMAS = [
@@ -14,7 +15,6 @@ const FORMAS = [
   { id: 'oval', label: 'Oval' },
   { id: 'aviador', label: 'Aviador' },
   { id: 'wayfarer', label: 'Wayfarer' },
-  { id: 'cat-eye', label: 'Cat-Eye' },
   { id: 'rimless', label: 'Rimless' },
 ];
 
@@ -90,7 +90,7 @@ export default function Catalogo() {
     listFrames()
       .then((data) => {
         if (active) {
-          setFrames(filterAvailableFrames(data || []));
+          setFrames(canonicalizeFrames(filterAvailableFrames(data || [])));
           setLoading(false);
         }
       })

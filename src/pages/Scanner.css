@@ -1,4 +1,7 @@
 .scanner { padding: 6.5rem 1rem 3rem; display: grid; gap: 1rem; }
+.scanner__hero { display: grid; gap: .55rem; max-width: 74ch; margin: 0 auto .35rem; text-align: center; }
+.scanner__hero h1 { margin: 0; }
+.scanner__hero-copy { margin: 0; font-size: 1.02rem; line-height: 1.65; }
 .scanner__sub { color: var(--text-secondary); }
 .scanner__consent { display: flex; gap: .6rem; padding: 1rem; align-items: flex-start; color: var(--text-secondary); }
 .scanner__tabs { display: flex; gap: .5rem; padding: .6rem; background: var(--bg-glass); border: 1px solid var(--border-glass); border-radius: var(--radius-lg); }

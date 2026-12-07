@@ -21,12 +21,11 @@ const READY_VISIBLE_MS = 2200;
  */
 export default function HomeBoot() {
   const { logo } = useTheme();
-  const { lightweight, label: connectionLabel } = useConnectionQuality();
+  const { lightweight } = useConnectionQuality();
   const [status, setStatus] = useState("waking");
   const [catalogReady, setCatalogReady] = useState(false);
   const [overlay, setOverlay] = useState(() => !bootShownThisLoad);
   const [readyVisible, setReadyVisible] = useState(true);
-  const [elapsed, setElapsed] = useState(0);
   const startedAtRef = useRef(0);
 
   const closeOverlay = useCallback(() => {
@@ -63,7 +62,6 @@ export default function HomeBoot() {
     setStatus("waking");
     setCatalogReady(false);
     setReadyVisible(true);
-    setElapsed(0);
     startedAtRef.current = Date.now();
     wakeBackend({ force: true })
       .then(() => {
@@ -72,15 +70,6 @@ export default function HomeBoot() {
       })
       .catch(() => setStatus("error"));
   }, [preloadCatalog]);
-
-  // Contador visible mientras Render arranca: el primer cold start puede tardar.
-  useEffect(() => {
-    if (!overlay || status !== "waking") return undefined;
-    const timer = setInterval(() => {
-      setElapsed(Math.max(0, Math.round((Date.now() - startedAtRef.current) / 1000)));
-    }, 500);
-    return () => clearInterval(timer);
-  }, [overlay, status]);
 
   // El overlay no debe bloquear el home si Render sigue arrancando.
   useEffect(() => {
@@ -121,16 +110,14 @@ export default function HomeBoot() {
     return () => clearTimeout(timer);
   }, [lightweight]);
 
-  const showPill = !overlay && (status !== "awake" || readyVisible);
+  const showPill = !overlay && (status === "error" || (status === "awake" && readyVisible));
   const detail = status === "error"
     ? "El servidor no respondió. Puedes continuar y reintentar desde el aviso."
     : status === "awake"
       ? catalogReady
         ? "Servidor listo. Catálogo de monturas preparado."
         : "Servidor listo. Preparando el catálogo de monturas…"
-      : elapsed > 0
-        ? `Despertando el servidor de análisis… ${elapsed}s`
-        : "Despertando el servidor de análisis…";
+      : "Preparando el catálogo de monturas…";
 
   return (
     <>
@@ -149,20 +136,10 @@ export default function HomeBoot() {
           <img src={logo} alt="" className="home-boot__logo" width="32" height="32" />
           <div className="home-boot__text">
             <strong>
-              {status === "waking"
-                ? "Despertando el servidor"
-                : status === "awake"
-                  ? "Servidor listo"
-                  : "Servidor no disponible"}
+              {status === "awake" ? "Servidor listo" : "Servidor no disponible"}
             </strong>
             <span>
-              {status === "waking"
-                ? lightweight
-                  ? `${connectionLabel} · priorizando el modo 2D`
-                  : "El análisis estará listo en unos segundos."
-                : status === "awake"
-                  ? "Ya puedes iniciar el escaneo."
-                  : "Revisa tu conexión o reintenta."}
+              {status === "awake" ? "Ya puedes iniciar el escaneo." : "Revisa tu conexión o reintenta."}
             </span>
           </div>
           {lightweight ? <span className="home-boot__badge">Modo ligero</span> : null}

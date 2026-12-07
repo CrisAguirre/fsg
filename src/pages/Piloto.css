@@ -1,0 +1,17 @@
+.piloto { padding: 6.5rem 1rem 3rem; display: grid; gap: 1.25rem; }
+.piloto__stats { padding: .8rem 1.2rem; background: var(--bg-glass); border: 1px solid var(--border-glass); border-radius: var(--radius-md); color: var(--text-secondary); }
+.piloto__stats b { color: var(--text-heading); }
+.piloto__form { padding: 1.5rem; display: grid; gap: 1rem; background: var(--bg-glass); border: 1px solid var(--border-glass); border-radius: var(--radius-lg); }
+.piloto__form h3 { color: var(--text-heading); font-size: 1.15rem; }
+.piloto__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: .85rem; }
+.piloto__grid label { display: grid; gap: .35rem; font-size: .85rem; color: var(--text-secondary); }
+.piloto__grid input, .piloto__grid select { min-height: 42px; border-radius: 8px; padding: .4rem .7rem; background: var(--input-bg); color: var(--input-color); border: 1px solid var(--input-border); font-family: inherit; font-size: .9rem; transition: border-color 0.2s ease; }
+.piloto__grid input:focus, .piloto__grid select:focus { outline: none; border-color: var(--border-accent); }
+.piloto__tablewrap { overflow-x: auto; padding: .75rem; background: var(--bg-glass); border: 1px solid var(--border-glass); border-radius: var(--radius-lg); }
+.piloto__table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.piloto__table th { padding: .75rem .6rem; text-align: left; border-bottom: 2px solid var(--border-accent); color: var(--text-heading); font-weight: 600; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; }
+.piloto__table td { padding: .65rem .6rem; text-align: left; border-bottom: 1px solid var(--border-glass); white-space: nowrap; color: var(--text-primary); }
+.piloto__table tr:hover td { background: var(--bg-glass-hover); }
+.piloto__table button { padding: .3rem .6rem; border-radius: 6px; border: 1px solid var(--border-glass); background: var(--bg-glass); color: var(--text-primary); cursor: pointer; font-family: inherit; font-size: .8rem; margin-right: .3rem; transition: all .2s ease; }
+.piloto__table button:hover { background: var(--bg-glass-hover); border-color: var(--border-accent); color: var(--text-heading); }
+@media (max-width: 640px) { .piloto { padding-top: 5.5rem; } }

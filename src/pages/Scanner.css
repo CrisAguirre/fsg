@@ -104,6 +104,15 @@
 .frameadjust__ctl b { min-width: 2.8rem; text-align: right; font-variant-numeric: tabular-nums; color: var(--text-heading); }
 .frameadjust__reset { align-self: center; margin-left: auto; }
 
+/* Selector de color del armazón */
+.framecolor { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; padding: .45rem .7rem; border: 1px solid var(--border-glass); border-radius: 10px; background: var(--bg-glass); font-size: .8rem; color: var(--text-secondary); }
+.framecolor__label { font-weight: 600; color: var(--text-heading); }
+.framecolor__swatch { width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .35); cursor: pointer; }
+.framecolor__swatch.is-active { outline: 2px solid var(--text-heading); outline-offset: 1px; }
+.framecolor__swatch--auto { width: auto; padding: 0 .55rem; border-radius: 999px; border: 1px solid var(--border-glass); background: var(--bg-glass); color: var(--text-heading); font: inherit; font-size: .75rem; font-weight: 600; }
+.framecolor__swatch:disabled { opacity: .45; cursor: not-allowed; }
+.framecolor__custom { width: 26px; height: 24px; padding: 0; border: 1px solid var(--border-glass); border-radius: 6px; background: transparent; cursor: pointer; }
+
 /* Panel flotante del lente sobre el montaje (paso 2 y probador virtual) */
 .lensctl { position: absolute; right: .7rem; bottom: .7rem; z-index: 4; display: grid; justify-items: end; gap: .4rem; font-family: var(--font-sans); }
 .lensctl__toggle { display: inline-flex; align-items: center; gap: .45rem; min-height: 38px; padding: .4rem .7rem; border-radius: 999px; border: 1px solid var(--border-glass); background: rgba(10, 14, 22, .74); color: var(--text-heading); font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); box-shadow: var(--shadow-sm); }

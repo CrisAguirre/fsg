@@ -5,6 +5,7 @@
 //   const ar = new GlassesAR(canvas); ar.setModel(frame, tint); ar.render(lm, cw, ch, metrics)
 import * as THREE from "three";
 import { buildGlbGroup, loadGlb } from "./GlassesGLB.js";
+import { frameColorHex, frameMaterialProfile } from "./frameStyle.js";
 import { lensStyleKey, mixLensColor, normalizeLensStyle } from "./lensStyle.js";
 import { eyeAnchors, FACE_IDX } from "./landmarks.js";
 import { clampFrameAdjust } from "../../lib/frameAdjust.js";
@@ -172,6 +173,7 @@ export class GlassesAR {
     this.userOffsetY = 0;
     this.userTilt = 0;
     this.userYaw = 0;
+    this._frameColorKey = "";
   }
 
   /**
@@ -187,6 +189,52 @@ export class GlassesAR {
     this.userOffsetY = a.offsetY;
     this.userTilt = a.tilt;
     this.userYaw = a.yaw;
+  }
+
+  /**
+   * Recolorea el armazón en caliente, sin reconstruir el GLB. Evita que un
+   * cambio de color vuelva a clonar el SkinnedMesh (el frente se perdía en el
+   * segundo clon) y hace que el slider de color sea inmediato.
+   * @param {any} frame
+   */
+  setFrameColor(frame) {
+    if (!this.group || !frame) return;
+    const colorHex = frame?.color ? frameColorHex(frame.color) : "";
+    if (!colorHex) return;
+    const key = `${frame.color}|${frame.forceTint === true ? 1 : 0}|${frame.material || ""}`;
+    if (key === this._frameColorKey) return;
+    this._frameColorKey = key;
+    const profile = frameMaterialProfile(frame);
+    const target = new THREE.Color(colorHex);
+    if (profile.finish === "carey") target.lerp(new THREE.Color(0xffffff), 0.72);
+    this.group.traverse((o) => {
+      if (!o.isMesh || o.userData?.isLens) return;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of mats) {
+        if (!m) continue;
+        if (m.color) m.color.copy(target);
+        if (frame.forceTint === true) {
+          if (m.map) {
+            m.userData = { ...m.userData, baseMap: m.userData?.baseMap ?? m.map };
+            m.map = null;
+          }
+        } else if (m.userData?.baseMap && !m.map) {
+          m.map = m.userData.baseMap;
+        }
+        if ("metalness" in m && !m.metalnessMap) m.metalness = profile.metalness;
+        if ("roughness" in m && !m.roughnessMap) m.roughness = profile.roughness;
+        if ("clearcoat" in m) {
+          m.clearcoat = profile.clearcoat;
+          m.clearcoatRoughness = profile.clearcoatRoughness;
+        }
+        if ("envMapIntensity" in m) m.envMapIntensity = profile.envMapIntensity;
+        if (profile.opacity != null) {
+          m.transparent = true;
+          m.opacity = profile.opacity;
+        }
+        m.needsUpdate = true;
+      }
+    });
   }
 
   /**
@@ -227,8 +275,11 @@ export class GlassesAR {
 
   setModel(frame, tint = "monofocal", metrics = null) {
     const modelId = frame?.modelo || frame?.forma || "rectangular";
-    const key = `${frame?.id ?? modelId}|${modelId}|${tint}|${frame?.color}|${frame?.material}|${metrics?.ipd_mm_est ?? "?"}|${frame?.ancho_total_mm ?? "?"}`;
-    if (key === this.key) return;
+    const key = `${frame?.id ?? modelId}|${modelId}|${tint}|${frame?.baseColor || frame?.color}|${frame?.material}|${metrics?.ipd_mm_est ?? "?"}|${frame?.ancho_total_mm ?? "?"}`;
+    if (key === this.key) {
+      this.setFrameColor(frame);
+      return;
+    }
     this.key = key;
     this.loadFailed = false;
     // Al cambiar de modelo se reinicia el suavizado para no interpolar la
@@ -250,8 +301,9 @@ export class GlassesAR {
     // es físico y aplicarlo encogería la montura ~25 %. Solo se usa como
     // corrección cuando la montura no declara medidas.
     this.applyEntryScale = !(ipd > 0 && Number(frame?.ancho_total_mm) > 0);
-    // El color/material forma parte de la clave: el GLB se tiñe por catálogo.
-    const finishKey = `${frame?.color || ""}|${frame?.material || ""}`;
+    // El color manual del probador no forma parte de la clave: se aplica en
+    // caliente con `setFrameColor` sobre el grupo cacheado.
+    const finishKey = `${frame?.baseColor || frame?.color || ""}|${frame?.material || ""}`;
     const glbKey = `${modelId}|${targetWidth.toFixed(3)}|${tint}|${this.applyEntryScale ? "s" : "n"}|${finishKey}`;
     const cachedGlb = this.glbGroups.get(glbKey);
     if (cachedGlb) {
@@ -259,7 +311,9 @@ export class GlassesAR {
       this.group = cachedGlb;
       this.usingGlb = true;
       this.scene.add(cachedGlb);
+      this._frameColorKey = "";
       this._applyLensStyle();
+      this.setFrameColor(frame);
       return;
     }
 
@@ -292,7 +346,9 @@ export class GlassesAR {
       this.group = group;
       this.usingGlb = true;
       this.scene.add(group);
+      this._frameColorKey = "";
       this._applyLensStyle();
+      this.setFrameColor(frame);
       if (previous && previous !== group) this._removeGroup(previous);
     }).catch(() => {
       // Sin GLB válido no se dibuja un sustituto: `whenReady` resuelve false y

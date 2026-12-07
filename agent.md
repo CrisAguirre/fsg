@@ -109,7 +109,7 @@ fsg/
 ├── public/
 │   ├── frames/                    # fotos base de catálogo (aviador.jpg, cat-eye.jpg, etc.)
 │   │   └── thumbs/                # miniaturas 480x360 para la galería del informe
-│   ├── glasses/                   # 28 GLB + manifest.json + LICENSES.md + README.md
+│   ├── glasses/                   # 22 GLB + manifest.json + LICENSES.md + README.md
 │   ├── icons/                     # iconos PWA 192/512/maskable + apple-touch-icon
 │   ├── manifest.webmanifest       # manifiesto instalable (standalone + atajos)
 │   └── sw.js                      # service worker (shell offline + caché de assets)
@@ -445,11 +445,12 @@ Three.js solo se descarga cuando el usuario activa el probador 3D. Ya no hay war
 *   **Informe verificado con MediaPipe real + WebGL:** la foto de prueba generó los dos montajes con `rectangular-cam2` y `redondo-small` (GLB visibles, sin sustitutos). `SkeletonUtils.clone` corrige los `SkinnedMesh` que salían vacíos y `redondo-small` queda con `rot [0,-90,0]`.
 *   **Informe frontal:** los montajes conservan el `pitch`/`roll` de la foto pero fuerzan `yaw = 0`, así los lentes miran al frente aunque el rostro esté en 3/4. Verificado con una foto 3/4 real.
 *   **Orientación inicial de modelos:** `redondo-small` `rot [0,-90,0]` (F19/F23/F24), `wayfarer-moscot` `[0,90,0]`, `rimless` `[0,-90,0]` (F57/F58/F60), `rimless-gold` `[0,-90,0]` (F61/F62/F64), `rimless-titanium` 0 (F59/F63); `redondo`/`redondo-black` ya son frontales. `oval-specs` frontal; F30 ya no usa el `oval.glb` viejo. Verificado en el probador con F19/F30/F44/F57/F59/F61.
-*   **Vista previa + probador:** solo se ofrecen monturas con compatibilidad **>= 70 %**; el `FrameStrip`, el selector en vivo y la montura activa se filtran, y `applyFrameModels` descarta frames sin un modelo de los 28 GLB. Verificado con el E2E: F01 (88) visible, F02 (61) oculta.
+*   **Catálogo de 22 GLB y color manual:** se retiraron los 6 modelos sin fuente y `FrameColorControls` permite recolorear el armazón en caliente; `Frame3D.setFrameColor` evita reconstruir el SkinnedMesh. Verificado con Dorado/Azul sobre F01.
+*   **Vista previa + probador:** solo se ofrecen monturas con compatibilidad **>= 70 %**; el `FrameStrip`, el selector en vivo y la montura activa se filtran, y `applyFrameModels` descarta frames sin un modelo de los 22 GLB. Verificado con el E2E: F01 (88) visible, F02 (61) oculta.
 *   **Controles manuales:** Tamaño, Altura, Lados, Girar, Inclinación y **Orientación** (yaw ±30°, hacia dónde miran los lentes), con reinicio al cambiar de montura.
 *   Frontend `npm run lint`, `lint:eslint`, `lint:css`, `typecheck` → **0 hallazgos**.
-*   `npm test` → **128/128**; `npm run test:e2e` → **10/10**; `npm run build` → OK (`Scanner` 97.2 kB; Three.js diferido).
-*   `npm run test:pose` → **16/16**; `npm run test:alignment` → **19/19**; `npm run validate:glb` → **28 modelos** con avisos de licencia pendientes; `npm run validate:pwa` → OK.
+*   `npm test` → **129/129**; `npm run test:e2e` → **10/10**; `npm run build` → OK (`Scanner` 97.2 kB; Three.js diferido).
+*   `npm run test:pose` → **16/16**; `npm run test:alignment` → **19/19**; `npm run validate:glb` → **22 modelos** con avisos de licencia pendientes; `npm run validate:pwa` → OK.
 
 ## Verificación técnica 2026-11-12
 *   Frontend `npm run lint`, `lint:eslint`, `lint:css`, `typecheck` → **0 hallazgos**.

@@ -101,9 +101,9 @@ export function usePhotoTryOn({
     };
     (async () => {
       setPhotoWarn("");
+      lastPhotoLmRef.current = null;
+      lastModeRef.current = "none";
       try {
-        const landmarker = await getImageLandmarker();
-        if (dead) return;
         const img = photoImgRef.current;
         const cnv = photoCanvasRef.current;
         if (!img || !cnv) return;
@@ -144,6 +144,10 @@ export function usePhotoTryOn({
           }
           return;
         }
+        // La foto se pinta antes de cargar MediaPipe: si el modelo tarda o falla,
+        // el usuario sigue viendo su imagen (no un canvas negro).
+        const landmarker = await getImageLandmarker();
+        if (dead) return;
         // La detección (landmarks + matriz) solo depende de la foto: se cachea por
         // `preview` para que cambiar de montura o de lente no re-ejecute MediaPipe.
         let lm;

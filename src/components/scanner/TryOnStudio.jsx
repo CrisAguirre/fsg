@@ -1,13 +1,14 @@
 // Probador virtual independiente (4.ª card): cámara en vivo con armazón 3D GLB o
 // foto subida/capturada con el mismo motor. No depende del análisis
 // facial ni de las recomendaciones; solo del catálogo de monturas.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { normalizeImageFile } from "../../lib/imageUtils.js";
 import { useLiveCameraTryOn } from "../../hooks/useLiveCameraTryOn.js";
 import { usePhotoTryOn } from "../../hooks/usePhotoTryOn.js";
 import LensControls from "./LensControls.jsx";
 import TryOnDetail from "./TryOnDetail.jsx";
 import FrameAdjust from "./FrameAdjust.jsx";
+import FrameColorControls from "./FrameColorControls.jsx";
 import ModelPicker from "./ModelPicker.jsx";
 
 function ConsentGate({ onConsent, onClose }) {
@@ -120,6 +121,8 @@ function FramePicker({ frames, tryId, onSelect }) {
  *   onTilt: (v: number) => void,
  *   tryYaw: number,
  *   onYaw: (v: number) => void,
+ *   frameColor?: string,
+ *   onFrameColor?: (v: string) => void,
  *   onResetAdjust?: () => void,
  *   metrics: import("../../types").TryMetrics | null,
  *   consent: boolean,
@@ -158,6 +161,8 @@ export default function TryOnStudio({
   onTilt,
   tryYaw,
   onYaw,
+  frameColor = "",
+  onFrameColor = () => {},
   onResetAdjust = () => {},
   metrics,
   consent,
@@ -179,11 +184,18 @@ export default function TryOnStudio({
       ? { ...baseTryFrame, modelo: tryModel.id, forma: tryModel.forma }
       : baseTryFrame
   ), [baseTryFrame, tryModel]);
+  const tryFrameColored = useMemo(() => (
+    tryFrame && frameColor
+      ? { ...tryFrame, color: frameColor, baseColor: tryFrame.color, forceTint: true }
+      : tryFrame
+  ), [tryFrame, frameColor]);
   // El motor de foto busca la montura en `frames`; se reemplaza la activa para
-  // que respete el modelo 3D elegido en el selector.
+  // que respete el modelo 3D y el color elegidos.
   const framesForTryOn = useMemo(() => (
-    tryFrame ? frames.map((f) => (f.id === tryId ? tryFrame : f)) : frames
-  ), [frames, tryId, tryFrame]);
+    tryFrameColored
+      ? frames.map((f) => (f.id === tryId ? tryFrameColored : f))
+      : frames
+  ), [frames, tryId, tryFrameColored]);
 
   const {
     videoRef,
@@ -225,9 +237,14 @@ export default function TryOnStudio({
     yaw: tryYaw,
   });
 
-  // La URL de la foto es local: se libera al cambiarla o al cerrar el probador.
-  useEffect(() => () => {
-    if (preview) URL.revokeObjectURL(preview);
+  // La URL de la foto es local: se libera la anterior cuando llega una nueva.
+  // No se revoca en el cleanup: StrictMode simula el desmontaje y dejaría el
+  // <img> actual sin cargar (canvas negro).
+  const prevPreviewRef = useRef(null);
+  useEffect(() => {
+    const prev = prevPreviewRef.current;
+    if (prev && prev !== preview) URL.revokeObjectURL(prev);
+    prevPreviewRef.current = preview;
   }, [preview]);
 
   function openPhoto(url) {
@@ -489,6 +506,11 @@ export default function TryOnStudio({
                 onYaw={onYaw}
                 onReset={onResetAdjust}
               />
+              <FrameColorControls
+                value={frameColor}
+                onChange={onFrameColor}
+                disabled={!tryOn}
+              />
 
               <div className="scanner__row">
                 <span className="tag tag--price">3D real</span>
@@ -516,7 +538,7 @@ export default function TryOnStudio({
               </div>
 
               <TryOnDetail
-                frame={tryFrame}
+                frame={tryFrameColored}
                 recs={[]}
                 tryId={tryId}
                 metrics={metrics}
@@ -607,6 +629,11 @@ export default function TryOnStudio({
                     onYaw={onYaw}
                     onReset={onResetAdjust}
                   />
+                  <FrameColorControls
+                    value={frameColor}
+                    onChange={onFrameColor}
+                    disabled={!tryOn}
+                  />
                   {photoWarn && <p className="scanner__warning">⚠ {photoWarn}</p>}
 
                   <div className="scanner__row">
@@ -690,7 +717,7 @@ export default function TryOnStudio({
                   </div>
 
                   <TryOnDetail
-                    frame={tryFrame}
+                    frame={tryFrameColored}
                     recs={[]}
                     tryId={tryId}
                     metrics={metrics}

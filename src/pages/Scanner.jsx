@@ -11,7 +11,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import Navbar from "../components/layout/Navbar.jsx";
 import Footer from "../components/layout/Footer.jsx";
 import { analyzePhoto, recommend, listFrames, API_URL, wakeBackend } from "../lib/api.js";
-import { filterAvailableFrames, filterAvailableRecs } from "../lib/frameStock.js";
+import { filterAvailableFrames, filterAvailableRecs, filterRecsForFrames } from "../lib/frameStock.js";
 import { normalizeImageFile } from "../lib/imageUtils.js";
 import { lensCompatibility } from "../lib/lensCompatibility.js";
 import { loadFramesWithModels } from "../lib/glbModels.js";
@@ -23,6 +23,7 @@ import RecommendationCard from "../components/scanner/RecommendationCard.jsx";
 import FrameStrip from "../components/scanner/FrameStrip.jsx";
 import LensControls from "../components/scanner/LensControls.jsx";
 import FrameAdjust from "../components/scanner/FrameAdjust.jsx";
+import FrameColorControls from "../components/scanner/FrameColorControls.jsx";
 import ModelPicker from "../components/scanner/ModelPicker.jsx";
 import ScanCapture from "../components/scanner/ScanCapture.jsx";
 import PhotoTips from "../components/scanner/PhotoTips.jsx";
@@ -105,6 +106,8 @@ export default function Scanner() {
   // Modelo 3D forzado desde el selector del probador: { id, forma } | null.
   // null = usa el modelo que le toca a la montura (rotación automática).
   const [tryModel, setTryModel] = useState(null);
+  // Color manual del armazón ("" = color original del catálogo).
+  const [tryFrameColor, setTryFrameColor] = useState("");
   const [liveOn, setLiveOn] = useState(false);
 
   const [prevInitialFrame, setPrevInitialFrame] = useState(initialFrame);
@@ -150,6 +153,7 @@ export default function Scanner() {
     setTryOffsetY(0);
     setTryTilt(0);
     setTryYaw(0);
+    setTryFrameColor("");
     setTryModel(null);
   }
 
@@ -159,9 +163,16 @@ export default function Scanner() {
       ? { ...baseTryFrame, modelo: tryModel.id, forma: tryModel.forma }
       : baseTryFrame
   ), [baseTryFrame, tryModel]);
+  const tryFrameColored = useMemo(() => (
+    tryFrame && tryFrameColor
+      ? { ...tryFrame, color: tryFrameColor, baseColor: tryFrame.color, forceTint: true }
+      : tryFrame
+  ), [tryFrame, tryFrameColor]);
   const framesForTryOn = useMemo(() => (
-    tryFrame ? frames.map((f) => (f.id === selectedTryId ? tryFrame : f)) : frames
-  ), [frames, selectedTryId, tryFrame]);
+    tryFrameColored
+      ? frames.map((f) => (f.id === selectedTryId ? tryFrameColored : f))
+      : frames
+  ), [frames, selectedTryId, tryFrameColored]);
   const fitFrame = frames.find((x) => x.id === fitFrameId) ?? null;
   const tryLensRef = useRef(tryLens);
   useEffect(() => {
@@ -201,7 +212,7 @@ export default function Scanner() {
   const liveTryOn = tryOn && !showOriginal
     && (phase === "catalog" || phase === "tryon")
     && (phase !== "catalog" || compatibleRecs.length > 0);
-  const tryState = { on: liveTryOn, forma: tryFrame?.forma ?? "rectangular", frame: tryFrame ?? null, metrics, alpha: tryOpacity, tint: tryLens, lensStyle, scale: tryScale, rotate: tryRotate, offsetX: tryOffsetX, offsetY: tryOffsetY, tilt: tryTilt, yaw: tryYaw };
+  const tryState = { on: liveTryOn, forma: tryFrame?.forma ?? "rectangular", frame: tryFrameColored ?? null, metrics, alpha: tryOpacity, tint: tryLens, lensStyle, scale: tryScale, rotate: tryRotate, offsetX: tryOffsetX, offsetY: tryOffsetY, tilt: tryTilt, yaw: tryYaw };
   useEffect(() => {
     tryRef.current = tryState;
   });
@@ -491,7 +502,10 @@ export default function Scanner() {
     setLoading("Recalculando con la forma corregida…");
     try {
       const r = await recommend(m, null);
-      const sorted = filterAvailableRecs(r.sort((a, b) => b.score - a.score));
+      const sorted = filterRecsForFrames(
+        filterAvailableRecs(r.sort((a, b) => b.score - a.score)),
+        frames,
+      );
       setRecs(sorted);
       saveLastScan(m, sorted);
     } catch {
@@ -537,10 +551,13 @@ export default function Scanner() {
       if (!m || !m.face_detected) {
         throw new Error(m?.warnings?.[0] || "No se detectó un rostro frontal claro. Asegúrate de mirar de frente y tener buena luz.");
       }
-      await ensureCatalog();
+      const catalog = await ensureCatalog();
       setLoading("Calculando compatibilidades con el stock…");
       const r = await recommend(m, null);
-      const sorted = filterAvailableRecs(r.sort((a, b) => b.score - a.score));
+      const sorted = filterRecsForFrames(
+        filterAvailableRecs(r.sort((a, b) => b.score - a.score)),
+        catalog,
+      );
       if (mode === "fit") {
         const effectiveId = targetFrameId || fitFrameId || tryId || recs[0]?.frame_id || frames[0]?.id || "";
         if (effectiveId && !fitFrameId) setFitFrameId(effectiveId);
@@ -806,6 +823,8 @@ export default function Scanner() {
             onTilt={setTryTilt}
             tryYaw={tryYaw}
             onYaw={setTryYaw}
+            frameColor={tryFrameColor}
+            onFrameColor={setTryFrameColor}
             onResetAdjust={resetFrameAdjust}
             metrics={metrics}
             consent={consent}
@@ -914,6 +933,11 @@ export default function Scanner() {
                     onYaw={setTryYaw}
                     onReset={resetFrameAdjust}
                   />
+                  <FrameColorControls
+                    value={tryFrameColor}
+                    onChange={setTryFrameColor}
+                    disabled={!tryOn}
+                  />
                 </>
               )}
 
@@ -960,6 +984,11 @@ export default function Scanner() {
                     onYaw={setTryYaw}
                     onReset={resetFrameAdjust}
                   />
+                  <FrameColorControls
+                    value={tryFrameColor}
+                    onChange={setTryFrameColor}
+                    disabled={!tryOn}
+                  />
                   {photoWarn && <p className="scanner__warning">⚠ {photoWarn}</p>}
                   {compatibleRecs.length > 0 ? (
                     <FrameStrip
@@ -987,7 +1016,7 @@ export default function Scanner() {
                   )}
                   {compatibleRecs.length > 0 && (
                     <TryOnDetail
-                      frame={tryFrame}
+                      frame={tryFrameColored}
                       recs={recs}
                       tryId={selectedTryId}
                       metrics={metrics}

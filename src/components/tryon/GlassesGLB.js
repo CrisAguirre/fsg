@@ -295,7 +295,7 @@ function applyFrameTint(root, entry, frame) {
     material: entry?.frameMaterial,
   });
   const darkTarget = colorHex ? isDarkColor(colorHex) : false;
-  const forceReplace = entry?.frameTint === "replace";
+  const forceReplace = entry?.frameTint === "replace" || frame?.forceTint === true;
   root.traverse((o) => {
     if (!o.isMesh) return;
     const mats = Array.isArray(o.material) ? o.material : [o.material];

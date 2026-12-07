@@ -24,6 +24,20 @@ export function frameColorHex(name = "") {
   return "#23232a";
 }
 
+// Paleta de colores de armazón para el control manual del probador. Se usan los
+// nombres porque `frameColorHex`/`frameFinish` ya los entienden.
+export const FRAME_COLOR_OPTIONS = Object.freeze([
+  "Negro",
+  "Carey",
+  "Dorado",
+  "Dorado rosa",
+  "Plateado",
+  "Azul",
+  "Rojo",
+  "Verde",
+  "Cristal",
+]);
+
 /** true si el color es tan oscuro que un tinte plano no aportaría nada. */
 export function isDarkColor(hex = "") {
   const h = String(hex || "").replace("#", "");

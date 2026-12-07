@@ -26,3 +26,9 @@ export function filterAvailableRecs(recs) {
     ? recs.filter((rec) => rec && isFrameIdAvailable(rec.frame_id))
     : [];
 }
+
+/** Recomendaciones que tienen una montura válida en el catálogo enriquecido. */
+export function filterRecsForFrames(recs, frames) {
+  const ids = new Set((Array.isArray(frames) ? frames : []).map((frame) => frame.id));
+  return Array.isArray(recs) ? recs.filter((rec) => rec && ids.has(rec.frame_id)) : [];
+}

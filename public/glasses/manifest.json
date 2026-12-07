@@ -162,33 +162,6 @@
     "license_url": "",
     "modified": "Integrado y orientado de frente (atribución pendiente)."
   },
-  "cat-eye": {
-    "file": "cat-eye.glb",
-    "rot": [
-      0,
-      0,
-      0
-    ],
-    "y": 0,
-    "scale": 1,
-    "lensMaterials": [
-      "Glass.001"
-    ],
-    "lensOpacity": 0.16,
-    "frameMaterials": [
-      "Material.001",
-      "Material.002"
-    ],
-    "frameMaterial": "acetato",
-    "source": "cat_eye_glasses.glb",
-    "title": "Cat Eye Glasses",
-    "author": "Pendiente de atribución",
-    "author_url": "",
-    "source_url": "Pendiente",
-    "license": "PENDIENTE",
-    "license_url": "",
-    "modified": "Integrado y orientado de frente (atribución pendiente)."
-  },
   "rimless": {
     "file": "rimless.glb",
     "rot": [
@@ -271,62 +244,6 @@
       "license_url": "",
       "modified": "Integrado para el probador virtual (atribución pendiente)."
     },
-    "rectangular-white": {
-      "forma": "rectangular",
-      "file": "models/rectangular-white.glb",
-      "rot": [
-        0,
-        0,
-        0
-      ],
-      "y": 0,
-      "scale": 1,
-      "lensOpacity": 0.16,
-      "lensMaterials": [
-        "ASSET_MAT_MR.001",
-        "ASSET_MAT_MR.002"
-      ],
-      "frameMaterials": [
-        "ASSET_MAT_MR.003"
-      ],
-      "frameMaterial": "mixto",
-      "source": "gafas_blanca__adiadas.glb",
-      "title": "Adidas White Sport",
-      "author": "Pendiente de atribución",
-      "author_url": "",
-      "source_url": "Pendiente",
-      "license": "PENDIENTE",
-      "license_url": "",
-      "modified": "Integrado para el probador virtual (atribución pendiente)."
-    },
-    "rectangular-adidas": {
-      "forma": "rectangular",
-      "file": "models/rectangular-adidas.glb",
-      "rot": [
-        0,
-        0,
-        0
-      ],
-      "y": 0,
-      "scale": 1,
-      "lensOpacity": 0.16,
-      "lensMaterials": [
-        "ASSET_MAT_MR.001",
-        "ASSET_MAT_MR.002"
-      ],
-      "frameMaterials": [
-        "ASSET_MAT_MR.003"
-      ],
-      "frameMaterial": "mixto",
-      "source": "gafas_negras_adi_das.glb",
-      "title": "Adidas Black Sport",
-      "author": "Pendiente de atribución",
-      "author_url": "",
-      "source_url": "Pendiente",
-      "license": "PENDIENTE",
-      "license_url": "",
-      "modified": "Integrado para el probador virtual (atribución pendiente)."
-    },
     "rectangular-cam": {
       "forma": "rectangular",
       "file": "models/rectangular-cam.glb",
@@ -399,7 +316,7 @@
       "file": "models/rectangular-safety.glb",
       "rot": [
         0,
-        0,
+        -90,
         0
       ],
       "y": 0,
@@ -471,31 +388,6 @@
       "frameMaterial": "acetato",
       "source": "black_square_eyeglasses.glb",
       "title": "Black Square Eyeglasses",
-      "author": "Pendiente de atribución",
-      "author_url": "",
-      "source_url": "Pendiente",
-      "license": "PENDIENTE",
-      "license_url": "",
-      "modified": "Integrado para el probador virtual (atribución pendiente)."
-    },
-    "cuadrado-hipster": {
-      "forma": "cuadrado",
-      "file": "models/cuadrado-hipster.glb",
-      "rot": [
-        0,
-        0,
-        0
-      ],
-      "y": 0,
-      "scale": 1,
-      "lensOpacity": 0.16,
-      "lensMaterials": [],
-      "frameMaterials": [
-        "default"
-      ],
-      "frameMaterial": "acetato",
-      "source": "hipster_glasses_eyewear_spectacles.glb",
-      "title": "Hipster Eyewear",
       "author": "Pendiente de atribución",
       "author_url": "",
       "source_url": "Pendiente",
@@ -824,91 +716,6 @@
       "frameMaterial": "acetato",
       "source": "wayfarer_sunglasses_eyeglasses_rims.glb",
       "title": "Wayfarer Rims",
-      "author": "Pendiente de atribución",
-      "author_url": "",
-      "source_url": "Pendiente",
-      "license": "PENDIENTE",
-      "license_url": "",
-      "modified": "Integrado para el probador virtual (atribución pendiente)."
-    },
-    "cat-eye": {
-      "file": "cat-eye.glb",
-      "rot": [
-        0,
-        0,
-        0
-      ],
-      "y": 0,
-      "scale": 1,
-      "lensMaterials": [
-        "Glass.001"
-      ],
-      "lensOpacity": 0.16,
-      "frameMaterials": [
-        "Material.001",
-        "Material.002"
-      ],
-      "frameMaterial": "acetato",
-      "source": "cat_eye_glasses.glb",
-      "title": "Cat Eye Glasses",
-      "author": "Pendiente de atribución",
-      "author_url": "",
-      "source_url": "Pendiente",
-      "license": "PENDIENTE",
-      "license_url": "",
-      "modified": "Integrado y orientado de frente (atribución pendiente).",
-      "forma": "cat-eye"
-    },
-    "cat-eye-9": {
-      "forma": "cat-eye",
-      "file": "models/cat-eye-9.glb",
-      "rot": [
-        0,
-        0,
-        0
-      ],
-      "y": 0,
-      "scale": 1,
-      "lensOpacity": 0.16,
-      "lensMaterials": [
-        "CRISTAL.001"
-      ],
-      "frameMaterials": [
-        "Metal.003",
-        "PATILLAS.001",
-        "Metal.002",
-        "LOGO.002"
-      ],
-      "frameMaterial": "metal",
-      "source": "gafas_catier_9.glb",
-      "title": "Cat Eye 9",
-      "author": "Pendiente de atribución",
-      "author_url": "",
-      "source_url": "Pendiente",
-      "license": "PENDIENTE",
-      "license_url": "",
-      "modified": "Integrado para el probador virtual (atribución pendiente)."
-    },
-    "cat-eye-alt": {
-      "forma": "cat-eye",
-      "file": "models/cat-eye-alt.glb",
-      "rot": [
-        0,
-        0,
-        0
-      ],
-      "y": 0,
-      "scale": 1,
-      "lensOpacity": 0.16,
-      "lensMaterials": [
-        "phong1SG"
-      ],
-      "frameMaterials": [
-        "blinn2SG"
-      ],
-      "frameMaterial": "acetato",
-      "source": "cat-eye_glasses.glb",
-      "title": "Cat Eye Alt",
       "author": "Pendiente de atribución",
       "author_url": "",
       "source_url": "Pendiente",

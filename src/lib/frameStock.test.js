@@ -3,6 +3,7 @@ import {
   FRAMES_WITHOUT_STOCK,
   filterAvailableFrames,
   filterAvailableRecs,
+  filterRecsForFrames,
   isFrameAvailable,
   isFrameIdAvailable,
 } from "./frameStock.js";
@@ -37,5 +38,12 @@ describe("frameStock", () => {
   it("tolera entradas no válidas", () => {
     expect(filterAvailableFrames(null)).toEqual([]);
     expect(filterAvailableRecs(undefined)).toEqual([]);
+  });
+
+  it("descarta recomendaciones sin montura en el catálogo enriquecido", () => {
+    const recs = [{ frame_id: "F01" }, { frame_id: "F99" }];
+    const frames = [{ id: "F01" }];
+    expect(filterRecsForFrames(recs, frames)).toEqual([{ frame_id: "F01" }]);
+    expect(filterRecsForFrames(recs, null)).toEqual([]);
   });
 });

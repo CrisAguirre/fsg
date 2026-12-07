@@ -140,12 +140,12 @@ npm run lint          # 0 warnings
 npm run lint:eslint   # accesibilidad + hooks (0)
 npm run lint:css      # stylelint (0)
 npm run typecheck     # tsc --checkJs (0)
-npm test              # vitest (128)
+npm test              # vitest (129)
 npm run test:e2e      # playwright (10; `npx playwright install chromium` la primera vez)
 npm run build         # 0 errores y ningún chunk > 500 kB
 npm run test:pose     # 16/16 verificaciones numéricas
 npm run test:alignment # 19/19 anclas 2D/3D (iris + fallback)
-npm run validate:glb  # 8/8 formas + 28 modelos GLB (avisos de licencia pendientes)
+npm run validate:glb  # 7/7 formas + 22 modelos GLB (avisos de licencia pendientes)
 npm run validate:pwa  # manifest, iconos y service worker
 npm run test:pwa      # build + SW registrado + shell offline (vite preview)
 
@@ -182,12 +182,24 @@ Definición de terminado:
 
 ## 4. Estado verificado (2026-12-01)
 
+- **Catálogo de 22 GLB y color de armazón manual (2026-12-07):** se retiraron
+  los 6 modelos cuyo archivo fuente ya no está en `GPV\glb`
+  (rectangular-white, rectangular-adidas, cuadrado-hipster, cat-eye,
+  cat-eye-9 y cat-eye-alt), con sus GLB del frontend. `manifest.models` queda en
+  **22** y **7 formas** (cat-eye pendiente hasta cargar sus modelos).
+  `FrameColorControls` añade una paleta + color personalizado; `Frame3D`
+  recolorea el armazón en caliente con `setFrameColor` (sin reconstruir el
+  SkinnedMesh), usando `baseColor` para la caché. `filterRecsForFrames` evita
+  recomendaciones de formas sin modelo. Gate: lint/ESLint/Stylelint/typecheck 0,
+  `npm test` **129/129**, `test:e2e` **10/10**, `build` OK, `validate:glb`
+  **22 modelos / 7 formas**.
+
 - **Vista previa + probador: umbral 70 % y solo GLB del inventario
   (2026-12-04):** `Scanner` calcula `compatibleRecs` con `score >= 70` y solo
   frames presentes en el catálogo enriquecido; el `FrameStrip`, el selector en
   vivo y la montura activa se limitan a ese conjunto (si la activa no cumple, se
   usa la mejor compatible). `applyFrameModels` descarta frames sin un `modelo`
-  declarado en `manifest.models` (28), así no se coloca ninguna montura fuera de
+  declarado en `manifest.models` (22), así no se coloca ninguna montura fuera de
   los GLB. Si no hay ninguna >= 70, la sección muestra un aviso y no superpone
   montura.
 
@@ -205,8 +217,8 @@ Definición de terminado:
   `rot [0,-90,0]`, `rimless-gold` (F61/F62/F64) con `[0,-90,0]` y
   `rimless-titanium` (F59/F63) se mantiene en 0 porque ya es frontal.
   (F30 usaba el antiguo por el reparto del pool). Se retiró el `oval.glb`
-  antiguo (fuera de los 28 archivos del inventario): la forma `oval` apunta a
-  `models/oval-specs.glb` y `manifest.models` queda en **28**. Además,
+  antiguo (fuera de los 22 archivos del inventario): la forma `oval` apunta a
+  `models/oval-specs.glb` y `manifest.models` queda en **22**. Además,
   `lib/frameStock.js` oculta **F27 Oval Clásico Metal**
   (sin stock físico) del catálogo, el probador, las recomendaciones y el informe.
   El informe espera al GLB (`whenReady`, 9 s) y compone las dos monturas reales;
@@ -214,8 +226,8 @@ Definición de terminado:
   miren siempre al frente en la vista de evaluación. Verificado con MediaPipe +
   WebGL sobre una foto real y sobre un rostro 3/4. En modo ligero el informe
   mantiene el GLB (es la salida principal) con canvas/JPEG reducidos. Gate:
-  lint/ESLint/Stylelint/typecheck 0, `npm test` **128/128**, `test:e2e` **10/10**,
-  `build` OK, `test:pose`/`test:alignment` OK, `validate:glb` 28 modelos y
+  lint/ESLint/Stylelint/typecheck 0, `npm test` **129/129**, `test:e2e` **10/10**,
+  `build` OK, `test:pose`/`test:alignment` OK, `validate:glb` 22 modelos y
   `validate:pwa` OK.
 
 - **Ajuste fino de la montura: posición, inclinación y orientación (2026-12-04):**
@@ -228,9 +240,9 @@ Definición de terminado:
   probador (foto y cámara en vivo) y en el catálogo, con botón **Restablecer** y
   reinicio al cambiar de montura. En vivo se invierten los ejes horizontales
   (rotación, lados y yaw) porque video y overlays se muestran en espejo. Gate:
-  lint/ESLint/Stylelint/typecheck 0, `npm test` **128/128**, `test:e2e`
+  lint/ESLint/Stylelint/typecheck 0, `npm test` **129/129**, `test:e2e`
   **10/10**, `build` OK, `test:pose` y `test:alignment` OK, `validate:glb`
-  **28 modelos** (avisos de licencia pendientes). Sin cambios en contratos HTTP
+  **22 modelos** (avisos de licencia pendientes). Sin cambios en contratos HTTP
   ni en la persistencia de fotos.
 
 - **Refactor final de realismo, centrado, navegación, reporte y orientación 3D (2026-12-01):**
@@ -600,7 +612,7 @@ Definición de terminado:
   toda la app. Si el GLB no está disponible, `render()` devuelve `null` y la UI
   avisa; no dibujar un sustituto. El informe espera al GLB real antes de componer
   cada montaje.
-- Mostrar una montura que no esté en los 28 GLB del inventario (`manifest.models`)
+- Mostrar una montura que no esté en los 22 GLB del inventario (`manifest.models`)
   o que no se tenga físicamente: el probador/informe solo deben usar los modelos
   declarados y `lib/frameStock.js` excluye las monturas sin stock (F27). No
   reintroducir `oval.glb` ni modelos fuera de `models`.

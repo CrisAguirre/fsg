@@ -62,7 +62,9 @@ for (const key of manifestKeys) {
   if (!declared.has(key)) fail(`Forma no reconocida en manifest.json: "${key}".`);
 }
 for (const forma of FORMAS) {
-  if (!manifest[forma]) fail(`Falta la entrada "${forma}" en manifest.json.`);
+  if (!manifest[forma]) {
+    warn(`Sin entrada "${forma}" en manifest.json (se agregará cuando exista el GLB).`);
+  }
 }
 
 const modelEntries =
@@ -141,6 +143,7 @@ function validateEntry(label, entry, kind) {
 
 const rows = [];
 for (const forma of FORMAS) {
+  if (!manifest[forma]) continue;
   const row = validateEntry(forma, manifest[forma], "forma");
   if (row) rows.push(row);
 }
@@ -192,6 +195,6 @@ const pendingCount = rows.filter(
   (r) => r.kind === "modelo" && String(r.license).toUpperCase() === "PENDIENTE",
 ).length;
 console.log(
-  `\n✓ Manifest válido: ${FORMAS.length} formas y ${Object.keys(modelEntries).length} modelos con GLB.` +
+  `\n✓ Manifest válido: ${manifestKeys.length} formas y ${Object.keys(modelEntries).length} modelos con GLB.` +
   (pendingCount ? ` ${pendingCount} con atribución PENDIENTE.` : ""),
 );

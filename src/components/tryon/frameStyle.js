@@ -24,6 +24,22 @@ export function frameColorHex(name = "") {
   return "#23232a";
 }
 
+// Color con el que se muestran todas las monturas al entrar por primera vez.
+// El color original del catálogo se conserva en `baseColor` y sigue disponible
+// con el botón «Auto» del selector.
+export const DEFAULT_FRAME_COLOR = "Negro";
+
+/**
+ * Devuelve una copia de la montura teñida con `color` sin perder el color
+ * original del catálogo. `forceTint` hace que el motor GLB reemplace el mapa
+ * base para que el negro sea uniforme.
+ */
+export function withFrameColor(frame, color = DEFAULT_FRAME_COLOR) {
+  if (!frame || !color) return frame;
+  if (frame.color === color && frame.forceTint === true) return frame;
+  return { ...frame, color, baseColor: frame.baseColor || frame.color, forceTint: true };
+}
+
 // Paleta de colores de armazón para el control manual del probador. Se usan los
 // nombres porque `frameColorHex`/`frameFinish` ya los entienden.
 export const FRAME_COLOR_OPTIONS = Object.freeze([

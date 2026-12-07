@@ -10,6 +10,7 @@ import TryOnDetail from "./TryOnDetail.jsx";
 import FrameAdjust from "./FrameAdjust.jsx";
 import FrameColorControls from "./FrameColorControls.jsx";
 import ModelPicker from "./ModelPicker.jsx";
+import { DEFAULT_FRAME_COLOR, withFrameColor } from "../tryon/frameStyle.js";
 
 function ConsentGate({ onConsent, onClose }) {
   const [accepted, setAccepted] = useState(false);
@@ -161,7 +162,7 @@ export default function TryOnStudio({
   onTilt,
   tryYaw,
   onYaw,
-  frameColor = "",
+  frameColor = DEFAULT_FRAME_COLOR,
   onFrameColor = () => {},
   onResetAdjust = () => {},
   metrics,
@@ -184,11 +185,10 @@ export default function TryOnStudio({
       ? { ...baseTryFrame, modelo: tryModel.id, forma: tryModel.forma }
       : baseTryFrame
   ), [baseTryFrame, tryModel]);
-  const tryFrameColored = useMemo(() => (
-    tryFrame && frameColor
-      ? { ...tryFrame, color: frameColor, baseColor: tryFrame.color, forceTint: true }
-      : tryFrame
-  ), [tryFrame, frameColor]);
+  const tryFrameColored = useMemo(
+    () => withFrameColor(tryFrame, frameColor),
+    [tryFrame, frameColor],
+  );
   // El motor de foto busca la montura en `frames`; se reemplaza la activa para
   // que respete el modelo 3D y el color elegidos.
   const framesForTryOn = useMemo(() => (

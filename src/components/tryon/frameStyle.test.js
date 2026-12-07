@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  DEFAULT_FRAME_COLOR,
   FRAME_FINISH,
   LENS_KIND,
   LENS_SWATCH,
@@ -8,6 +9,7 @@ import {
   frameMaterialProfile,
   isDarkColor,
   lensKind,
+  withFrameColor,
 } from "./frameStyle.js";
 
 describe("frameColorHex", () => {
@@ -35,6 +37,26 @@ describe("frameColorHex", () => {
   it("acepta un hex directo del manifest", () => {
     expect(frameColorHex("#333A42")).toBe("#333a42");
     expect(frameColorHex("#abc")).toBe("#abc");
+  });
+});
+
+describe("withFrameColor", () => {
+  it("tiñe de negro por defecto sin perder el color del catálogo", () => {
+    const original = { id: "F01", color: "Dorado", material: "metal" };
+    const tinted = withFrameColor(original);
+    expect(DEFAULT_FRAME_COLOR).toBe("Negro");
+    expect(tinted).toMatchObject({ color: "Negro", baseColor: "Dorado", forceTint: true });
+    expect(original.color).toBe("Dorado");
+  });
+
+  it("acepta un color manual y conserva el baseColor original", () => {
+    const tinted = withFrameColor({ color: "Carey", forceTint: true }, "Azul");
+    expect(tinted).toMatchObject({ color: "Azul", baseColor: "Carey", forceTint: true });
+  });
+
+  it("no duplica la copia si ya está en el color pedido", () => {
+    const frame = { color: "Negro", forceTint: true };
+    expect(withFrameColor(frame)).toBe(frame);
   });
 });
 

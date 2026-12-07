@@ -31,6 +31,7 @@ import ScanReport from "../components/scanner/ScanReport.jsx";
 import StepCards from "../components/scanner/StepCards.jsx";
 import TryOnStudio from "../components/scanner/TryOnStudio.jsx";
 import { lensPreset, normalizeLensStyle } from "../components/tryon/lensStyle.js";
+import { DEFAULT_FRAME_COLOR, withFrameColor } from "../components/tryon/frameStyle.js";
 import { useConnectionQuality } from "../hooks/useConnectionQuality.js";
 import { useLiveCameraTryOn } from "../hooks/useLiveCameraTryOn.js";
 import { usePhotoTryOn } from "../hooks/usePhotoTryOn.js";
@@ -107,8 +108,9 @@ export default function Scanner() {
   // Modelo 3D forzado desde el selector del probador: { id, forma } | null.
   // null = usa el modelo que le toca a la montura (rotación automática).
   const [tryModel, setTryModel] = useState(null);
-  // Color manual del armazón ("" = color original del catálogo).
-  const [tryFrameColor, setTryFrameColor] = useState("");
+  // Vista inicial en negro para todas las monturas. «Auto» recupera el color
+  // original del catálogo cuando el usuario lo pide.
+  const [tryFrameColor, setTryFrameColor] = useState(DEFAULT_FRAME_COLOR);
   const [liveOn, setLiveOn] = useState(false);
 
   const [prevInitialFrame, setPrevInitialFrame] = useState(initialFrame);
@@ -154,7 +156,7 @@ export default function Scanner() {
     setTryOffsetY(0);
     setTryTilt(0);
     setTryYaw(0);
-    setTryFrameColor("");
+    setTryFrameColor(DEFAULT_FRAME_COLOR);
     setTryModel(null);
   }
 
@@ -164,11 +166,10 @@ export default function Scanner() {
       ? { ...baseTryFrame, modelo: tryModel.id, forma: tryModel.forma }
       : baseTryFrame
   ), [baseTryFrame, tryModel]);
-  const tryFrameColored = useMemo(() => (
-    tryFrame && tryFrameColor
-      ? { ...tryFrame, color: tryFrameColor, baseColor: tryFrame.color, forceTint: true }
-      : tryFrame
-  ), [tryFrame, tryFrameColor]);
+  const tryFrameColored = useMemo(
+    () => withFrameColor(tryFrame, tryFrameColor),
+    [tryFrame, tryFrameColor],
+  );
   const framesForTryOn = useMemo(() => (
     tryFrameColored
       ? frames.map((f) => (f.id === selectedTryId ? tryFrameColored : f))

@@ -144,7 +144,7 @@ npm run lint          # 0 warnings
 npm run lint:eslint   # accesibilidad + hooks (0)
 npm run lint:css      # stylelint (0)
 npm run typecheck     # tsc --checkJs (0)
-npm test              # vitest (129)
+npm test              # vitest (132)
 npm run test:e2e      # playwright (11; `npx playwright install chromium` la primera vez)
 npm run build         # 0 errores y ningún chunk > 500 kB
 npm run test:pose     # 16/16 verificaciones numéricas
@@ -194,10 +194,13 @@ Definición de terminado:
   expone `cameraOn` y «Capturar rostro» se bloquea hasta que la cámara está
   encendida; el estado en vivo distingue apagada, activa y detectando rostro.
   El E2E cubre el gate de consentimiento, la activación de cámara y la landing.
-  Gate: lint/ESLint/Stylelint/typecheck 0, `npm test` **129/129**,
+  Todas las monturas arrancan en **negro** (`DEFAULT_FRAME_COLOR` +
+  `withFrameColor`): la vista inicial del probador, la sección «Ver monturas» y
+  las dos fotos del informe; «Auto» recupera el color original del catálogo.
+  Gate: lint/ESLint/Stylelint/typecheck 0, `npm test` **132/132**,
   `test:e2e` **11/11**, `build` OK, `validate:glb` **7 formas / 22 modelos**,
-  `validate:pwa` OK. `npm audit --omit=dev`: 0 vulnerabilidades
-  (`react-router-dom` 7.18.7).
+  `validate:pwa` OK. `npm audit`: 0 vulnerabilidades
+  (`react-router-dom` 7.18.7, `vite` 8.4.1).
 
 - **Catálogo de 22 GLB y color de armazón manual (2026-12-07):** se retiraron
   los 6 modelos cuyo archivo fuente ya no está en `GPV\glb`
@@ -595,6 +598,9 @@ Definición de terminado:
   `tabIndex` y Enter/Espacio. Los controles del lente cierran con Escape y
   devuelven el foco al toggle.
 - Duplicar `frameColorHex` o la clasificación de tintes en cada motor.
+- Perder el negro inicial del probador/informe: usar `DEFAULT_FRAME_COLOR` y
+  `withFrameColor` (conserva el color del catálogo en `baseColor`); «Auto» es la
+  única vía para volver al color original. No reconstruir el GLB por el color.
 - Duplicar la paleta o los presets de lente en cada motor: `lensStyle.js` es la
   fuente única. El tipo de lente fija color/intensidad/opacidad y el usuario
   puede ajustarlos; no reconstruir el GLB por cada cambio, usar

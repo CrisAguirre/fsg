@@ -6,7 +6,9 @@
 > informe + monturas → escaneo obligatorio con la montura) y la 4.ª card
 > opcional con el probador autónomo (cámara o foto, solo GLB). El catálogo quedó
 > en **22 GLB / 7 formas** y el armazón se recolorea en caliente
-> (`FrameColorControls` + `Frame3D.setFrameColor`). El backend sigue en 38/38
+> (`FrameColorControls` + `Frame3D.setFrameColor`); todas las monturas arrancan
+> en negro en el probador, «Ver monturas» y las dos fotos del informe, con
+> «Auto» para recuperar el color del catálogo. El backend sigue en 38/38
 > tests, Ruff limpio y cobertura 91 %. Proceso de trabajo en [`AGENTS.md`](AGENTS.md).
 
 Este documento proporciona el contexto actual del proyecto para que otras inteligencias artificiales puedan continuar con el desarrollo.
@@ -18,7 +20,7 @@ Este documento proporciona el contexto actual del proyecto para que otras inteli
 *   **Stack Tecnológico:** Vite, React 19 + React Router, MediaPipe Tasks-Vision (FaceLandmarker 478 pts), Three.js (GlassesAR con GLB por forma, cargado de forma diferida), Context API para temas (`ThemeProvider` + `useTheme`). Backend hermano: `../Glassescanner-backend` (FastAPI + MediaPipe Python + Random Forest + SVM ML + MongoDB Motor).
 *   **Despliegue:** Front `https://glassescanner.vercel.app/` (Vercel) · Back `https://glassescanner-backend.onrender.com` (Render, Docker `python:3.11-slim` + sysdeps para OpenCV) · Mongo Atlas (`glassescanner`, seed local de 64 marcos).
 *   **Flujo del escáner (3 pasos):** (1) el home (`/`) abre directamente la captura con el consentimiento Ley 1581 inline y una única tarjeta de cámara/foto; la landing informativa vive en `/informacion`. «Capturar rostro» se habilita cuando la cámara está encendida. (2) cards de **informe del rostro** (foto original + montajes de las dos monturas mejor puntuadas, tipo, composición, medidas y % por forma/material/color/lente) y **monturas recomendadas** (probador 3D); (3) **escaneo obligatorio con la montura puesta**, habilitado solo tras confirmar la prueba física, que genera el **informe de ajuste** de esa montura (score, veredicto, centrado PD/IPD y motivos). Una **4.ª card opcional** abre el **probador virtual autónomo**: cámara en vivo con montura 3D o foto subida/capturada, sin escaneo facial ni recomendaciones. Ambos informes se descargan en PDF (impresión del navegador) y JSON; nada se guarda en el servidor.
-*   **Estado Actual:** MVP funcional extremo a extremo con imagen corporativa oficial: `/` (escáner funcional) + `/informacion` (landing) + `/catalogo` + `/admin/frames` + `/piloto` + `/creditos-3d`. Verificado 2026-12-07: backend **38/38 tests PASS** (cobertura 91 %, Ruff limpio), frontend `npm run lint` **0 warnings**, `npm run lint:eslint` **0**, `npm run lint:css` **0**, `npm run typecheck` **0 errores**, `npm test` **129/129**, `npm run test:e2e` **11/11**, `npm run build` OK, `npm run test:pose` **16/16**, `npm run test:alignment` **19/19**, `npm run validate:glb` **22 modelos / 7 formas**, `npm run validate:pwa` OK y `npm audit --omit=dev` **0 vulnerabilidades**.
+*   **Estado Actual:** MVP funcional extremo a extremo con imagen corporativa oficial: `/` (escáner funcional) + `/informacion` (landing) + `/catalogo` + `/admin/frames` + `/piloto` + `/creditos-3d`. Verificado 2026-12-07: backend **38/38 tests PASS** (cobertura 91 %, Ruff limpio), frontend `npm run lint` **0 warnings**, `npm run lint:eslint` **0**, `npm run lint:css` **0**, `npm run typecheck` **0 errores**, `npm test` **132/132**, `npm run test:e2e` **11/11**, `npm run build` OK, `npm run test:pose` **16/16**, `npm run test:alignment` **19/19**, `npm run validate:glb` **22 modelos / 7 formas**, `npm run validate:pwa` OK y `npm audit --omit=dev` **0 vulnerabilidades**.
 
 ## Identidad Corporativa y Diseño (Design System)
 El diseño combina **Minimalismo Corporativo Prémium** con **Aeroglass / Glassmorphism** de alta gama óptica.

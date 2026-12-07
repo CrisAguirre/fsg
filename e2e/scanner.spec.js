@@ -147,6 +147,12 @@ test("monturas, prueba física y escaneo con montura cierran el flujo", async ({
   await expect(strip).not.toContainText("Solar Redondo");
   await expect(page.locator(".scanner__trydetail")).toContainText("Aurora Rectangular");
 
+  // Todas las monturas arrancan en negro; «Auto» queda disponible para volver
+  // al color original del catálogo.
+  const colors = page.getByRole("group", { name: "Color de la montura" });
+  await expect(colors.getByRole("button", { name: "Color Negro" })).toHaveAttribute("aria-pressed", "true");
+  await expect(colors.getByRole("button", { name: "Auto" })).toHaveAttribute("aria-pressed", "false");
+
   await page.getByRole("button", { name: /Me la probé/ }).click();
   await expect(page.locator(".scanner__fitbar")).toContainText("Aurora Rectangular");
 

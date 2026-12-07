@@ -5,6 +5,7 @@ import { loadGlassesAR } from "../components/tryon/arLoader.js";
 import { getImageLandmarker } from "./faceLandmarker.js";
 import { pickDiverseFrames } from "./frameRanking.js";
 import { loadFramesWithModels } from "./glbModels.js";
+import { withFrameColor } from "../components/tryon/frameStyle.js";
 
 const MAX_SIDE = 1280;
 const LIGHT_MAX_SIDE = 720;
@@ -126,7 +127,11 @@ export async function renderTryOnSnapshots({
   const images = [];
   let ar = null;
   try {
-    for (const { frame, rec } of picks) {
+    for (const pick of picks) {
+      // El informe inicial muestra las dos monturas en negro, igual que la
+      // vista inicial del probador, conservando el color original en baseColor.
+      const frame = withFrameColor(pick.frame);
+      const { rec } = pick;
       const canvas = document.createElement("canvas");
       canvas.width = width;
       canvas.height = height;

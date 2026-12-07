@@ -52,7 +52,8 @@ Reglas de frontera:
 
 ```text
 src/
-├── pages/Scanner.jsx              # asistente de 3 pasos + probador autónomo opcional (4.ª card)
+├── pages/Scanner.jsx              # home funcional: captura + asistente de 3 pasos + probador (4.ª card)
+├── pages/Landing.jsx              # landing informativa en /informacion (enlazada desde el navbar)
 ├── hooks/
 │   ├── useLiveCameraTryOn.js      # getUserMedia + MediaPipe VIDEO + try-on 3D GLB en vivo
 │   ├── usePhotoTryOn.js           # MediaPipe IMAGE + GLB 3D en foto + descarga HD
@@ -115,9 +116,12 @@ src/
 
 ### 2.4 Flujo funcional del escáner
 
-1. **Inicio:** el usuario pulsa “Iniciar escaneo”.
-2. **Consentimiento** Ley 1581 (obligatorio antes de procesar).
+1. **Inicio:** el home (`/`) abre directamente la interfaz funcional de captura.
+   La landing informativa vive en `/informacion` y se enlaza desde el navbar.
+2. **Consentimiento** Ley 1581 inline (obligatorio antes de procesar); sin él,
+   «Activar cámara», «Capturar rostro» y la subida quedan deshabilitados.
 3. **Escaneo 1, sin monturas:** cámara en vivo (MediaPipe VIDEO) o foto subida.
+   «Capturar rostro» solo se habilita cuando la cámara está realmente encendida.
 4. `POST /analyze` → forma de cara, simetría, proporciones, IPD, ancho temporal y
    puente nasal; `POST /recommend` → monturas ordenadas por compatibilidad.
 5. **Cuatro cards:** informe del rostro · monturas recomendadas (probador 3D) ·
@@ -141,7 +145,7 @@ npm run lint:eslint   # accesibilidad + hooks (0)
 npm run lint:css      # stylelint (0)
 npm run typecheck     # tsc --checkJs (0)
 npm test              # vitest (129)
-npm run test:e2e      # playwright (10; `npx playwright install chromium` la primera vez)
+npm run test:e2e      # playwright (11; `npx playwright install chromium` la primera vez)
 npm run build         # 0 errores y ningún chunk > 500 kB
 npm run test:pose     # 16/16 verificaciones numéricas
 npm run test:alignment # 19/19 anclas 2D/3D (iris + fallback)
@@ -181,6 +185,19 @@ Definición de terminado:
 - [ ] Sin fotos ni claves reales en el diff.
 
 ## 4. Estado verificado (2026-12-01)
+
+- **Home funcional y landing en `/informacion` (2026-12-07):** el home monta
+  `Scanner` directamente en fase `capture` con consentimiento inline, consejos y
+  una única tarjeta de cámara/foto; la antigua landing se movió a
+  `pages/Landing.jsx` y se sirve en `/informacion`. El navbar queda en
+  **Catálogo · Información · Admin** (sin CTA duplicado). `useLiveCameraTryOn`
+  expone `cameraOn` y «Capturar rostro» se bloquea hasta que la cámara está
+  encendida; el estado en vivo distingue apagada, activa y detectando rostro.
+  El E2E cubre el gate de consentimiento, la activación de cámara y la landing.
+  Gate: lint/ESLint/Stylelint/typecheck 0, `npm test` **129/129**,
+  `test:e2e` **11/11**, `build` OK, `validate:glb` **7 formas / 22 modelos**,
+  `validate:pwa` OK. `npm audit --omit=dev`: 0 vulnerabilidades
+  (`react-router-dom` 7.18.7).
 
 - **Catálogo de 22 GLB y color de armazón manual (2026-12-07):** se retiraron
   los 6 modelos cuyo archivo fuente ya no está en `GPV\glb`

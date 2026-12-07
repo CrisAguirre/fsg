@@ -31,8 +31,10 @@ export function useLiveCameraTryOn({ tryRef, onError, lightweight = false }) {
   const arLiveRef = useRef(null);
   const [livePts, setLivePts] = useState(0);
   const [arOk, setArOk] = useState(null);
+  const [cameraOn, setCameraOn] = useState(false);
 
   const stopCamera = useCallback(() => {
+    setCameraOn(false);
     cameraSessionRef.current += 1;
     liveSessionRef.current += 1;
     cancelAnimationFrame(rafRef.current);
@@ -227,6 +229,7 @@ export function useLiveCameraTryOn({ tryRef, onError, lightweight = false }) {
         await videoRef.current.play().catch(() => {});
       }
       if (session !== cameraSessionRef.current) return;
+      setCameraOn(true);
       // Overlay landmarks en vivo (progresivo, no bloquea si falla la red/CDN).
       startLiveLandmarks().catch(() => {});
     } catch {
@@ -242,6 +245,7 @@ export function useLiveCameraTryOn({ tryRef, onError, lightweight = false }) {
     overlayRef,
     threeLiveRef,
     livePts,
+    cameraOn,
     arOk,
     setArOk,
     startCamera,

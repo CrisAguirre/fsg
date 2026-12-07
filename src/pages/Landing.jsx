@@ -1,13 +1,13 @@
 import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import Navbar from './components/layout/Navbar'
-import Footer from './components/layout/Footer'
-import HomeBoot from './components/layout/HomeBoot'
-import GlassCard from './components/ui/GlassCard'
-import { useTheme } from './context/useTheme'
-import './App.css'
+import Navbar from '../components/layout/Navbar'
+import Footer from '../components/layout/Footer'
+import HomeBoot from '../components/layout/HomeBoot'
+import GlassCard from '../components/ui/GlassCard'
+import { useTheme } from '../context/useTheme'
+import '../App.css'
 
-function App() {
+function Landing() {
   const { logo } = useTheme();
   const location = useLocation();
 
@@ -50,7 +50,7 @@ function App() {
             </p>
 
             <div className="hero__actions">
-              <Link to="/scanner" className="btn btn--primary">
+              <Link to="/" className="btn btn--primary">
                 Comenzar Escaneo
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
                   <path d="M3 8h10m0 0L9 4m4 4L9 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
@@ -217,7 +217,7 @@ function App() {
                 ordenar las monturas. Los resultados son una guía y no sustituyen
                 la valoración de un óptico.
               </p>
-              <Link to="/scanner" className="btn btn--primary">
+              <Link to="/" className="btn btn--primary">
                 Iniciar Escaneo Facial
               </Link>
             </div>
@@ -230,4 +230,4 @@ function App() {
   )
 }
 
-export default App
+export default Landing

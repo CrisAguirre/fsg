@@ -7,6 +7,8 @@ export default function ScanCapture({
   overlayRef,
   threeLiveRef,
   livePts = 0,
+  cameraOn = false,
+  consentOk = true,
   onStartCamera,
   onCapture,
   onUpload,
@@ -48,19 +50,31 @@ export default function ScanCapture({
             aria-live="polite"
           >
             <span className="scanner__live-dot" aria-hidden="true" />
-            {livePts > 0
-              ? `Escaneo en vivo · ${livePts} puntos faciales detectados`
-              : "Escaneo en vivo · buscando tu rostro"}
+            {!consentOk
+              ? "Acepta el consentimiento para activar la cámara"
+              : livePts > 0
+                ? `Escaneo en vivo · ${livePts} puntos faciales detectados`
+                : cameraOn
+                  ? "Cámara activa · buscando tu rostro"
+                  : "Cámara apagada · pulsa Activar cámara"}
           </div>
           <small>{hint}</small>
           <div className="scanner__row">
-            <button type="button" className="btn btn--glass" onClick={onStartCamera}>
+            <button type="button" className="btn btn--glass" onClick={onStartCamera} disabled={!consentOk}>
               Activar cámara
             </button>
-            <button type="button" className="btn btn--primary" onClick={onCapture}>
+            <button
+              type="button"
+              className="btn btn--primary"
+              onClick={onCapture}
+              disabled={!consentOk || !cameraOn}
+            >
               {captureLabel}
             </button>
           </div>
+          {!consentOk && (
+            <small>Acepta el consentimiento para activar la cámara o subir una foto.</small>
+          )}
           <small>Requiere HTTPS y permiso de cámara. En iPhone usa Safari y el botón Capturar.</small>
           {children}
         </div>
@@ -70,7 +84,7 @@ export default function ScanCapture({
             <span className="scanner__dropzone-icon" aria-hidden="true">📁</span>
             <b>Haz clic o arrastra una foto de tu rostro</b>
             <small>JPG, PNG o WebP de tu dispositivo. De frente, con buena luz.</small>
-            <input type="file" accept="image/*" onChange={onUpload} />
+            <input type="file" accept="image/*" onChange={onUpload} disabled={!consentOk} />
           </label>
         </div>
       )}

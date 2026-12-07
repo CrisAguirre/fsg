@@ -5,27 +5,37 @@ test.beforeEach(async ({ page }) => {
   await mockApi(page);
 });
 
-/** Recorre inicio → consentimiento → subida de foto hasta el resumen. */
+/** Home funcional: consentimiento inline → subida de foto → resumen. */
 async function llegarAlResumen(page) {
-  await page.goto("/scanner");
-  await page.getByRole("button", { name: "Iniciar escaneo" }).click();
+  await page.goto("/");
   await page.locator(".scanner__consent input[type=checkbox]").check();
-  await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: /Subir foto/ }).click();
   await page.locator('input[type="file"]').setInputFiles("public/frames/rectangular.jpg");
   await expect(page.locator(".scanner__hub")).toBeVisible();
 }
 
 test("el escaneo no avanza sin aceptar el consentimiento", async ({ page }) => {
-  await page.goto("/scanner");
+  await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(/Escáner Facial/i);
 
-  await page.getByRole("button", { name: "Iniciar escaneo" }).click();
-  const continuar = page.getByRole("button", { name: "Continuar" });
-  await expect(continuar).toBeDisabled();
+  const start = page.getByRole("button", { name: "Activar cámara" });
+  const capture = page.getByRole("button", { name: "Capturar rostro" });
+  await expect(start).toBeDisabled();
+  await expect(capture).toBeDisabled();
 
   await page.locator(".scanner__consent input[type=checkbox]").check();
-  await expect(continuar).toBeEnabled();
+  await expect(start).toBeEnabled();
+  // Capturar sigue bloqueado hasta que la cámara está realmente encendida.
+  await expect(capture).toBeDisabled();
+
+  await start.click();
+  await expect(capture).toBeEnabled();
+});
+
+test("la landing informativa vive en /informacion", async ({ page }) => {
+  await page.goto("/informacion");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(/Escaneo Facial/i);
+  await expect(page.getByRole("link", { name: /Comenzar Escaneo/i })).toHaveAttribute("href", "/");
 });
 
 test("la foto subida lleva al resumen con las cuatro cards del flujo", async ({ page }) => {

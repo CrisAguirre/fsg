@@ -1,5 +1,5 @@
-// Orquestador del escaneo facial en tres pasos:
-//   1. Iniciar escaneo → consentimiento → captura (sin monturas) → análisis
+// Home funcional del escaneo facial (la landing informativa vive en /informacion):
+//   1. Consentimiento inline → captura (sin monturas) → análisis
 //   2. Cards: informe del rostro | monturas recomendadas (probador 3D) |
 //      escaneo obligatorio con montura | probador virtual (servicio alterno)
 //   3. Escaneo obligatorio con la montura puesta → informe de ajuste
@@ -51,8 +51,9 @@ export default function Scanner() {
   /** @type {import("react").MutableRefObject<File | null>} */
   const lastScanFileRef = useRef(null);
 
-  // Fase del asistente.
-  const [phase, setPhase] = useState("start"); // start|consent|capture|hub|report|catalog|captureFit|fitReport|tryon
+  // Fase del asistente. El home arranca directamente en la captura con el
+  // consentimiento inline; la landing informativa vive en /informacion.
+  const [phase, setPhase] = useState("capture"); // capture|hub|report|catalog|captureFit|fitReport|tryon
   const [consent, setConsent] = useState(false);
   const [tab, setTab] = useState("camara"); // camara | subir
 
@@ -231,6 +232,7 @@ export default function Scanner() {
     overlayRef,
     threeLiveRef,
     livePts,
+    cameraOn,
     arOk,
     setArOk,
     startCamera,
@@ -354,7 +356,7 @@ export default function Scanner() {
   }, [phase, tab, startCamera]);
 
   function go(next) {
-    if (["start", "consent", "hub", "report", "fitReport", "tryon"].includes(next)) stopCamera();
+    if (["hub", "report", "fitReport", "tryon"].includes(next)) stopCamera();
     if (next === "report" || next === "fitReport") setLiveOn(false);
     setError("");
     setPhase(next);
@@ -631,7 +633,7 @@ export default function Scanner() {
     resetReportTryOn();
     try { sessionStorage.removeItem("gs_last_scan"); } catch { /* noop */ }
     fetch(`${API_URL}/analyze/photo`, { method: "DELETE" }).catch(() => { });
-    setPhase("start");
+    setPhase("capture");
   }
 
   function downloadEvidence() {
@@ -656,7 +658,7 @@ export default function Scanner() {
     } catch { /* noop */ }
   }
 
-  const step = phase === "tryon" ? 0 : phase === "start" || phase === "consent" || phase === "capture" ? 1 : phase === "hub" || phase === "report" || phase === "catalog" ? 2 : 3;
+  const step = phase === "tryon" ? 0 : phase === "capture" ? 1 : phase === "hub" || phase === "report" || phase === "catalog" ? 2 : 3;
 
   return (
     <>
@@ -681,47 +683,16 @@ export default function Scanner() {
           </ol>
         )}
 
-        {phase === "start" && (
-          <section className="glass scanner__intro">
-            <h2>Escanea tu rostro en 3 pasos</h2>
-            <ul>
-              <li><b>Análisis facial:</b> forma del rostro, simetría y medidas estimadas.</li>
-              <li><b>Compatibilidad:</b> % por forma, material, color y tipo de lente.</li>
-              <li><b>Informe:</b> composición del rostro según el sistema experto, descargable.</li>
-              <li><b>Probador virtual:</b> servicio alterno para probarte monturas con la cámara o una foto, sin escanear.</li>
-            </ul>
-            <div className="scanner__row">
-              <button type="button" className="btn btn--primary scanner__cta" onClick={() => go("consent")}>
-                Iniciar escaneo
-              </button>
-              <button type="button" className="btn btn--glass" onClick={() => go("tryon")}>
-                🕶️ Probar monturas sin escanear
-              </button>
-            </div>
-            <small>Sin monturas en este primer escaneo: primero medimos tu rostro.</small>
-          </section>
-        )}
-
-        {phase === "consent" && (
-          <section className="glass scanner__panel">
-            <h2>Consentimiento informado</h2>
-            <label className="scanner__consent">
-              <input type="checkbox" required checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-              Acepto el tratamiento de mi imagen para el análisis facial y el probador virtual (dato sensible, Ley 1581/2012). La foto se procesa para este análisis y no se almacena en el servidor; el resultado es orientativo.
-            </label>
-            <div className="scanner__row">
-              <button type="button" className="btn btn--primary" disabled={!consent} onClick={() => go("capture")}>
-                Continuar
-              </button>
-              <button type="button" className="btn btn--glass" onClick={() => go("start")}>
-                Volver
-              </button>
-            </div>
-          </section>
-        )}
-
         {phase === "capture" && (
           <>
+            <section className="glass scanner__panel scanner__consent-panel">
+              <label className="scanner__consent">
+                <input type="checkbox" required checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+                Acepto el tratamiento de mi imagen para el análisis facial y el probador virtual (dato
+                sensible, Ley 1581/2012). La foto se procesa para este análisis y no se almacena en el
+                servidor; el resultado es orientativo.
+              </label>
+            </section>
             <PhotoTips />
             <ScanCapture
               tab={tab}
@@ -730,11 +701,18 @@ export default function Scanner() {
               overlayRef={overlayRef}
               threeLiveRef={threeLiveRef}
               livePts={livePts}
+              cameraOn={cameraOn}
+              consentOk={consent}
               onStartCamera={startCamera}
               onCapture={() => capture("scan")}
               onUpload={(e) => onUpload(e, "scan")}
               hint="Escaneo del rostro sin monturas: centra tu cara de frente y con buena luz."
             />
+            <div className="scanner__row">
+              <button type="button" className="btn btn--glass btn--sm" onClick={() => go("tryon")}>
+                🕶️ Probar monturas sin escanear
+              </button>
+            </div>
           </>
         )}
 
@@ -769,6 +747,8 @@ export default function Scanner() {
               overlayRef={overlayRef}
               threeLiveRef={threeLiveRef}
               livePts={livePts}
+              cameraOn={cameraOn}
+              consentOk={consent}
               onStartCamera={startCamera}
               onCapture={() => capture("fit")}
               onUpload={(e) => onUpload(e, "fit")}
@@ -829,7 +809,7 @@ export default function Scanner() {
             metrics={metrics}
             consent={consent}
             onConsent={setConsent}
-            onClose={() => go(metrics ? "hub" : "start")}
+            onClose={() => go(metrics ? "hub" : "capture")}
             onReload={reloadFrames}
           />
         )}
@@ -1116,7 +1096,7 @@ export default function Scanner() {
           </div>
         )}
 
-        {phase !== "start" && phase !== "tryon" && (
+        {phase !== "capture" && phase !== "tryon" && (
           <div className="scanner__row scanner__footer-actions">
             {phase !== "catalog" && phase !== "report" && phase !== "fitReport" && (
               <button type="button" className="btn btn--glass btn--sm" onClick={() => go("hub")} disabled={!metrics}>

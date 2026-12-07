@@ -38,10 +38,8 @@ function Navbar() {
         </Link>
 
         <ul className="navbar__links">
-          <li><Link to="/#features">Funciones</Link></li>
-          <li><Link to="/#how-it-works">Cómo Funciona</Link></li>
           <li><Link to="/catalogo">Catálogo</Link></li>
-          <li><Link to="/scanner">Escáner Facial</Link></li>
+          <li><Link to="/informacion">Información</Link></li>
           <li><Link to="/admin/frames">Admin</Link></li>
         </ul>
 
@@ -95,10 +93,6 @@ function Navbar() {
               </>
             )}
           </button>
-
-          <Link to="/scanner" className="btn btn--primary btn--sm">
-            Iniciar Escaneo
-          </Link>
         </div>
       </div>
     </nav>

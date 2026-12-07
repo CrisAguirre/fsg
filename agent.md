@@ -1,17 +1,13 @@
 # Grupo Prisma Visión — Glassescanner 3D · Contexto del Proyecto
-> Actualizado 2026-11-14: el escáner pasó a un **asistente de 3 pasos** (escaneo
-> sin monturas → cards de informe y monturas → escaneo obligatorio con la montura
-> puesta) con **informe membreteado descargable** (PDF/JSON) y % de compatibilidad
-> por forma, material, color y tipo de lente. Se añadió una **4.ª card opcional**
-> como servicio alterno: probador virtual autónomo con **cámara en vivo + montura
-> 3D** y **foto subida/capturada con modelo 2D/3D escogible**, sin requerir el
-> escaneo facial. El montaje (paso 2 y probador) añade un **panel flotante de lente**
-> con color, intensidad y opacidad tipo transitions; el tipo de lente fija el preset
-> y el usuario puede ajustarlo en caliente en GLB 3D, recorte 2D y vectorial
-> (`lensStyle.js`, `LensControls.jsx`). Fase 4 del backend cerrada
-> (Ruff/mypy/bandit limpios, 38/38 tests, cobertura 91 %, Docker sin root y
-> dependencias dev separadas). El
-> probador de foto pasó a **3D GLB primero** (pose real por matriz facial de MediaPipe, ancho físico según medidas, sombra de contacto) con el recorte 2D como respaldo. Se mantiene la refactorización del escáner del 25/10, con hooks y componentes extraídos, el code-splitting de Three.js (`Scanner` = **97.76 kB**, antes 651 kB) y la unificación de la lógica 3D en `frameStyle.js`. Los materiales de las monturas usan perfiles PBR por acabado (`frameFinish`, `frameMaterialProfile`) e iluminación de estudio compartida (`studioEnvironment.js`: IBL PMREM + ACES) en el 3D y en el render GLB; el 2D conserva los brillos con blends. Los 8 GLB por forma tienen manifest y licencias CC BY 4.0 (`/creditos-3d`), validador `npm run validate:glb` (8/8) y verificación numérica `npm run test:pose` (14/14). Lint sin warnings, build OK y backend 38/38. El reentrenamiento ML del 25/10 **no se desplegó** (LOO 13 % vs baseline 33 %); el clasificador ML quedó **opt-in** (`FACE_SHAPE_ML=1`, confianza ≥ 0.60), las reglas son la fuente primaria y están validadas contra los 7 arquetipos (`test_face_shape_validation.py`), y la corrección manual de forma sigue siendo el mecanismo principal. Proceso de trabajo en [`AGENTS.md`](AGENTS.md).
+> Actualizado 2026-12-07: el home (`/`) es la interfaz funcional, con
+> consentimiento Ley 1581 inline y una única tarjeta de cámara/foto para la
+> captura inicial. La landing informativa pasó a `/informacion` y se enlaza
+> desde el navbar. Se mantiene el asistente de 3 pasos (escaneo sin monturas →
+> informe + monturas → escaneo obligatorio con la montura) y la 4.ª card
+> opcional con el probador autónomo (cámara o foto, solo GLB). El catálogo quedó
+> en **22 GLB / 7 formas** y el armazón se recolorea en caliente
+> (`FrameColorControls` + `Frame3D.setFrameColor`). El backend sigue en 38/38
+> tests, Ruff limpio y cobertura 91 %. Proceso de trabajo en [`AGENTS.md`](AGENTS.md).
 
 Este documento proporciona el contexto actual del proyecto para que otras inteligencias artificiales puedan continuar con el desarrollo.
 
@@ -21,8 +17,8 @@ Este documento proporciona el contexto actual del proyecto para que otras inteli
 *   **Propósito:** Aplicación web de escaneo facial y recomendación de monturas con veredicto Compatible/Parcial/Incompatible explicado + probador virtual fotorrealista con modelos **3D GLB** en foto y video.
 *   **Stack Tecnológico:** Vite, React 19 + React Router, MediaPipe Tasks-Vision (FaceLandmarker 478 pts), Three.js (GlassesAR con GLB por forma, cargado de forma diferida), Context API para temas (`ThemeProvider` + `useTheme`). Backend hermano: `../Glassescanner-backend` (FastAPI + MediaPipe Python + Random Forest + SVM ML + MongoDB Motor).
 *   **Despliegue:** Front `https://glassescanner.vercel.app/` (Vercel) · Back `https://glassescanner-backend.onrender.com` (Render, Docker `python:3.11-slim` + sysdeps para OpenCV) · Mongo Atlas (`glassescanner`, seed local de 64 marcos).
-*   **Flujo del escáner (3 pasos):** (1) “Iniciar escaneo” → consentimiento → captura sin monturas; (2) cards de **informe del rostro** (foto original + montajes de las dos monturas mejor puntuadas, tipo, composición, medidas y % por forma/material/color/lente) y **monturas recomendadas** (probador 3D); (3) **escaneo obligatorio con la montura puesta**, habilitado solo tras confirmar la prueba física, que genera el **informe de ajuste** de esa montura (score, veredicto, centrado PD/IPD y motivos). Una **4.ª card opcional** abre el **probador virtual autónomo**: cámara en vivo con montura 3D o foto subida/capturada con modelo 2D/3D escogible, sin escaneo facial ni recomendaciones. Ambos informes se descargan en PDF (impresión del navegador) y JSON; nada se guarda en el servidor.
-*   **Estado Actual:** MVP funcional extremo a extremo con imagen corporativa oficial: landing + `/scanner` + `/catalogo` + `/admin/frames` + `/piloto` + `/creditos-3d`. Verificado 2026-11-19 (escaneo sin monturas + conexión + navegación + micro-texturas PBR + preloader): backend **38/38 tests PASS** (cobertura 91 %), frontend `npm run lint` **0 warnings**, `npm run lint:eslint` **0**, `npm run lint:css` **0**, `npm run typecheck` **0 errores**, `npm test` **118/118**, `npm run test:e2e` **10/10**, `npm run build` OK (`Scanner` 101.4 kB), `npm run test:pose` **14/14**, `npm run test:alignment` **19/19**, `npm run validate:glb` **8/8** y `npm run validate:pwa` OK.
+*   **Flujo del escáner (3 pasos):** (1) el home (`/`) abre directamente la captura con el consentimiento Ley 1581 inline y una única tarjeta de cámara/foto; la landing informativa vive en `/informacion`. «Capturar rostro» se habilita cuando la cámara está encendida. (2) cards de **informe del rostro** (foto original + montajes de las dos monturas mejor puntuadas, tipo, composición, medidas y % por forma/material/color/lente) y **monturas recomendadas** (probador 3D); (3) **escaneo obligatorio con la montura puesta**, habilitado solo tras confirmar la prueba física, que genera el **informe de ajuste** de esa montura (score, veredicto, centrado PD/IPD y motivos). Una **4.ª card opcional** abre el **probador virtual autónomo**: cámara en vivo con montura 3D o foto subida/capturada, sin escaneo facial ni recomendaciones. Ambos informes se descargan en PDF (impresión del navegador) y JSON; nada se guarda en el servidor.
+*   **Estado Actual:** MVP funcional extremo a extremo con imagen corporativa oficial: `/` (escáner funcional) + `/informacion` (landing) + `/catalogo` + `/admin/frames` + `/piloto` + `/creditos-3d`. Verificado 2026-12-07: backend **38/38 tests PASS** (cobertura 91 %, Ruff limpio), frontend `npm run lint` **0 warnings**, `npm run lint:eslint` **0**, `npm run lint:css` **0**, `npm run typecheck` **0 errores**, `npm test` **129/129**, `npm run test:e2e` **11/11**, `npm run build` OK, `npm run test:pose` **16/16**, `npm run test:alignment` **19/19**, `npm run validate:glb` **22 modelos / 7 formas**, `npm run validate:pwa` OK y `npm audit --omit=dev` **0 vulnerabilidades**.
 
 ## Identidad Corporativa y Diseño (Design System)
 El diseño combina **Minimalismo Corporativo Prémium** con **Aeroglass / Glassmorphism** de alta gama óptica.
@@ -55,7 +51,7 @@ fsg/
 │   ├── assets/logo/logo.png, logowhite.png, logoblack.png
 │   ├── assets/data/               # planeación.md + 4 refs WhatsApp — rebranding Prisma Visión
 │   ├── components/
-│   │   ├── layout/ (Navbar con links Escáner/Catálogo/Piloto/Admin + selector de tema, Footer, HomeBoot.jsx)
+│   │   ├── layout/ (Navbar con links Catálogo/Información/Admin + selector de tema, Footer, HomeBoot.jsx)
 │   │   ├── ui/GlassCard.jsx
 │   │   ├── ui/AppPreloader.jsx/.css # preloader con logo (overlay/página/inline)
 │   │   ├── ui/ErrorBoundary.jsx/.css # red de seguridad con logo + recarga
@@ -99,12 +95,13 @@ fsg/
 │   │   ├── lensCompatibility.js   # reglas lente ↔ montura ↔ rostro
 │   │   └── pwa.js                 # registro del service worker (solo producción)
 │   ├── pages/
-│   │   ├── Scanner.jsx/.css       # orquestador: consentimiento, flujo de 3 pasos + probador (971 líneas)
+│   │   ├── Scanner.jsx/.css       # home funcional: consentimiento inline, captura y flujo de 3 pasos + probador
+│   │   ├── Landing.jsx            # landing informativa en /informacion (enlazada desde el navbar)
 │   │   ├── Catalogo.jsx/.css      # catálogo público con filtros por forma/género/estilo/talla/precio/lente
 │   │   ├── AdminFrames.jsx/.css   # CRUD por optica_id con X-Admin-Key + stats feedback
-│   │   ├── Creditos3D.jsx/.css    # atribuciones de los 8 GLB desde el manifest
+│   │   ├── Creditos3D.jsx/.css    # atribuciones de los 22 GLB desde el manifest
 │   │   └── Piloto.jsx             # registro guiado por caso (optica_id, caso_n)
-│   ├── App.jsx / App.css / AppRoutes.jsx (carga diferida de rutas + AppPreloader) / main.jsx (retira el preloader estático)
+│   ├── App.css / AppRoutes.jsx (carga diferida de rutas + AppPreloader) / main.jsx (retira el preloader estático)
 │   └── index.css
 ├── public/
 │   ├── frames/                    # fotos base de catálogo (aviador.jpg, cat-eye.jpg, etc.)

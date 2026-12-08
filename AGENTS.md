@@ -185,6 +185,14 @@ Definición de terminado:
 
 ## 4. Estado verificado (2026-12-01)
 
+- **Previews 3/4 con patas abiertas y F18 sin lente horneado (2026-12-07):**
+  `renderGLB` usa una cámara con `far` amplio para no recortar la profundidad
+  de la montura al girarla; las previews se generan en 3/4 (900×600) y muestran
+  las patas abiertas. `redondo-small` se sustituyó por la geometría de `redondo`
+  (sin el cristal horneado) para «Suave Redondo Metal»; se copiaron sus
+  `lensContours`. Previews y GLB llevan `?v=` y el service worker sube a v7
+  para invalidar cachés.
+
 - **Login opcional admin/gpv26\* y limpieza de feedback (2026-12-07):** el
   backend crea en Mongo `users` el usuario `admin` con hash PBKDF2-SHA256 y
   sesiones opacas de 12 h (`/auth/login`, `/auth/me`, `/auth/logout`); si Mongo

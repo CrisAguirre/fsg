@@ -336,6 +336,9 @@ function cloneFrameMaterial(source, profile, colorHex, dropMap) {
   // habilita ior/specular/sheen y anisotropía para el metal cepillado.
   const hadBakedMap = Boolean(source.map) && !dropMap;
   let m = ensurePhysical(source.clone());
+  // Los marcos son superficies finas: sin DoubleSide, al girar la cabeza el
+  // lado derecho puede desaparecer por backface culling.
+  m.side = THREE.DoubleSide;
   if (dropMap) m.map = null;
   if (colorHex && m.color) {
     m.color.set(colorHex);
@@ -611,7 +614,7 @@ export function buildGlbGroup(scene, { targetWidth = DEFAULT_WIDTH, entry = null
 /**
  * Render estático heredado (no usa pose facial). Mantiene la API anterior.
  */
-export async function renderGLB(canvas, { forma = "rectangular", ipdPx = 100, tint = "monofocal", frame = null, generatedLenses = true } = {}) {
+export async function renderGLB(canvas, { forma = "rectangular", ipdPx = 100, tint = "monofocal", frame = null, generatedLenses = true, viewYaw = 0, viewPitch = 0 } = {}) {
   const loaded = await loadGlb(forma);
   if (!loaded) return false;
   const W = canvas.clientWidth || 640;
@@ -621,10 +624,13 @@ export async function renderGLB(canvas, { forma = "rectangular", ipdPx = 100, ti
   const scene = new THREE.Scene();
   const env = setupStudioEnvironment(renderer, scene);
   addStudioLights(scene);
-  const cam = new THREE.OrthographicCamera(-W / 2, W / 2, H / 2, -H / 2, 1, 100);
-  cam.position.set(0, 0, 10);
+  // La montura normalizada puede medir cientos de unidades de profundidad:
+  // una cámara en z=10 recortaba media montura al girarla en 3/4.
+  const cam = new THREE.OrthographicCamera(-W / 2, W / 2, H / 2, -H / 2, 1, 3000);
+  cam.position.set(0, 0, 1000);
   const group = buildGlbGroup(loaded.gltf.scene, { targetWidth: ipdPx, entry: loaded.entry, tint, frame, generatedLenses });
   group.position.set(0, 0, 0);
+  group.rotation.set(deg(viewPitch), deg(viewYaw), 0);
   scene.add(group);
   renderer.render(scene, cam);
   disposeStudioEnvironment(scene, env);

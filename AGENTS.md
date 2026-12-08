@@ -183,6 +183,35 @@ Definición de terminado:
 
 ## 4. Estado verificado (2026-12-01)
 
+- **Home responsive sin scroll lateral (2026-12-08):** en tablet/móvil
+  (≤1024 px) el panel activo del acordeón ocupa todo el ancho
+  (`margin-inline: -1rem`, nunca `100vw`, porque `.scanner` tiene 1 rem de
+  padding y el scrollbar introduce overflow) y las flechas pasan a
+  `position: absolute` sobre el borde del acordeón (30×54 px, 4 px de margen);
+  el header y el contenido conservan 2.4 rem de padding para no quedar debajo
+  de las flechas. En escritorio/wide el shell se centra con
+  `width: min(1600px, 100vw - 2rem)` y
+  `margin-inline: calc(50% - min(800px, 50vw - 1rem))`. El navbar añade un
+  ajuste ≤380 px para que el toggle de tema no se corte en 320. El aviso de
+  arranque `.home-boot` se movió de `App.css` (solo landing) a `index.css`
+  (global): en `/` se mostraba sin estilos, a ancho completo y arriba. Gate:
+  `lint`/`lint:eslint`/`lint:css`/`typecheck` 0, `npm test` **137/137**,
+  `test:e2e` **14/14**, `build` OK; `document.scrollWidth === innerWidth` en
+  320, 360, 390, 414, 768, 834, 1024, 1100, 1440, 1920 y 2560.
+
+- **Informe técnico de fuentes y cálculos (2026-12-08):** se generó
+  `../Informe-Fuentes-Datos-Glassescanner-2026-12-08.pdf` (A4, 12 páginas) para
+  el cliente: arquitectura del dato, fuentes, morfometría, clasificación,
+  scoring, lentes, contenido del informe, catálogo/GLB, privacidad, acceso y
+  sesión, auditoría y límites. El generador reproducible vive en
+  `scripts/generate_client_report.mjs` (Playwright + Chromium) y el PDF queda
+  fuera del repo. Se retiraron del documento los avisos de «resultado
+  orientativo / no sustituye medición presencial»: la app opera dentro de la
+  óptica y el propietario decide si comparte el enlace o exige login. La
+  sección 10.1 documenta la sesión real del backend (token opaco de 32 bytes,
+  hash SHA-256 en `sessions`, TTL de 12 h, `Bearer` y `sessionStorage` en el
+  cliente).
+
 - **Auditoría frontend/backend (2026-12-08):** frontend `typecheck`, Oxlint,
   ESLint y Stylelint **0**, `npm test` **137/137**, `test:e2e` **14/14**,
   `build`, `test:pose`, `test:alignment`, `validate:glb` y `validate:pwa` OK,

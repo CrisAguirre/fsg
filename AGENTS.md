@@ -226,21 +226,67 @@ Definición de terminado:
 - **Segundo modelo 3D propio integrado: `tg-629-pasta` (`F53`, 2026-12-08):**
   montura **TG 629 Pasta** (`DBK-7216B 54 □ 19 - 139`, cat-eye en acetato
   cristal humo translúcido con alma metálica plateada interna en varillas y
-  plaquetas moldeadas). Exportada a `../output/tg-629-pasta.glb` y
-  `public/glasses/models/tg-629-pasta.glb` (**78.5 KB**, 9 mallas, 4 348
-  triángulos, sin Draco/meshopt ni cristales horneados; escena fuente en
-  `../mcp 3D Gen/TG_629_Pasta_3D.blend`, ficha en
-  `../mcp 3D Gen/pipeline/spec_tg_629_pasta.json`). Medidas: `A = 54.0 mm`,
-  `B = 39.0 mm`, `D = 19.0 mm`, `patilla = 139.0 mm`, `ancho_total = 144.3 mm`.
-  Registrada en `manifest.json` (`frameMaterials: ["Frame_Crystal_Smoke_Acetate"]`,
-  `lensContours` de 26 puntos por ojo, licencia `CC-BY-4.0`), `LICENSES.md`,
-  `canonicalFrames.js` (`F53: "tg-629-pasta"`, catálogo canónico en **24
-  monturas / 8 formas**), preview `900×600` en
-  `public/frames/previews/tg-629-pasta.jpg` y `public/sw.js` en `v9`. En
-  `Catalogo.jsx` se añadió el filtro `Cat-Eye` y se actualizó la query de
-  previews a `?v=2026-12-08-3q`. Gate: `oxlint`/`eslint`/`stylelint`/`typecheck`
-  **0**, `vitest` **137/137**, `validate:glb` (**8 formas / 24 modelos**),
-  `validate:pwa` OK y `build` OK (`683 ms`).
+  plaquetas moldeadas).
+  - **Proceso en Blender vía MCP (`execute_blender_code`):** medición de la
+    silueta frontal sobre la fotografía de referencia (`679×262 px`,
+    `aspect 0.3859`), lectura de medidas ópticas impresas en lente (`A = 54.0 mm`,
+    `D = 19.0 mm`, `patilla = 139.0 mm`; `B = 39.0 mm`, `ancho_total = 144.3 mm`),
+    construcción de aros esculpidos por BMesh con bisel superior alado y curva
+    Catmull-Rom de 52 puntos, puente integrado, plaquetas moldeadas y varillas
+    translúcidas con bisagra y alma metálica (`Core_Silver_Metal`) visibles en
+    su interior. Frente hacia `−Y` (`+Z` en glTF), origen en centro óptico y
+    verificación visual por render EEVEE frontal y 3/4.
+  - **Archivos y registro:** exportada a `../output/tg-629-pasta.glb` y
+    `public/glasses/models/tg-629-pasta.glb` (**78.5 KB**, 9 mallas, 4 348
+    triángulos, sin Draco/meshopt ni cristales horneados; escena fuente en
+    `../mcp 3D Gen/TG_629_Pasta_3D.blend`, ficha en
+    `../mcp 3D Gen/pipeline/spec_tg_629_pasta.json`). Registrada en
+    `manifest.json` (`frameMaterials: ["Frame_Crystal_Smoke_Acetate"]`,
+    `lensContours` de 26 puntos por ojo, licencia `CC-BY-4.0`), `LICENSES.md`,
+    `canonicalFrames.js` (`F53: "tg-629-pasta"`, catálogo canónico en **24
+    monturas / 8 formas**), preview `900×600` en
+    `public/frames/previews/tg-629-pasta.jpg` y `public/sw.js` en `v9`. En
+    `Catalogo.jsx` se añadió el filtro `Cat-Eye` y se actualizó la query de
+    previews a `?v=2026-12-08-3q`.
+
+- **Ajustes exclusivos de vista móvil y tablet (`≤ 1024 px`, 2026-12-08):**
+  sin modificar el diseño de escritorio:
+  - **Paso 4 (`Scanner.css`):** `.scanner__montage` pasa a `display: grid` y
+    `.lensctl` deja de ser `position: absolute` para ubicarse debajo de la foto
+    con texto `#f8fafc` legible y `.lensctl__panel` al `100 %`; `.frameadjust`
+    pasa a 2 columnas en tablet y 1 en móvil (`≤ 700 px`) con sliders a ancho
+    completo y `.framecolor__swatch:not(.framecolor__swatch--auto)` a `28×28 px`
+    sin comprimir el botón `Auto`.
+  - **Paso 3 (`Scanner.css`):** `.report__visual` pasa a `1fr` para que la
+    fotografía original y las **dos fotos generadas** ocupen el `100 %` del
+    ancho; `.report__frames` pasa a 3 columnas en tablet y 2 en móvil.
+  - **Acordeón (`StepGallery.css`):** `.step-gallery__content` sube de `62vh`
+    a `74vh` en `≤ 1024 px`.
+  - **Verificación Playwright (`vite preview`):** `scrollWidth === innerWidth`
+    en `390×844` y `768×1024`, `.report__shot` al `100 %` del ancho en Paso 3 y
+    `noOverlap: true` entre `.scanner__zoomwrap` y `.lensctl` en Paso 4.
+
+- **Mejora de realismo y texturas PBR vía Blender MCP y Three.js (2026-12-08):**
+  - **Motor en tiempo real (las 24 monturas):** `surfaceTextures.js` sube de
+    `256 px` a **`512 px`**, incorpora cepillado metálico de doble frecuencia con
+    anisotropía `0.85`, carey multicapa y acetato laminar pulido con
+    `specularIntensity = 0.78` (`0.24` en mate). `studioEnvironment.js` añade
+    tira diagonal de *catchlight* y piso oscuro `#020306` para definir biseles
+    sin lavar el carey.
+  - **Auditoría y mejora por lote en Blender MCP (`../output/`):** se auditaron
+    los 22 GLB previos y se procesaron en Blender **11 modelos** que tenían `0`
+    o mapas PBR incompletos (`aviador-red`, `wayfarer-moscot`,
+    `wayfarer-plastic`, `rimless`, `rimless-gold`, `rimless-titanium`,
+    `rectangular-cam`, `rectangular-cam2`, `cuadrado`, `wayfarer-rims` y
+    `aviador`), sanitizando nodos de mallas vacías dejadas por
+    `strip_lens_meshes.mjs` al importar. Se empaquetaron mapas `Roughness` +
+    `Normal` (sin `baseColorTexture` para preservar el tintado dinámico de
+    `applyFrameTint`), sombreado suave (`use_smooth = True`) y plaquetas
+    translúcidas; quedan en `../output/` pendientes de aprobación para
+    reemplazar en `public/glasses/`.
+  - **Gate tras los últimos cambios:** `oxlint`/`eslint`/`stylelint`/`typecheck`
+    **0**, `vitest` **137/137** (21 archivos), `validate:glb` (**8 formas / 24
+    modelos**), `validate:pwa` OK y `build` OK (`674 ms`, `Scanner` `96.31 kB`).
 
 - **Producción verificada tras el despliegue (2026-12-08):** el frontend
   `grupoprismavision.vercel.app` sirve `index-CdK0UdxU.js` /

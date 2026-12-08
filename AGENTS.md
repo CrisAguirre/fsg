@@ -853,6 +853,11 @@ volcánicos. Sirve como patrón de lectura del JSON de análisis, **no** se
 reutiliza para gafas: un marco exige aros, puente, patillas, plaquetas y
 contornos reales.
 
+**Bootstrap del workspace 3D:** `C:\Users\USUARIO\Desktop\mcp 3D Gen\AGENTS.md`
+resume para Antigravity los prerrequisitos (registro del MCP con `uv`,
+add-on activo, puerto 9876, primer paso) y remite aquí como contrato. Si el
+agente abre esa carpeta en lugar del repo, ese es el archivo que debe leer.
+
 ### 7.3 Flujo obligatorio (4 fases con checkpoint)
 
 **Fase 0 · Ficha técnica antes de modelar**
@@ -979,3 +984,66 @@ python "C:\Users\USUARIO\Desktop\mcp 3D Gen\pipeline\analizar_imagen.py" `
 
 Cada entrega de modelo termina con el checklist de §7.5 completo y un reporte
 de entrega; sin commit: el commit y el deploy los hace el usuario.
+
+### 7.7 Lo que Antigravity resuelve por su cuenta
+
+Estas tareas no dependen de OpenCode ni del usuario. Si no se hacen, el modelo
+no sale aunque el contrato esté claro.
+
+**A · Puesta en marcha (una vez por sesión)**
+
+1. Registrar el MCP en su propio cliente con
+   `uv.exe --directory "…\blender_mcp\mcp" run blender-mcp` y comprobarlo con
+   `get_blendfile_summary_datablocks` o `get_objects_summary`. Si falla, revisar
+   add-on y puerto antes de seguir.
+2. Instalar el add-on desde `addon_build\mcp-1.0.0.zip`, ejecutar
+   `enable_online_access.py` y fijar host/puerto `9876`.
+3. Mantener Blender abierto en modo interactivo: `execute_blender_code` necesita
+   la instancia viva (las variantes `*_for_cli` abren un proceso aparte).
+4. Empezar cada montura con una escena limpia y el `.blend` guardado; no modelar
+   sobre archivos con restos de pruebas anteriores.
+
+**B · Contexto y alcance**
+
+5. Localizar en el repo `public/glasses/manifest.json`, `LICENSES.md`,
+   `src/lib/canonicalFrames.js`, `public/frames/previews` y `thumbs`, y
+   confirmar si el trabajo es **modelo nuevo** (exige frame en el backend,
+   mapeo `Fxx → modelo` y decidir qué forma ocupa) o **reemplazo** (conserva
+   F-id y las medidas A/B/D del catálogo).
+6. Validar la imagen antes de analizarla: frontal o 3/4, resolución, reflejos,
+   lentes puestos. Si no sirve para el contorno, decidir entre reconstruirlo por
+   simetría o pedir otra vista al usuario.
+7. Proponer A/B/D y ancho total antes de exportar. Si son estimados, dejarlo
+   escrito y pedir aprobación; no exportar medidas sin respaldo.
+
+**C · Ejecución**
+
+8. Correr el análisis, revisar el JSON y los paneles, y escribir la spec de la
+   montura (`pipeline/spec_<modelo>.json` o nota equivalente) con medidas,
+   forma, material, contornos y supuestos.
+9. Modelar, exportar y registrar según §7.3.
+10. Generar preview 3/4 y thumb, y probar en el probador con una foto real; el
+    viewport de Blender no valida escala ni anclaje.
+
+**D · Cierre**
+
+11. Ejecutar el gate completo de §7.3 fase 4 y adjuntar resultados.
+12. Reportar y pedir aprobación de medidas, licencia y publicación. Sin commit
+    ni deploy.
+13. Si hubo reemplazo, respaldar el `.blend` y el GLB anterior, y subir
+    `version`, el `?v=` de previews y la versión de `public/sw.js` cuando cambien
+    assets cacheados.
+
+**Autonomía vs. aprobación**
+
+| Decide sola | Requiere aprobación del usuario |
+|---|---|
+| Topología, biseles, UVs, nombres de materiales y cámara de preview | A/B/D y ancho total finales |
+| Orden de operaciones y estructura del `.blend` | Forma del catálogo y F-id asignado |
+| Reconstruir el contorno por simetría | Licencia del modelo |
+| Cuantizar el GLB si no rompe nada | Reemplazo de un GLB existente |
+| Nombre de archivo y versión interna | Publicación en catálogo / deploy |
+
+**Si algo bloquea** (MCP sin conexión, imagen inservible, medida sin respaldo,
+licencia dudosa): no inventar datos; detenerse y reportar el bloqueo con la
+evidencia de la herramienta o del error.

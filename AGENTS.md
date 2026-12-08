@@ -223,6 +223,25 @@ Definición de terminado:
     `test:pwa` (**1/1**; nota: en Windows con proxy local `HTTP_PROXY` se limpió
     la variable para `webServer` de Playwright).
 
+- **Segundo modelo 3D propio integrado: `tg-629-pasta` (`F53`, 2026-12-08):**
+  montura **TG 629 Pasta** (`DBK-7216B 54 □ 19 - 139`, cat-eye en acetato
+  cristal humo translúcido con alma metálica plateada interna en varillas y
+  plaquetas moldeadas). Exportada a `../output/tg-629-pasta.glb` y
+  `public/glasses/models/tg-629-pasta.glb` (**78.5 KB**, 9 mallas, 4 348
+  triángulos, sin Draco/meshopt ni cristales horneados; escena fuente en
+  `../mcp 3D Gen/TG_629_Pasta_3D.blend`, ficha en
+  `../mcp 3D Gen/pipeline/spec_tg_629_pasta.json`). Medidas: `A = 54.0 mm`,
+  `B = 39.0 mm`, `D = 19.0 mm`, `patilla = 139.0 mm`, `ancho_total = 144.3 mm`.
+  Registrada en `manifest.json` (`frameMaterials: ["Frame_Crystal_Smoke_Acetate"]`,
+  `lensContours` de 26 puntos por ojo, licencia `CC-BY-4.0`), `LICENSES.md`,
+  `canonicalFrames.js` (`F53: "tg-629-pasta"`, catálogo canónico en **24
+  monturas / 8 formas**), preview `900×600` en
+  `public/frames/previews/tg-629-pasta.jpg` y `public/sw.js` en `v9`. En
+  `Catalogo.jsx` se añadió el filtro `Cat-Eye` y se actualizó la query de
+  previews a `?v=2026-12-08-3q`. Gate: `oxlint`/`eslint`/`stylelint`/`typecheck`
+  **0**, `vitest` **137/137**, `validate:glb` (**8 formas / 24 modelos**),
+  `validate:pwa` OK y `build` OK (`683 ms`).
+
 - **Producción verificada tras el despliegue (2026-12-08):** el frontend
   `grupoprismavision.vercel.app` sirve `index-CdK0UdxU.js` /
   `index-VCcZTZTl.css` (commit `654654`) con el acordeón full-bleed, las

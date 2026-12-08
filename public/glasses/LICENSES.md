@@ -32,6 +32,7 @@ materiales); la geometría original no se edita en disco.
 | Wayfarer | `wayfarer-plastic` | `models/wayfarer-plastic.glb` | `plastic_sunglasses.glb` | Pendiente de atribución | PENDIENTE | 0.83 MB |
 | Wayfarer | `wayfarer-rims` | `models/wayfarer-rims.glb` | `wayfarer_sunglasses_eyeglasses_rims.glb` | Pendiente de atribución | PENDIENTE | 1.98 MB |
 | Cat-Eye | `cat-eye-metal-rose` | `models/cat-eye-metal-rose.glb` | Modelado original (F52) | Grupo Prisma Visión | CC-BY-4.0 | 0.32 MB |
+| Cat-Eye | `tg-629-pasta` | `models/tg-629-pasta.glb` | Modelado original (TG 629 Pasta / F53) | Grupo Prisma Visión | CC-BY-4.0 | 0.08 MB |
 | Rimless | `rimless` | `rimless.glb` | `eyeglasses_specs.glb` | Pendiente de atribución | PENDIENTE | 14.42 MB |
 | Rimless | `rimless-gold` | `models/rimless-gold.glb` | `eyeglasses_specs_gold.glb` | Pendiente de atribución | PENDIENTE | 15.45 MB |
 | Rimless | `rimless-titanium` | `models/rimless-titanium.glb` | `titanium_plain_frame_glass (1).glb` | Pendiente de atribución | PENDIENTE | 4.38 MB |

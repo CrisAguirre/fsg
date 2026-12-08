@@ -1,7 +1,7 @@
 // Catálogo canónico: una montura por cada GLB de `public/glasses/models`.
 //
 // El backend conserva el inventario histórico (64 referencias), pero la app
-// solo muestra y recomienda las 23 monturas que tienen modelo 3D propio. El
+// solo muestra y recomienda las 24 monturas que tienen modelo 3D propio. El
 // mapeo es explícito para garantizar que cada GLB aparezca exactamente una vez
 // y que ningún frame de otras fuentes se cuele en catálogo, escáner o informe.
 export const CANONICAL_MODEL_BY_FRAME = Object.freeze({
@@ -32,8 +32,9 @@ export const CANONICAL_MODEL_BY_FRAME = Object.freeze({
   F43: "wayfarer-orange",
   F44: "wayfarer",
   F45: "wayfarer-rims",
-  // Cat-Eye (1)
+  // Cat-Eye (2)
   F52: "cat-eye-metal-rose",
+  F53: "tg-629-pasta",
   // Rimless (3)
   F57: "rimless",
   F58: "rimless-gold",

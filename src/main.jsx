@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import { ThemeProvider } from './context/ThemeContext'
 import ErrorBoundary from './components/ui/ErrorBoundary.jsx'
+import AppBackground from './components/layout/AppBackground.jsx'
 import UpdatePrompt from './components/ui/UpdatePrompt.jsx'
 import { registerServiceWorker } from './lib/pwa.js'
 import './index.css'
@@ -23,6 +24,7 @@ createRoot(document.getElementById('root')).render(
     <ThemeProvider>
       <BrowserRouter>
         <ErrorBoundary>
+          <AppBackground />
           <AppRoutes />
         </ErrorBoundary>
       </BrowserRouter>

@@ -538,7 +538,8 @@
       "scale": 1,
       "lensOpacity": 0.16,
       "lensMaterials": [
-        "vidrio.001"
+        "vidrio.001",
+        "Material.002"
       ],
       "frameMaterials": [
         "Metal",

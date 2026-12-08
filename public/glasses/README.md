@@ -26,7 +26,9 @@ respaldo: si un modelo no carga, la UI avisa y no dibuja un sustituto.
 - `rot`: rotación en grados `[x, y, z]` para orientar el modelo hacia la cámara.
 - `y`: desplazamiento vertical en unidades de IPD.
 - `scale` / `targetWidth`: ajuste de tamaño; `targetWidth` tiene prioridad.
-- `lensMaterials` / `lensOpacity`: materiales de cristal y su transparencia base.
+- `lensMaterials` / `lensOpacity`: nombres históricos de los materiales de
+  cristal; la geometría del lente se retiró de los GLB y la app la genera con
+  los controles de color/intensidad/opacidad.
 - `frameMaterials` / `frameColor`: materiales del marco que se recolorean.
 - `source`, `title`, `author`, `author_url`, `source_url`, `license` y
   `modified`: atribución y trazabilidad.

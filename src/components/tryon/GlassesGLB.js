@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { clone as cloneWithSkeleton } from "three/addons/utils/SkeletonUtils.js";
 import { frameColorHex, frameMaterialProfile, isDarkColor, lensKind, LENS_KIND } from "./frameStyle.js";
 import { lensPreset, mixLensColor } from "./lensStyle.js";
-import { applySurfaceDetail, getSurfaceTextures } from "./surfaceTextures.js";
+import { applySurfaceDetail } from "./surfaceTextures.js";
 import { setupStudioEnvironment, disposeStudioEnvironment, addStudioLights } from "./studioEnvironment.js";
 import { loadGlbManifest } from "../../lib/glbModels.js";
 
@@ -140,6 +140,99 @@ function lensTint(tint, baseOpacity) {
 }
 
 /**
+ * Silueta del lente según la forma de la montura. Se construye en un cuadrado
+ * de 1 × 1 y luego se escala al tamaño óptico real.
+ */
+function lensShape(forma) {
+  const shape = new THREE.Shape();
+  if (forma === "redondo" || forma === "oval") {
+    shape.absellipse(0, 0, 0.5, 0.5, 0, Math.PI * 2, false, 0);
+    return shape;
+  }
+  if (forma === "aviador") {
+    shape.moveTo(-0.5, 0.28);
+    shape.quadraticCurveTo(-0.46, 0.5, 0, 0.5);
+    shape.quadraticCurveTo(0.46, 0.5, 0.5, 0.28);
+    shape.quadraticCurveTo(0.48, -0.12, 0.14, -0.48);
+    shape.quadraticCurveTo(0, -0.56, -0.14, -0.48);
+    shape.quadraticCurveTo(-0.48, -0.12, -0.5, 0.28);
+    return shape;
+  }
+  // Rectangular, cuadrado y wayfarer: rectángulo redondeado.
+  const r = 0.18;
+  shape.moveTo(-0.5 + r, -0.5);
+  shape.lineTo(0.5 - r, -0.5);
+  shape.quadraticCurveTo(0.5, -0.5, 0.5, -0.5 + r);
+  shape.lineTo(0.5, 0.5 - r);
+  shape.quadraticCurveTo(0.5, 0.5, 0.5 - r, 0.5);
+  shape.lineTo(-0.5 + r, 0.5);
+  shape.quadraticCurveTo(-0.5, 0.5, -0.5, 0.5 - r);
+  shape.lineTo(-0.5, -0.5 + r);
+  shape.quadraticCurveTo(-0.5, -0.5, -0.5 + r, -0.5);
+  return shape;
+}
+
+/** Medidas del lente en unidades del modelo ya normalizado. */
+function lensLayout(frame, targetWidth, forma) {
+  const total = Number(frame?.ancho_total_mm) || 0;
+  const width = Number(frame?.A_mm) || 0;
+  const height = Number(frame?.B_mm) || 0;
+  const bridge = Number(frame?.D_mm) || 0;
+  if (total > 0 && width > 0 && height > 0) {
+    // Un pequeño inset evita que el lente transparente sobresalga del aro
+    // (los modelos no siempre respetan exactamente A/B del catálogo).
+    const curved = forma === "aviador" || forma === "redondo" || forma === "oval";
+    const insetH = curved ? 0.95 : forma === "wayfarer" ? 0.78 : 0.82;
+    const insetW = forma === "aviador" ? 0.97 : 0.96;
+    return {
+      lensW: targetWidth * (width / total) * insetW,
+      lensH: targetWidth * (height / total) * insetH,
+      cx: targetWidth * ((width + bridge) / 2 / total),
+      cy: curved ? 0 : targetWidth * (forma === "wayfarer" ? 0.045 : 0.012),
+    };
+  }
+  const lensW = targetWidth * 0.36;
+  const ratio = forma === "redondo" ? 1 : forma === "aviador" ? 0.72 : 0.64;
+  return { lensW, lensH: lensW * ratio, cx: targetWidth * 0.25, cy: 0 };
+}
+
+/**
+ * Lente recreado por la app: el GLB ya no trae cristal. Dos mallas planas con
+ * el color/intensidad/opacidad que luego ajusta `Frame3D.setLensStyle`.
+ */
+function buildGeneratedLenses(frame, entry, targetWidth, tint, forma) {
+  const layout = lensLayout(frame, targetWidth, forma);
+  const { color, opacity } = lensTint(tint, entry?.lensOpacity ?? 0.16);
+  const material = new THREE.MeshPhysicalMaterial({
+    color,
+    opacity,
+    transparent: true,
+    roughness: 0.03,
+    metalness: 0,
+    clearcoat: 1,
+    clearcoatRoughness: 0.08,
+    envMapIntensity: 1.25,
+    ior: 1.54,
+    iridescence: 0.3,
+    iridescenceIOR: 1.34,
+    iridescenceThicknessRange: [180, 380],
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const geometry = new THREE.ShapeGeometry(lensShape(forma), 32);
+  geometry.scale(layout.lensW, layout.lensH, 1);
+  const group = new THREE.Group();
+  for (const sign of [-1, 1]) {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(sign * layout.cx, layout.cy || 0, -0.012);
+    mesh.userData.isLens = true;
+    mesh.userData.generatedLens = true;
+    group.add(mesh);
+  }
+  return group;
+}
+
+/**
  * Promedio de luminancia de una textura de color base. Sirve para decidir si
  * el mapa horneado es casi negro: en ese caso el tinte del catálogo no se ve
  * (multiplicar por negro da negro) y conviene reemplazarlo conservando los
@@ -227,58 +320,6 @@ function cloneFrameMaterial(source, profile, colorHex, dropMap) {
   return m;
 }
 
-function applyLensTint(root, entry, tint) {
-  const wanted = new Set(entry?.lensMaterials || []);
-  if (!wanted.size) return;
-  const { color, opacity } = lensTint(tint, entry.lensOpacity);
-  const kind = lensKind(tint);
-  const glass = getSurfaceTextures("transparent");
-  root.traverse((o) => {
-    if (!o.isMesh) return;
-    const mats = Array.isArray(o.material) ? o.material : [o.material];
-    let changed = false;
-    const next = mats.map((m) => {
-      if (!m || !wanted.has(m.name)) return m;
-      let c = m.clone();
-      c = ensurePhysical(c);
-      c.color?.setHex(color);
-      // El texture horneado suele ser oscuro o un reflejo fijo: se quita el
-      // color base para que mande el tinte, pero se conserva el normal map
-      // (micro-ondulación del cristal) y el roughness map.
-      c.map = null;
-      c.alphaMap = null;
-      c.transparent = true;
-      c.opacity = opacity;
-      c.depthWrite = false;
-      if ("metalness" in c) c.metalness = 0;
-      if ("roughness" in c) c.roughness = 0.025;
-      if ("clearcoat" in c) {
-        c.clearcoat = 1;
-        c.clearcoatRoughness = 0.02;
-        if (!c.clearcoatNormalMap) {
-          c.clearcoatNormalMap = glass.clearcoatNormalMap;
-          c.clearcoatNormalScale = new THREE.Vector2(0.03, 0.03);
-        }
-      }
-      if ("ior" in c) c.ior = 1.54;
-      if ("specularIntensity" in c) c.specularIntensity = 1;
-      if ("specularColor" in c) c.specularColor = new THREE.Color(0xe6f7ff);
-      if ("envMapIntensity" in c) c.envMapIntensity = 1.85;
-      if ("iridescence" in c) {
-        // Simula el reflejo antirreflejo (AR verde-azulado) de lentes oftálmicos.
-        c.iridescence = kind === LENS_KIND.SUN ? 0.14 : 0.3;
-        c.iridescenceIOR = 1.34;
-        c.iridescenceThicknessRange = [180, 380];
-      }
-      c.userData = { ...c.userData, owned: true };
-      c.needsUpdate = true;
-      changed = true;
-      return c;
-    });
-    if (changed) o.material = Array.isArray(o.material) ? next : next[0];
-  });
-}
-
 /**
  * Aplica color y perfil PBR del catálogo a las mallas del armazón. Si el
  * manifest no declara `frameMaterials`, se tiñen todas las mallas que no sean
@@ -339,36 +380,6 @@ function findLensMeshes(root, entry) {
     if (mats.some((m) => m && wanted.has(m.name))) meshes.push(o);
   });
   return meshes;
-}
-
-/**
- * Caja de un conjunto de mallas en el espacio local de `root`.
- * `Box3.setFromObject` incluye hijos; las mallas de cristal no los tienen.
- */
-function boxOfMeshes(meshes) {
-  const box = new THREE.Box3();
-  for (const mesh of meshes) {
-    mesh.updateWorldMatrix(true, false);
-    box.union(new THREE.Box3().setFromObject(mesh));
-  }
-  return box;
-}
-
-/**
- * Algunos GLB declaran como cristal tornillos o bordes pequeños. Si entran en
- * la caja de centrado, desplazan la montura. Se conservan las superficies que
- * miden al menos el 40 % del cristal más ancho.
- */
-function mainLensMeshes(meshes) {
-  if (meshes.length < 2) return meshes;
-  const widths = meshes.map((mesh) => {
-    mesh.updateWorldMatrix(true, false);
-    const box = new THREE.Box3().setFromObject(mesh);
-    return box.isEmpty() ? 0 : box.max.x - box.min.x;
-  });
-  const max = Math.max(...widths);
-  if (!(max > 0)) return meshes;
-  return meshes.filter((_, i) => widths[i] >= max * 0.4);
 }
 
 /**
@@ -444,6 +455,11 @@ export function buildGlbGroup(scene, { targetWidth = DEFAULT_WIDTH, entry = null
   // armadura (p. ej. rectangular-cam2) se renderizan vacíos o colapsados.
   const model = cloneWithSkeleton(scene);
   model.updateMatrixWorld(true);
+  // El cristal ya no forma parte del modelo: si un GLB antiguo aún lo trae,
+  // se retira antes de medir para que solo quede el marco.
+  for (const mesh of findLensMeshes(model, entry)) {
+    mesh.parent?.remove(mesh);
+  }
   // Oculta cámaras/luces y mallas auxiliares sin material antes de medir.
   model.traverse((node) => {
     const o = /** @type {any} */ (node);
@@ -503,38 +519,42 @@ export function buildGlbGroup(scene, { targetWidth = DEFAULT_WIDTH, entry = null
   outer.updateMatrixWorld(true);
 
   box = boxOfVisibleMeshes(outer);
-  // Centrar por los cristales, no por la caja completa: las patillas y los
-  // tornillos pueden desplazar el centro óptico varios píxeles. Si el GLB no
-  // declara cristales, se mantiene el centrado por la caja completa.
-  const lensMeshes = mainLensMeshes(findLensMeshes(outer, entry));
-  const lensBox = lensMeshes.length ? boxOfMeshes(lensMeshes) : null;
-  const hasLensBox = !!(lensBox && !lensBox.isEmpty());
-  const center = hasLensBox
-    ? lensBox.getCenter(new THREE.Vector3())
-    : box.getCenter(new THREE.Vector3());
-  // Pivotar en el plano óptico de los cristales (z = 0) evita que al girar
-  // la cabeza (yaw) la montura se desplace lateralmente respecto a las pupilas.
-  const zAnchor = hasLensBox ? center.z : box.max.z - 0.08;
+  // Centrar por el frente óptico, no por la caja completa: las patillas y los
+  // tornillos pueden desplazar el centro varios píxeles. Al quitar el cristal
+  // del GLB ya no hay lensBox; el primer 22 % de profundidad da el frente real.
+  const scaledSize = box.getSize(new THREE.Vector3());
+  const frontAfter = new THREE.Box3();
+  const frontCutAfter = box.max.z - scaledSize.z * 0.22;
+  outer.traverse((o) => {
+    if (!(o instanceof THREE.Mesh) || !o.visible || !o.geometry?.attributes?.position) return;
+    const pos = o.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i += 1) {
+      tmpV.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+      if (tmpV.z >= frontCutAfter) frontAfter.expandByPoint(tmpV);
+    }
+  });
+  const center = (frontAfter.isEmpty() ? box : frontAfter).getCenter(new THREE.Vector3());
+  // Pivotar en el plano del frente (z ≈ 0) evita que al girar la cabeza (yaw)
+  // la montura se desplace lateralmente respecto a las pupilas.
+  const zAnchor = frontAfter.isEmpty() ? box.max.z - 0.08 : frontAfter.max.z - 0.06;
   outer.position.x -= center.x;
   outer.position.y -= center.y - (Number(entry?.y) || 0);
   outer.position.z -= zAnchor;
 
   applyFrameTint(outer, entry, frame);
-  applyLensTint(outer, entry, tint);
-  // Marca las mallas de cristal para que GlassesAR pueda ajustar color y
-  // opacidad en caliente desde los controles del lente.
-  for (const mesh of findLensMeshes(outer, entry)) mesh.userData.isLens = true;
   outer.traverse((o) => {
     if (o instanceof THREE.Mesh) o.userData.sharedGlb = true; // geometría/materiales del caché
   });
 
-  // Límite seguro de recorte trasero detrás de los cristales y bisagras para
-  // no mutilar el aro frontal en monturas curvas como `wayfarer` o `cuadrado`.
-  const lensMinLocalZ = hasLensBox ? lensBox.min.z - zAnchor : -0.14;
-  const clipBackZ = Math.max(-0.48, Math.min(-0.22, lensMinLocalZ - 0.16));
+  // Límite seguro de recorte trasero detrás del frente y las bisagras para no
+  // mutilar el aro frontal en monturas curvas como `wayfarer` o `cuadrado`.
+  const clipBackZ = Math.max(-0.48, Math.min(-0.22, -0.012 - 0.16));
 
   const root = new THREE.Group();
   root.add(outer);
+  // El lente lo recrea la app para las 22 monturas; el GLB solo aporta marco.
+  const forma = frame?.forma || entry?.forma || "rectangular";
+  root.add(buildGeneratedLenses(frame, entry, targetWidth, tint, forma));
   root.userData.glassesGlb = true;
   root.userData.clipBackZ = clipBackZ;
   return root;
@@ -543,7 +563,7 @@ export function buildGlbGroup(scene, { targetWidth = DEFAULT_WIDTH, entry = null
 /**
  * Render estático heredado (no usa pose facial). Mantiene la API anterior.
  */
-export async function renderGLB(canvas, { forma = "rectangular", ipdPx = 100, tint = "monofocal" } = {}) {
+export async function renderGLB(canvas, { forma = "rectangular", ipdPx = 100, tint = "monofocal", frame = null } = {}) {
   const loaded = await loadGlb(forma);
   if (!loaded) return false;
   const W = canvas.clientWidth || 640;
@@ -555,7 +575,7 @@ export async function renderGLB(canvas, { forma = "rectangular", ipdPx = 100, ti
   addStudioLights(scene);
   const cam = new THREE.OrthographicCamera(-W / 2, W / 2, H / 2, -H / 2, 1, 100);
   cam.position.set(0, 0, 10);
-  const group = buildGlbGroup(loaded.gltf.scene, { targetWidth: ipdPx, entry: loaded.entry, tint });
+  const group = buildGlbGroup(loaded.gltf.scene, { targetWidth: ipdPx, entry: loaded.entry, tint, frame });
   group.position.set(0, 0, 0);
   scene.add(group);
   renderer.render(scene, cam);

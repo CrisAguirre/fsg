@@ -145,7 +145,7 @@ npm run lint:eslint   # accesibilidad + hooks (0)
 npm run lint:css      # stylelint (0)
 npm run typecheck     # tsc --checkJs (0)
 npm test              # vitest (137)
-npm run test:e2e      # playwright (11; `npx playwright install chromium` la primera vez)
+npm run test:e2e      # playwright (12; `npx playwright install chromium` la primera vez)
 npm run build         # 0 errores y ningún chunk > 500 kB
 npm run test:pose     # 16/16 verificaciones numéricas
 npm run test:alignment # 19/19 anclas 2D/3D (iris + fallback)
@@ -186,6 +186,15 @@ Definición de terminado:
 
 ## 4. Estado verificado (2026-12-01)
 
+- **Lentes fuera del GLB y fondo global Ghost Fibers (2026-12-07):** se
+  eliminaron las primitivas de cristal de los 15 GLB que las declaraban con
+  `scripts/strip_lens_meshes.mjs`; `GlassesGLB` retira cualquier lente residual
+  y genera **dos lentes planos** por montura con la forma y medidas de A/B/D.
+  `setLensStyle` los recolorea y cambia opacidad en caliente (E2E `lens.spec.js`
+  verifica 2 lentes y el cambio de color/opacidad). Ghost Fibers pasó del loader
+  al **fondo global** (`components/layout/AppBackground.jsx` en `main.jsx`), por
+  lo que acompaña toda la app; el loader queda solo con logo/anel.
+
 - **Previews reales, aviso de color y auditoría de formas faciales (2026-12-07):**
   cada una de las 22 monturas canónicas usa un render de su propio GLB en
   `public/frames/previews/<modelo>.jpg` (catálogo, paso 2, probador e informe),
@@ -194,7 +203,7 @@ Definición de terminado:
   3D. Se auditaron las 7 formas faciales: frontend (`FORMAS`/etiquetas), selector
   de corrección y reanálisis con `/recommend`; backend `classify_face` valida los
   7 arquetipos (`23 passed`). Gate: `npm test` **137/137**, `test:e2e`
-  **11/11**, build OK, `validate:glb` **22 modelos / 7 formas**, PWA OK.
+  **12/12**, build OK, `validate:glb` **22 modelos / 7 formas**, PWA OK.
 
 - **Loader Ghost Fibers, home narrativo y catálogo canónico (2026-12-07):** el
   home centra título y descripción de qué hace la app y dónde está cada función;
@@ -205,7 +214,7 @@ Definición de terminado:
   `Piloto.css`. `canonicalFrames.js` limita catálogo, escáner, recomendaciones e
   informe a **22 monturas canónicas, una por GLB**, y descarta cualquier frame
   de otras fuentes (incluido F27 y cat-eye). Se eliminó el texto «Despertando el
-  servidor». Gate: `npm test` **135/135**, `test:e2e` **11/11**, build OK,
+  servidor». Gate: `npm test` **137/137**, `test:e2e` **12/12**, build OK,
   `validate:glb` **22 modelos / 7 formas**, `validate:pwa` OK.
 
 - **Home funcional y landing en `/informacion` (2026-12-07):** el home monta
@@ -219,8 +228,8 @@ Definición de terminado:
   Todas las monturas arrancan en **negro** (`DEFAULT_FRAME_COLOR` +
   `withFrameColor`): la vista inicial del probador, la sección «Ver monturas» y
   las dos fotos del informe; «Auto» recupera el color original del catálogo.
-  Gate: lint/ESLint/Stylelint/typecheck 0, `npm test` **135/135**,
-  `test:e2e` **11/11**, `build` OK, `validate:glb` **7 formas / 22 modelos**,
+  Gate: lint/ESLint/Stylelint/typecheck 0, `npm test` **137/137**,
+  `test:e2e` **12/12**, `build` OK, `validate:glb` **7 formas / 22 modelos**,
   `validate:pwa` OK. `npm audit`: 0 vulnerabilidades
   (`react-router-dom` 7.18.7, `vite` 8.4.1).
 
@@ -666,6 +675,9 @@ Definición de terminado:
   `SkeletonUtils.clone` en `buildGlbGroup`.
 - Añadir un modelo con `rot` sin validar: `redondo-small` necesitaba `-90°` en Y
   y salía de perfil. Revisar el GLB en el probador antes de sumarlo al pool.
+- Volver a hornear el lente en el GLB: los 22 modelos son solo marco; el cristal
+  lo genera `GlassesGLB` y lo controla `setLensStyle`. `buildGlbGroup` retira
+  cualquier malla de lente residual antes de medir.
 - Pasar la matriz facial de MediaPipe a `Matrix4.fromArray` sin transponer:
   llega en orden fila y Three.js la lee en columna, así que yaw/pitch/roll salen
   invertidos y la montura gira al revés (hasta ~20°). `poseFromMatrix` transpone

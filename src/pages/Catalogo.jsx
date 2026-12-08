@@ -15,6 +15,7 @@ const FORMAS = [
   { id: 'oval', label: 'Oval' },
   { id: 'aviador', label: 'Aviador' },
   { id: 'wayfarer', label: 'Wayfarer' },
+  { id: 'cat-eye', label: 'Cat-Eye' },
   { id: 'rimless', label: 'Rimless' },
 ];
 

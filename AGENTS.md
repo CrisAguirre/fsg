@@ -184,7 +184,44 @@ Definición de terminado:
 - [ ] Documentación actualizada.
 - [ ] Sin fotos ni claves reales en el diff.
 
-## 4. Estado verificado (2026-12-01)
+## 4. Estado verificado (2026-12-08)
+
+- **Primer modelo 3D propio integrado: `cat-eye-metal-rose` (`F52`, 2026-12-08):**
+  se completó el primer ciclo completo de **imagen → marco GLB** vía Blender 5.3 +
+  MCP de `mcp 3D Gen` (`uv.exe --directory "…\mcp 3D Gen\blender_mcp\mcp" run
+  blender-mcp` en `mcp_config.json` contra el add-on en `127.0.0.1:9876`):
+  - **Carpeta de salida y fuentes:** se creó `../output/` para los `.glb`
+    generados (`../output/cat-eye-metal-rose.glb`, **330.8 KB**, 15 mallas,
+    10 268 triángulos, sin Draco/meshopt ni cristales horneados); la escena
+    fuente vive en `../mcp 3D Gen/cat_eye_metal_rose_3D.blend` y la ficha
+    técnica/contornos en `../mcp 3D Gen/pipeline/spec_cat_eye_metal_rose.json`.
+  - **Construcción y materiales:** silueta cat-eye extraída por muestreo radial
+    de la vista frontal de referencia y suavizada con Catmull-Rom; frente hacia
+    `−Y` en Blender (`+Z` en glTF), origen en centro óptico (`rot: [0,0,0]`,
+    `y: 0`, `scale: 1`). Medidas estimadas: `A ≈ 50.5 mm`, `B ≈ 43.3 mm`,
+    `D ≈ 18.0 mm`, `ancho_total ≈ 134.8 mm`, `patilla ≈ 136.0 mm`. Cinco
+    materiales PBR (`Rim_Pink_Enamel`, `Frame_Gold_Metal`,
+    `Temple_RoseGold_Glitter` con textura 256×256 empaquetada,
+    `TempleTip_Pink_Acetate` y `NosePad_Clear_Silicone`); `frameMaterials`
+    restringido a `["Rim_Pink_Enamel"]` para conservar el bisel interno y
+    herrajes dorados al recolorear.
+  - **Registro en catálogo (`fsg`):** GLB copiado a
+    `public/glasses/models/cat-eye-metal-rose.glb`; entradas `cat-eye` y
+    `models.cat-eye-metal-rose` añadidas a `public/glasses/manifest.json` con
+    `lensContours` de 29 puntos por ojo extraídos de la abertura interna y
+    licencia `CC-BY-4.0` (`Grupo Prisma Visión`); atribución en
+    `public/glasses/LICENSES.md`; mapeo `F52: "cat-eye-metal-rose"` en
+    `src/lib/canonicalFrames.js` (catálogo canónico sube de 22 a **23
+    monturas** y **8/8 formas** completas); preview 3/4 `900×600` generada con
+    `renderGLB` en `public/frames/previews/cat-eye-metal-rose.jpg` y `public/sw.js`
+    actualizado a `v8`.
+  - **Gate ejecutado tras los cambios:** `oxlint` (**0**), `eslint` (**0**),
+    `stylelint` (**0**), `tsc --checkJs` (**0**), `vitest` (**137/137** en 21
+    archivos), `validate:glb` (**8 formas / 23 modelos**, 0 errores),
+    `validate:pwa` OK, `test:pose` (**16/16**), `test:alignment` (**19/19**),
+    `build` OK (`1.10 s`, `Scanner` `96.31 kB`), `test:e2e` (**14/14**) y
+    `test:pwa` (**1/1**; nota: en Windows con proxy local `HTTP_PROXY` se limpió
+    la variable para `webServer` de Playwright).
 
 - **Producción verificada tras el despliegue (2026-12-08):** el frontend
   `grupoprismavision.vercel.app` sirve `index-CdK0UdxU.js` /

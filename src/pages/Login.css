@@ -1,0 +1,104 @@
+.login {
+  min-height: 75vh;
+  display: grid;
+  place-items: center;
+  padding: 7rem 1rem 3rem;
+}
+
+.login__card {
+  width: min(100%, 440px);
+  padding: 2rem;
+  display: grid;
+  gap: 1rem;
+}
+
+.login__eyebrow {
+  justify-self: start;
+  padding: .25rem .6rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-glass);
+  color: var(--text-secondary);
+  font-size: .72rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.login__title {
+  margin: 0;
+  font-family: var(--font-display);
+  color: var(--text-heading);
+  font-size: clamp(1.6rem, 4vw, 2.1rem);
+}
+
+.login__lead {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: .92rem;
+  line-height: 1.55;
+}
+
+.login__form {
+  display: grid;
+  gap: .9rem;
+}
+
+.login__form label {
+  display: grid;
+  gap: .35rem;
+  color: var(--text-secondary);
+  font-size: .85rem;
+  font-weight: 600;
+}
+
+.login__form input {
+  min-height: 44px;
+  padding: .55rem .75rem;
+  border-radius: 10px;
+  border: 1px solid var(--input-border);
+  background: var(--input-bg);
+  color: var(--input-color);
+  font: inherit;
+}
+
+.login__form input:focus {
+  outline: none;
+  border-color: var(--border-accent);
+}
+
+.login__error {
+  margin: 0;
+  color: var(--danger, #dc2626);
+  font-size: .85rem;
+}
+
+.login__session {
+  display: grid;
+  gap: .8rem;
+}
+
+.login__session p {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.login__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.login__back {
+  justify-self: start;
+  margin-top: .25rem;
+  color: var(--text-secondary);
+  font-size: .86rem;
+}
+
+.login__back:hover {
+  color: var(--text-heading);
+}
+
+[data-connection="light"] .login__card {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}

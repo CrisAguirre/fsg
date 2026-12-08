@@ -7,6 +7,7 @@ const Scanner = lazy(() => import('./pages/Scanner.jsx'))
 const Landing = lazy(() => import('./pages/Landing.jsx'))
 const Catalogo = lazy(() => import('./pages/Catalogo.jsx'))
 const Piloto = lazy(() => import('./pages/Piloto.jsx'))
+const Login = lazy(() => import('./pages/Login.jsx'))
 const Creditos3D = lazy(() => import('./pages/Creditos3D.jsx'))
 
 export default function AppRoutes() {
@@ -20,6 +21,7 @@ export default function AppRoutes() {
         <Route path="/informacion" element={<Landing />} />
         <Route path="/catalogo" element={<Catalogo />} />
         <Route path="/piloto" element={<Piloto />} />
+        <Route path="/login" element={<Login />} />
         <Route path="/creditos-3d" element={<Creditos3D />} />
       </Routes>
     </Suspense>

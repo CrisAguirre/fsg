@@ -213,5 +213,21 @@ export const sendFeedback = (data) =>
     body: JSON.stringify(data),
   });
 
+export const authLogin = (username, password) =>
+  req("/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username, password }),
+  });
+
+export const authMe = (token) =>
+  req("/auth/me", { headers: { Authorization: `Bearer ${token}` } });
+
+export const authLogout = (token) =>
+  req("/auth/logout", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
 export { API_URL };
 

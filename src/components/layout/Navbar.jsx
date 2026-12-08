@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTheme } from '../../context/useTheme';
 import { useConnectionQuality } from '../../hooks/useConnectionQuality.js';
+import { getAuthUser } from '../../lib/auth.js';
 import './Navbar.css';
 
 const MODE_LABEL = { auto: 'Auto', light: 'Ligero', full: 'Completo' };
@@ -8,6 +10,7 @@ const MODE_LABEL = { auto: 'Auto', light: 'Ligero', full: 'Completo' };
 function Navbar() {
   const { toggleTheme, isDark, logo } = useTheme();
   const { preference, setLightweight } = useConnectionQuality();
+  const [authUser] = useState(() => getAuthUser());
   const mode = preference === null ? 'auto' : preference ? 'light' : 'full';
   const nextMode = mode === 'auto' ? 'light' : mode === 'light' ? 'full' : 'auto';
   const modeTitle = {
@@ -40,6 +43,7 @@ function Navbar() {
         <ul className="navbar__links">
           <li><Link to="/catalogo">Catálogo</Link></li>
           <li><Link to="/informacion">Información</Link></li>
+          <li><Link to="/login">{authUser ? 'Sesión' : 'Acceso'}</Link></li>
         </ul>
 
         <div className="navbar__actions">

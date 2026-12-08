@@ -79,7 +79,6 @@ src/
 ├── components/ui/ErrorBoundary.jsx # red de seguridad con logo + recarga
 ├── components/ui/UpdatePrompt.jsx  # aviso de versión nueva del PWA (SW en espera)
 ├── components/scanner/
-│   ├── FeedbackBox.jsx            # voto 1-5★
 │   ├── FrameAdjust.jsx            # ajuste fino: Tamaño/Altura/Lados/Girar/Inclinación/Orientación
 │   ├── FrameStrip.jsx             # tira de monturas recomendadas sobre la foto
 │   ├── LenteDot.jsx               # muestra de tinte
@@ -145,7 +144,7 @@ npm run lint:eslint   # accesibilidad + hooks (0)
 npm run lint:css      # stylelint (0)
 npm run typecheck     # tsc --checkJs (0)
 npm test              # vitest (137)
-npm run test:e2e      # playwright (12; `npx playwright install chromium` la primera vez)
+npm run test:e2e      # playwright (13; `npx playwright install chromium` la primera vez)
 npm run build         # 0 errores y ningún chunk > 500 kB
 npm run test:pose     # 16/16 verificaciones numéricas
 npm run test:alignment # 19/19 anclas 2D/3D (iris + fallback)
@@ -155,7 +154,7 @@ npm run test:pwa      # build + SW registrado + shell offline (vite preview)
 
 # Backend
 cd ..\Glassescanner-backend
-.\.venv\Scripts\python.exe -m pytest -q   # 38/38
+.\.venv\Scripts\python.exe -m pytest -q   # 65/65
 ```
 
 Auditoría ampliada (Fase 4 cerrada; ejecutarla al tocar backend):
@@ -180,11 +179,22 @@ Definición de terminado:
 - [ ] `build` sin warnings de tamaño (Three.js queda en chunks diferidos).
 - [ ] `test:pose`, `test:alignment`, `validate:glb` y `validate:pwa` en verde.
 - [ ] `npm run test:pwa` en verde si se tocó el service worker o el manifiesto.
-- [ ] `pytest` en verde si se tocó backend (38/38, cobertura ≥90 %).
+- [ ] `pytest` en verde si se tocó backend (65/65, cobertura ≥90 %).
 - [ ] Documentación actualizada.
 - [ ] Sin fotos ni claves reales en el diff.
 
 ## 4. Estado verificado (2026-12-01)
+
+- **Login opcional admin/gpv26\* y limpieza de feedback (2026-12-07):** el
+  backend crea en Mongo `users` el usuario `admin` con hash PBKDF2-SHA256 y
+  sesiones opacas de 12 h (`/auth/login`, `/auth/me`, `/auth/logout`); si Mongo
+  no responde usa un almacén en memoria. El frontend añade `/login`, guarda el
+  token en `sessionStorage` y muestra **Acceso/Sesión** en el navbar; no bloquea
+  ninguna función pública. Se retiró la sección «¿La explicación te ayudó a
+  decidir?» de monturas recomendadas y su `FeedbackBox`. Remapeo semántico:
+  John Lennon → modelo `redondo`, Wayfarer Ícono → `wayfarer-plastic`, con
+  previews y contornos correctos. Gate: `npm test` **137/137**, `test:e2e`
+  **13/13**, backend **65/65**, Ruff 0, build y validate:glb/PWA OK.
 
 - **Lentes fuera del GLB y sin fondo animado (2026-12-07):** se eliminaron las
   primitivas de cristal de los 15 GLB que las declaraban con
@@ -644,6 +654,9 @@ Definición de terminado:
 - Subir a producción un clasificador ML sin validación externa.
 - Añadir un GLB sin licencia comercial y sin atribución.
 - Guardar fotos o datos biométricos sin consentimiento explícito.
+- Publicar el login con la contraseña por defecto `gpv26*`: cámbiala con
+  `AUTH_ADMIN_PASSWORD` en Render. El login actual es opcional y no sustituye
+  todavía la autorización `X-Admin-Key` de las rutas administrativas.
 - Volver a `except: pass` en rutas con I/O: los fallos deben quedar en logs
   (`logger.warning(..., exc_info=True)` o `logger.exception`).
 - Dimensionar el armazón solo con métricas: la cámara en vivo debe arrancar con

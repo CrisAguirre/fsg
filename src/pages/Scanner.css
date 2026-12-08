@@ -18,6 +18,7 @@
 }
 .scanner__sub { color: var(--text-secondary); }
 .scanner__consent { display: flex; gap: .6rem; padding: 1rem; align-items: flex-start; color: var(--text-secondary); }
+.scanner__topbar { display: flex; justify-content: flex-end; }
 .scanner__physical { padding: 1.4rem; display: grid; gap: .8rem; }
 .scanner__physical h2 { margin: 0; color: var(--text-heading); font-size: 1.15rem; }
 .scanner__physical p { margin: 0; color: var(--text-secondary); }

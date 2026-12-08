@@ -33,6 +33,25 @@ test("el escaneo no avanza sin aceptar el consentimiento", async ({ page }) => {
   await expect(capture).toBeEnabled();
 });
 
+test("la galería tiene 6 pasos y permite volver o reiniciar", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".step-gallery__panel")).toHaveCount(6);
+  await expect(page.locator(".step-gallery__panel.is-active")).toContainText("Consentimiento");
+
+  await page.locator(".scanner__consent input[type=checkbox]").check();
+  await page.getByRole("button", { name: "Acepto y continuar" }).click();
+  await expect(page.locator(".step-gallery__panel.is-active")).toContainText("Cámara y foto");
+
+  await page.getByRole("button", { name: /Abrir paso 1: Consentimiento/ }).click();
+  await expect(page.locator(".step-gallery__panel.is-active")).toContainText("Consentimiento");
+  await page.getByRole("button", { name: /Abrir paso 2: Cámara y foto/ }).click();
+  await expect(page.locator(".step-gallery__panel.is-active")).toContainText("Cámara y foto");
+
+  await page.getByRole("button", { name: /Reiniciar prueba/ }).click();
+  await expect(page.locator(".step-gallery__panel.is-active")).toContainText("Consentimiento");
+  await expect(page.locator(".scanner__consent input[type=checkbox]")).not.toBeChecked();
+});
+
 test("la landing informativa vive en /informacion", async ({ page }) => {
   await page.goto("/informacion");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(/Escaneo Facial/i);

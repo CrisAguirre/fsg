@@ -6,8 +6,7 @@ const STEPS = [
   { n: 3, title: "Informe", image: "/frames/previews/redondo.jpg?v=2026-12-07-3q" },
   { n: 4, title: "Monturas", image: "/frames/previews/wayfarer.jpg?v=2026-12-07-3q" },
   { n: 5, title: "Prueba física", image: "/frames/previews/rimless-gold.jpg?v=2026-12-07-3q" },
-  { n: 6, title: "Ajuste", image: "/frames/previews/cuadrado.jpg?v=2026-12-07-3q" },
-  { n: 7, title: "Probador 3D", image: "/frames/previews/oval-specs.jpg?v=2026-12-07-3q" },
+  { n: 6, title: "Probador 3D", image: "/frames/previews/oval-specs.jpg?v=2026-12-07-3q" },
 ];
 
 /**
@@ -33,7 +32,7 @@ export default function StepGallery({
             {isActive ? (
               <div className="step-gallery__active">
                 <header className="step-gallery__header">
-                  <span className="step-gallery__eyebrow">Paso {step.n} de 7</span>
+                  <span className="step-gallery__eyebrow">Paso {step.n} de {STEPS.length}</span>
                   <h2>{step.title}</h2>
                 </header>
                 <div className="step-gallery__content">{children}</div>

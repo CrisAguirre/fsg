@@ -144,7 +144,7 @@ npm run lint:eslint   # accesibilidad + hooks (0)
 npm run lint:css      # stylelint (0)
 npm run typecheck     # tsc --checkJs (0)
 npm test              # vitest (137)
-npm run test:e2e      # playwright (13; `npx playwright install chromium` la primera vez)
+npm run test:e2e      # playwright (14; `npx playwright install chromium` la primera vez)
 npm run build         # 0 errores y ningún chunk > 500 kB
 npm run test:pose     # 16/16 verificaciones numéricas
 npm run test:alignment # 19/19 anclas 2D/3D (iris + fallback)
@@ -185,13 +185,13 @@ Definición de terminado:
 
 ## 4. Estado verificado (2026-12-01)
 
-- **Galería acordeón de 7 pasos en el home (2026-12-07):** `StepGallery` envuelve
-  el flujo en 7 paneles expandibles. El 1 contiene título, explicación y
+- **Galería acordeón de 6 pasos en el home (2026-12-07):** `StepGallery` envuelve
+  el flujo en 6 paneles expandibles. El 1 contiene título, explicación y
   consentimiento; al aceptar se desbloquea el 2 (cámara/foto), tras el análisis
-  el 3 (informe/ver monturas), el 4 (monturas), el 5 (prueba física), el 6
-  (escaneo/ajuste) y el 7 (probador 3D). Los paneles bloqueados muestran candado
-  y los desbloqueados se pueden reabrir. El pie de acciones y el borrado siguen
-  fuera de la galería.
+  el 3 (informe/ver monturas), el 4 (monturas), el 5 (prueba física y ajuste) y
+  el 6 (probador 3D). Los paneles bloqueados muestran candado y los
+  desbloqueados se reabren con un toque. El botón **Reiniciar prueba** está
+  arriba; se retiró «Volver al resumen» del pie.
 
 - **Previews 3/4 con patas abiertas y F18 sin lente horneado (2026-12-07):**
   `renderGLB` usa una cámara con `far` amplio para no recortar la profundidad
@@ -210,7 +210,7 @@ Definición de terminado:
   decidir?» de monturas recomendadas y su `FeedbackBox`. Remapeo semántico:
   John Lennon → modelo `redondo`, Wayfarer Ícono → `wayfarer-plastic`, con
   previews y contornos correctos. Gate: `npm test` **137/137**, `test:e2e`
-  **13/13**, backend **65/65**, Ruff 0, build y validate:glb/PWA OK.
+  **14/14**, backend **65/65**, Ruff 0, build y validate:glb/PWA OK.
 
 - **Lentes fuera del GLB y sin fondo animado (2026-12-07):** se eliminaron las
   primitivas de cristal de los 15 GLB que las declaraban con

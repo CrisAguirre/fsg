@@ -57,8 +57,9 @@ export default function Scanner() {
   // Fase del asistente. El home arranca directamente en la captura con el
   // consentimiento inline; la landing informativa vive en /informacion.
   const [phase, setPhase] = useState("capture"); // capture|hub|report|catalog|captureFit|fitReport|tryon
-  const [panel, setPanel] = useState(1); // panel activo de la galería (1..7)
+  const [panel, setPanel] = useState(1); // panel activo de la galería (1..6)
   const [maxPanel, setMaxPanel] = useState(1); // máximo panel desbloqueado
+  const [fitStarted, setFitStarted] = useState(false);
   const [consent, setConsent] = useState(false);
   const [tab, setTab] = useState("camara"); // camara | subir
 
@@ -375,9 +376,9 @@ export default function Scanner() {
     hub: 3,
     report: 3,
     catalog: 4,
-    captureFit: 6,
-    fitReport: 6,
-    tryon: 7,
+    captureFit: 5,
+    fitReport: 5,
+    tryon: 6,
   };
 
   function go(next) {
@@ -406,9 +407,10 @@ export default function Scanner() {
     if (next <= 2) setPhase("capture");
     else if (next === 3) setPhase(metrics ? "hub" : "capture");
     else if (next === 4) setPhase("catalog");
-    else if (next === 5) setPhase("catalog");
-    else if (next === 6) setPhase(fitMetrics ? "fitReport" : "captureFit");
-    else if (next === 7) setPhase("tryon");
+    else if (next === 5) {
+      if (!fitStarted) setPhase("catalog");
+      else setPhase(fitMetrics ? "fitReport" : "captureFit");
+    } else if (next === 6) setPhase("tryon");
   }
 
   /** Abre el informe y lanza en paralelo los montajes de las mejores monturas. */
@@ -624,8 +626,8 @@ export default function Scanner() {
         setScanMeta({ at: new Date().toISOString(), source: sourceLabel(tab) });
         saveLastScan(m, sorted, m.face_shape);
         setPhase("fitReport");
-        setPanel(6);
-        setMaxPanel((current) => Math.max(current, 6));
+        setPanel(5);
+        setMaxPanel((current) => Math.max(current, 5));
       } else {
         setMetrics(m);
         setDetectedShape(m.face_shape);
@@ -661,6 +663,7 @@ export default function Scanner() {
   }
 
   async function handleScanFit(customFile = null) {
+    setFitStarted(true);
     const targetId = fitFrameId || tryId || recs[0]?.frame_id || frames[0]?.id || "";
     if (targetId && !fitFrameId) {
       setFitFrameId(targetId);
@@ -687,6 +690,7 @@ export default function Scanner() {
     try { sessionStorage.removeItem("gs_last_scan"); } catch { /* noop */ }
     fetch(`${API_URL}/analyze/photo`, { method: "DELETE" }).catch(() => { });
     setConsent(false);
+    setFitStarted(false);
     setPhase("capture");
     setPanel(1);
     setMaxPanel(1);
@@ -725,6 +729,12 @@ export default function Scanner() {
             {connectionLabel}: se reducen las fotos y el canvas para ahorrar datos.
           </p>
         ) : null}
+
+        <div className="scanner__topbar">
+          <button type="button" className="btn btn--glass btn--sm" onClick={erasePhoto}>
+            ↺ Reiniciar prueba
+          </button>
+        </div>
 
         <StepGallery active={panel} maxPanel={maxPanel} onSelect={selectPanel}>
           {panel === 1 && (
@@ -796,7 +806,7 @@ export default function Scanner() {
           </>
         )}
 
-        {panel === 5 && (
+        {panel === 5 && phase !== "captureFit" && phase !== "fitReport" && (
           <section className="glass scanner__panel scanner__physical">
             <h2>Prueba con una montura real</h2>
             <p>
@@ -808,10 +818,7 @@ export default function Scanner() {
               <button
                 type="button"
                 className="btn btn--primary"
-                onClick={() => {
-                  setMaxPanel((current) => Math.max(current, 6));
-                  handleScanFit();
-                }}
+                onClick={() => handleScanFit()}
               >
                 Escanear con montura
               </button>
@@ -822,7 +829,7 @@ export default function Scanner() {
                 type="button"
                 className="btn btn--glass"
                 onClick={() => {
-                  setMaxPanel((current) => Math.max(current, 7));
+                  setMaxPanel((current) => Math.max(current, 6));
                   go("tryon");
                 }}
               >
@@ -832,7 +839,7 @@ export default function Scanner() {
           </section>
         )}
 
-        {panel === 6 && phase === "captureFit" && (
+        {panel === 5 && phase === "captureFit" && (
           <>
             <div className="glass scanner__fitbar">
               <div>
@@ -888,7 +895,7 @@ export default function Scanner() {
           </>
         )}
 
-        {panel === 7 && phase === "tryon" && (
+        {panel === 6 && phase === "tryon" && (
           <TryOnStudio
             frames={frames}
             tryRef={tryRef}
@@ -951,7 +958,7 @@ export default function Scanner() {
           />
         )}
 
-        {panel === 6 && phase === "fitReport" && (
+        {panel === 5 && phase === "fitReport" && (
           <ScanReport
             mode="fit"
             metrics={fitMetrics}
@@ -1222,13 +1229,8 @@ export default function Scanner() {
           </div>
         )}
 
-        {panel > 1 && panel !== 7 && (
+        {panel > 1 && panel !== 6 && (
           <div className="scanner__row scanner__footer-actions">
-            {phase !== "catalog" && phase !== "report" && phase !== "fitReport" && (
-              <button type="button" className="btn btn--glass btn--sm" onClick={() => go("hub")} disabled={!metrics}>
-                ← Volver al resumen
-              </button>
-            )}
             <button type="button" className="btn btn--glass btn--sm" onClick={erasePhoto}>
               🗑 Borrar mis fotos y empezar de nuevo
             </button>

@@ -29,6 +29,7 @@ import ModelPicker from "../components/scanner/ModelPicker.jsx";
 import ScanCapture from "../components/scanner/ScanCapture.jsx";
 import PhotoTips from "../components/scanner/PhotoTips.jsx";
 import ScanReport from "../components/scanner/ScanReport.jsx";
+import StepGallery from "../components/scanner/StepGallery.jsx";
 import StepCards from "../components/scanner/StepCards.jsx";
 import TryOnStudio from "../components/scanner/TryOnStudio.jsx";
 import { lensPreset, normalizeLensStyle } from "../components/tryon/lensStyle.js";
@@ -56,6 +57,8 @@ export default function Scanner() {
   // Fase del asistente. El home arranca directamente en la captura con el
   // consentimiento inline; la landing informativa vive en /informacion.
   const [phase, setPhase] = useState("capture"); // capture|hub|report|catalog|captureFit|fitReport|tryon
+  const [panel, setPanel] = useState(1); // panel activo de la galería (1..7)
+  const [maxPanel, setMaxPanel] = useState(1); // máximo panel desbloqueado
   const [consent, setConsent] = useState(false);
   const [tab, setTab] = useState("camara"); // camara | subir
 
@@ -360,11 +363,52 @@ export default function Scanner() {
     }
   }, [phase, tab, startCamera]);
 
+  // Al desbloquear un panel, el foco visual vuelve al inicio de la galería.
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    const content = document.querySelector(".step-gallery__content");
+    if (content) content.scrollTop = 0;
+  }, [panel]);
+
+  const PANEL_BY_PHASE = {
+    capture: 2,
+    hub: 3,
+    report: 3,
+    catalog: 4,
+    captureFit: 6,
+    fitReport: 6,
+    tryon: 7,
+  };
+
   function go(next) {
     if (["hub", "report", "fitReport", "tryon"].includes(next)) stopCamera();
     if (next === "report" || next === "fitReport") setLiveOn(false);
     setError("");
     setPhase(next);
+    const nextPanel = PANEL_BY_PHASE[next];
+    if (nextPanel) {
+      setPanel(nextPanel);
+      const unlock = next === "catalog" ? 5 : nextPanel;
+      setMaxPanel((current) => Math.max(current, unlock));
+    }
+  }
+
+  function acceptConsent() {
+    setConsent(true);
+    setPhase("capture");
+    setPanel(2);
+    setMaxPanel((current) => Math.max(current, 2));
+  }
+
+  function selectPanel(next) {
+    if (next > maxPanel) return;
+    setPanel(next);
+    if (next <= 2) setPhase("capture");
+    else if (next === 3) setPhase(metrics ? "hub" : "capture");
+    else if (next === 4) setPhase("catalog");
+    else if (next === 5) setPhase("catalog");
+    else if (next === 6) setPhase(fitMetrics ? "fitReport" : "captureFit");
+    else if (next === 7) setPhase("tryon");
   }
 
   /** Abre el informe y lanza en paralelo los montajes de las mejores monturas. */
@@ -580,6 +624,8 @@ export default function Scanner() {
         setScanMeta({ at: new Date().toISOString(), source: sourceLabel(tab) });
         saveLastScan(m, sorted, m.face_shape);
         setPhase("fitReport");
+        setPanel(6);
+        setMaxPanel((current) => Math.max(current, 6));
       } else {
         setMetrics(m);
         setDetectedShape(m.face_shape);
@@ -587,6 +633,8 @@ export default function Scanner() {
         setRecs(sorted);
         saveLastScan(m, sorted, m.face_shape);
         setPhase("hub");
+        setPanel(3);
+        setMaxPanel((current) => Math.max(current, 3));
       }
     } catch (e) {
       const status = Number(e?.status) || 0;
@@ -638,7 +686,10 @@ export default function Scanner() {
     resetReportTryOn();
     try { sessionStorage.removeItem("gs_last_scan"); } catch { /* noop */ }
     fetch(`${API_URL}/analyze/photo`, { method: "DELETE" }).catch(() => { });
+    setConsent(false);
     setPhase("capture");
+    setPanel(1);
+    setMaxPanel(1);
   }
 
   function downloadEvidence() {
@@ -663,28 +714,11 @@ export default function Scanner() {
     } catch { /* noop */ }
   }
 
-  const step = phase === "tryon" ? 0 : phase === "capture" ? 1 : phase === "hub" || phase === "report" || phase === "catalog" ? 2 : 3;
-
   return (
     <>
       <HomeBoot />
       <Navbar />
       <div className="container scanner">
-        <header className="scanner__hero">
-          <h1>Escáner Facial <span className="text-gradient">Grupo Prisma Visión</span></h1>
-          <p className="scanner__sub scanner__hero-copy">
-            Todo empieza aquí: acepta el consentimiento y activa la cámara o sube una
-            foto. En esta misma pantalla verás tu análisis facial, las monturas
-            recomendadas, el probador 3D y el informe descargable. También puedes
-            explorar todas las monturas desde el menú Catálogo. La foto se procesa
-            solo para este análisis y no se almacena en el servidor.
-          </p>
-          <p className="scanner__hero-note">
-            <span aria-hidden="true">🎨</span>
-            Podrás cambiar el color del marco y del lente en tiempo real al ver el
-            montaje o al abrir la cámara del probador 3D.
-          </p>
-        </header>
         {lightweight ? (
           <p className="scanner__sub">
             <span className="tag tag--highlight">Modo ligero</span>{" "}
@@ -692,25 +726,59 @@ export default function Scanner() {
           </p>
         ) : null}
 
-        {phase !== "tryon" && (
-          <ol className="scanner__steps" aria-label="Pasos del escaneo">
-            <li className={step >= 1 ? "is-active" : ""}>1 · Escaneo facial</li>
-            <li className={step >= 2 ? "is-active" : ""}>2 · Informe y monturas</li>
-            <li className={step >= 3 ? "is-active" : ""}>3 · Escaneo con montura</li>
-          </ol>
-        )}
+        <StepGallery active={panel} maxPanel={maxPanel} onSelect={selectPanel}>
+          {panel === 1 && (
+            <>
+              <header className="scanner__hero">
+                <h1>Escáner Facial <span className="text-gradient">Grupo Prisma Visión</span></h1>
+                <p className="scanner__sub scanner__hero-copy">
+                  Todo empieza aquí: acepta el consentimiento y activa la cámara o sube
+                  una foto. En esta misma pantalla verás tu análisis facial, las
+                  monturas recomendadas, el probador 3D y el informe descargable.
+                  También puedes explorar todas las monturas desde el menú Catálogo.
+                  La foto se procesa solo para este análisis y no se almacena en el
+                  servidor.
+                </p>
+                <p className="scanner__hero-note">
+                  <span aria-hidden="true">🎨</span>
+                  Podrás cambiar el color del marco y del lente en tiempo real al ver
+                  el montaje o al abrir la cámara del probador 3D.
+                </p>
+              </header>
+              <section className="glass scanner__panel scanner__consent-panel">
+                <h3>Consentimiento informado</h3>
+                <label className="scanner__consent">
+                  <input
+                    type="checkbox"
+                    required
+                    checked={consent}
+                    onChange={(e) => setConsent(e.target.checked)}
+                  />
+                  Acepto el tratamiento de mi imagen para el análisis facial y el
+                  probador virtual (dato sensible, Ley 1581/2012). La foto se procesa
+                  para este análisis y no se almacena en el servidor; el resultado es
+                  orientativo.
+                </label>
+                <div className="scanner__row">
+                  <button
+                    type="button"
+                    className="btn btn--primary"
+                    disabled={!consent}
+                    onClick={acceptConsent}
+                  >
+                    Acepto y continuar
+                  </button>
+                  <button type="button" className="btn btn--glass" onClick={() => go("tryon")}>
+                    🕶️ Probar monturas sin escanear
+                  </button>
+                </div>
+              </section>
+            </>
+          )}
 
-        {phase === "capture" && (
-          <>
-            <section className="glass scanner__panel scanner__consent-panel">
-              <label className="scanner__consent">
-                <input type="checkbox" required checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-                Acepto el tratamiento de mi imagen para el análisis facial y el probador virtual (dato
-                sensible, Ley 1581/2012). La foto se procesa para este análisis y no se almacena en el
-                servidor; el resultado es orientativo.
-              </label>
-            </section>
-            <PhotoTips />
+          {panel === 2 && (
+            <>
+              <PhotoTips />
             <ScanCapture
               tab={tab}
               onTab={(t) => { setTab(t); if (t === "subir") stopCamera(); }}
@@ -725,15 +793,46 @@ export default function Scanner() {
               onUpload={(e) => onUpload(e, "scan")}
               hint="Escaneo del rostro sin monturas: centra tu cara de frente y con buena luz."
             />
-            <div className="scanner__row">
-              <button type="button" className="btn btn--glass btn--sm" onClick={() => go("tryon")}>
-                🕶️ Probar monturas sin escanear
-              </button>
-            </div>
           </>
         )}
 
-        {phase === "captureFit" && (
+        {panel === 5 && (
+          <section className="glass scanner__panel scanner__physical">
+            <h2>Prueba con una montura real</h2>
+            <p>
+              Elige una montura del paso 4, póntela físicamente y escanea tu rostro
+              con ella puesta. Mediremos el centrado, el apoyo nasal y el ajuste real
+              antes de abrir el probador 3D.
+            </p>
+            <div className="scanner__row">
+              <button
+                type="button"
+                className="btn btn--primary"
+                onClick={() => {
+                  setMaxPanel((current) => Math.max(current, 6));
+                  handleScanFit();
+                }}
+              >
+                Escanear con montura
+              </button>
+              <button type="button" className="btn btn--glass" onClick={() => selectPanel(4)}>
+                ← Volver a monturas
+              </button>
+              <button
+                type="button"
+                className="btn btn--glass"
+                onClick={() => {
+                  setMaxPanel((current) => Math.max(current, 7));
+                  go("tryon");
+                }}
+              >
+                Abrir probador 3D
+              </button>
+            </div>
+          </section>
+        )}
+
+        {panel === 6 && phase === "captureFit" && (
           <>
             <div className="glass scanner__fitbar">
               <div>
@@ -775,7 +874,7 @@ export default function Scanner() {
           </>
         )}
 
-        {phase === "hub" && (
+        {panel === 3 && phase === "hub" && (
           <>
             <StepCards
               recsCount={recs.length}
@@ -789,7 +888,7 @@ export default function Scanner() {
           </>
         )}
 
-        {phase === "tryon" && (
+        {panel === 7 && phase === "tryon" && (
           <TryOnStudio
             frames={frames}
             tryRef={tryRef}
@@ -831,7 +930,7 @@ export default function Scanner() {
           />
         )}
 
-        {phase === "report" && (
+        {panel === 3 && phase === "report" && (
           <ScanReport
             mode="scan"
             metrics={metrics}
@@ -852,7 +951,7 @@ export default function Scanner() {
           />
         )}
 
-        {phase === "fitReport" && (
+        {panel === 6 && phase === "fitReport" && (
           <ScanReport
             mode="fit"
             metrics={fitMetrics}
@@ -866,12 +965,22 @@ export default function Scanner() {
           />
         )}
 
-        {phase === "catalog" && (
+        {panel === 4 && phase === "catalog" && (
           <>
             <div className="glass scanner__panel">
               <div className="scanner__row" style={{ justifyContent: "space-between" }}>
                 <b>Monturas recomendadas ({recs.length})</b>
                 <div className="scanner__row">
+                  <button
+                    type="button"
+                    className="btn btn--primary btn--sm"
+                    onClick={() => {
+                      setPanel(5);
+                      setMaxPanel((current) => Math.max(current, 5));
+                    }}
+                  >
+                    Probar con montura real
+                  </button>
                   <button type="button" className="btn btn--glass btn--sm" onClick={() => go("hub")}>
                     ← Volver
                   </button>
@@ -1099,6 +1208,7 @@ export default function Scanner() {
             )}
           </>
         )}
+        </StepGallery>
 
         {phase !== "tryon" && loading && <p className="scanner__loading" role="status">{loading}</p>}
         {phase !== "tryon" && error && (
@@ -1112,7 +1222,7 @@ export default function Scanner() {
           </div>
         )}
 
-        {phase !== "capture" && phase !== "tryon" && (
+        {panel > 1 && panel !== 7 && (
           <div className="scanner__row scanner__footer-actions">
             {phase !== "catalog" && phase !== "report" && phase !== "fitReport" && (
               <button type="button" className="btn btn--glass btn--sm" onClick={() => go("hub")} disabled={!metrics}>

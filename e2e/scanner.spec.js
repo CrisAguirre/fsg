@@ -9,6 +9,7 @@ test.beforeEach(async ({ page }) => {
 async function llegarAlResumen(page) {
   await page.goto("/");
   await page.locator(".scanner__consent input[type=checkbox]").check();
+  await page.getByRole("button", { name: "Acepto y continuar" }).click();
   await page.getByRole("button", { name: /Subir foto/ }).click();
   await page.locator('input[type="file"]').setInputFiles("public/frames/rectangular.jpg");
   await expect(page.locator(".scanner__hub")).toBeVisible();
@@ -18,16 +19,16 @@ test("el escaneo no avanza sin aceptar el consentimiento", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(/Escáner Facial/i);
 
+  const accept = page.getByRole("button", { name: "Acepto y continuar" });
+  await expect(accept).toBeDisabled();
+  await page.locator(".scanner__consent input[type=checkbox]").check();
+  await expect(accept).toBeEnabled();
+  await accept.click();
+
   const start = page.getByRole("button", { name: "Activar cámara" });
   const capture = page.getByRole("button", { name: "Capturar rostro" });
-  await expect(start).toBeDisabled();
-  await expect(capture).toBeDisabled();
-
-  await page.locator(".scanner__consent input[type=checkbox]").check();
   await expect(start).toBeEnabled();
-  // Capturar sigue bloqueado hasta que la cámara está realmente encendida.
   await expect(capture).toBeDisabled();
-
   await start.click();
   await expect(capture).toBeEnabled();
 });

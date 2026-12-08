@@ -185,6 +185,14 @@ Definición de terminado:
 
 ## 4. Estado verificado (2026-12-01)
 
+- **Galería acordeón de 7 pasos en el home (2026-12-07):** `StepGallery` envuelve
+  el flujo en 7 paneles expandibles. El 1 contiene título, explicación y
+  consentimiento; al aceptar se desbloquea el 2 (cámara/foto), tras el análisis
+  el 3 (informe/ver monturas), el 4 (monturas), el 5 (prueba física), el 6
+  (escaneo/ajuste) y el 7 (probador 3D). Los paneles bloqueados muestran candado
+  y los desbloqueados se pueden reabrir. El pie de acciones y el borrado siguen
+  fuera de la galería.
+
 - **Previews 3/4 con patas abiertas y F18 sin lente horneado (2026-12-07):**
   `renderGLB` usa una cámara con `far` amplio para no recortar la profundidad
   de la montura al girarla; las previews se generan en 3/4 (900×600) y muestran

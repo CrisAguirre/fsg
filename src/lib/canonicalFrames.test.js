@@ -8,13 +8,13 @@ import {
   isCanonicalFrameId,
 } from "./canonicalFrames.js";
 
-describe("catálogo canónico de 22 GLB", () => {
-  it("declara exactamente 22 monturas, una por modelo", () => {
+describe("catálogo canónico de 23 GLB", () => {
+  it("declara exactamente 23 monturas, una por modelo", () => {
     const models = Object.keys(manifest.models).filter((id) => !id.startsWith("_"));
     const mapped = Object.values(CANONICAL_MODEL_BY_FRAME);
-    expect(CANONICAL_FRAME_IDS).toHaveLength(22);
-    expect(models).toHaveLength(22);
-    expect(new Set(mapped).size).toBe(22);
+    expect(CANONICAL_FRAME_IDS).toHaveLength(23);
+    expect(models).toHaveLength(23);
+    expect(new Set(mapped).size).toBe(23);
     expect([...mapped].sort()).toEqual([...models].sort());
   });
 

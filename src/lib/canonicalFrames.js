@@ -14,21 +14,23 @@ export const CANONICAL_MODEL_BY_FRAME = Object.freeze({
   // Cuadrado (2)
   F09: "cuadrado",
   F10: "cuadrado-black",
-  // Redondo (3)
-  F17: "redondo",
-  F18: "redondo-black",
-  F19: "redondo-small",
+  // Redondo (3): John Lennon usa el modelo redondo completo; el pequeño queda
+  // en una ficha secundaria.
+  F17: "redondo-black",
+  F18: "redondo-small",
+  F19: "redondo",
   // Oval (1)
   F25: "oval-specs",
   // Aviador (3)
   F33: "aviador",
   F34: "aviador-red",
   F35: "aviador-orange",
-  // Wayfarer (5)
-  F41: "wayfarer",
+  // Wayfarer (5): el ícono usa el modelo wayfarer real; el slim queda con el
+  // marco de varilla fina.
+  F41: "wayfarer-plastic",
   F42: "wayfarer-moscot",
   F43: "wayfarer-orange",
-  F44: "wayfarer-plastic",
+  F44: "wayfarer",
   F45: "wayfarer-rims",
   // Rimless (3)
   F57: "rimless",
@@ -62,7 +64,7 @@ export function canonicalizeFrames(frames) {
     const model = CANONICAL_MODEL_BY_FRAME[id];
     // La foto de producto se sustituye por un render del GLB real para que
     // catálogo, paso 2, probador e informe muestren exactamente esa montura.
-    const preview = `/frames/previews/${model}.jpg`;
+    const preview = `/frames/previews/${model}.jpg?v=2026-12-07-lens`;
     return [{ ...frame, modelo: model, preview_url: preview, imagen_url: preview }];
   });
 }

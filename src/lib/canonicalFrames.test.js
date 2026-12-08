@@ -30,8 +30,8 @@ describe("catálogo canónico de 22 GLB", () => {
     expect(out.map((f) => f.id)).toEqual(["F01", "F02"]);
     expect(out[0].modelo).toBe("rectangular");
     expect(out[1].modelo).toBe("rectangular-metal");
-    expect(out[0].preview_url).toBe("/frames/previews/rectangular.jpg");
-    expect(out[0].imagen_url).toBe("/frames/previews/rectangular.jpg");
+    expect(out[0].preview_url).toContain("/frames/previews/rectangular.jpg");
+    expect(out[0].imagen_url).toContain("/frames/previews/rectangular.jpg");
   });
 
   it("filtra recomendaciones a las 22 monturas canónicas", () => {

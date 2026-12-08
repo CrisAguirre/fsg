@@ -50,10 +50,15 @@ function normalizeEntry(modelId, raw) {
   if (!raw) return null;
   const forma = raw.forma || modelId;
   const file = String(raw.file || `${forma}.glb`);
+  const baseUrl = file.startsWith("/") ? file : `/glasses/${file}`;
+  // Los GLB conservan el nombre al cambiar geometría; la query evita que el
+  // service worker o la caché HTTP sigan sirviendo el modelo anterior.
+  const version = String(raw.version || raw.modified || "");
+  const url = version ? `${baseUrl}?v=${encodeURIComponent(version)}` : baseUrl;
   return {
     id: modelId,
     forma,
-    url: file.startsWith("/") ? file : `/glasses/${file}`,
+    url,
     rot: Array.isArray(raw.rot) ? raw.rot : [0, 0, 0],
     y: Number(raw.y) || 0,
     targetWidth: Number(raw.targetWidth) || null,
@@ -159,7 +164,17 @@ function lensShape(forma) {
     shape.quadraticCurveTo(-0.48, -0.12, -0.5, 0.28);
     return shape;
   }
-  // Rectangular, cuadrado y wayfarer: rectángulo redondeado.
+  if (forma === "wayfarer") {
+    // Fondo curvado: el rectángulo plano dejaba un borde visible dentro del aro.
+    shape.moveTo(-0.5, 0.12);
+    shape.quadraticCurveTo(-0.48, 0.5, 0, 0.5);
+    shape.quadraticCurveTo(0.48, 0.5, 0.5, 0.12);
+    shape.quadraticCurveTo(0.46, -0.32, 0.12, -0.48);
+    shape.quadraticCurveTo(0, -0.54, -0.12, -0.48);
+    shape.quadraticCurveTo(-0.46, -0.32, -0.5, 0.12);
+    return shape;
+  }
+  // Rectangular y cuadrado: rectángulo redondeado.
   const r = 0.18;
   shape.moveTo(-0.5 + r, -0.5);
   shape.lineTo(0.5 - r, -0.5);
@@ -192,9 +207,9 @@ function lensLayout(frame, targetWidth, forma) {
       cy: curved ? 0 : targetWidth * (forma === "wayfarer" ? 0.045 : 0.012),
     };
   }
-  const lensW = targetWidth * (forma === "redondo" ? 0.31 : 0.36);
-  const ratio = forma === "redondo" ? 1 : forma === "aviador" ? 0.72 : 0.64;
-  return { lensW, lensH: lensW * ratio, cx: targetWidth * 0.25, cy: 0 };
+  const lensW = targetWidth * (forma === "redondo" ? 0.42 : 0.36);
+  const ratio = forma === "redondo" ? 1 : forma === "aviador" ? 0.72 : forma === "wayfarer" ? 0.58 : 0.64;
+  return { lensW, lensH: lensW * ratio, cx: targetWidth * 0.25, cy: forma === "wayfarer" ? targetWidth * 0.01 : 0 };
 }
 
 /**
@@ -227,10 +242,15 @@ function buildGeneratedLenses(frame, entry, targetWidth, tint, forma) {
   if (Array.isArray(contours) && contours.length === 2) {
     for (const contour of contours) {
       if (!Array.isArray(contour) || contour.length < 3) continue;
+      // Se expande ~4 % alrededor de su centro para que el borde quede bajo el
+      // aro y no aparezca una línea de separación al girar la cabeza.
+      const cx = contour.reduce((sum, p) => sum + Number(p[0]), 0) / contour.length;
+      const cy = contour.reduce((sum, p) => sum + Number(p[1]), 0) / contour.length;
+      const expand = 1.04;
       const shape = new THREE.Shape();
       contour.forEach(([x, y], index) => {
-        const px = Number(x) * targetWidth;
-        const py = Number(y) * targetWidth;
+        const px = (cx + (Number(x) - cx) * expand) * targetWidth;
+        const py = (cy + (Number(y) - cy) * expand) * targetWidth;
         if (index === 0) shape.moveTo(px, py);
         else shape.lineTo(px, py);
       });
@@ -247,7 +267,7 @@ function buildGeneratedLenses(frame, entry, targetWidth, tint, forma) {
 
   const layout = lensLayout(frame, targetWidth, forma);
   const geometry = new THREE.ShapeGeometry(lensShape(forma), 32);
-  geometry.scale(layout.lensW, layout.lensH, 1);
+  geometry.scale(layout.lensW * 1.04, layout.lensH * 1.04, 1);
   for (const sign of [-1, 1]) {
     const mesh = new THREE.Mesh(geometry, material);
     mesh.position.set(sign * layout.cx, layout.cy || 0, -0.012);

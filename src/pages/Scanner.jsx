@@ -17,7 +17,6 @@ import { canonicalizeFrames } from "../lib/canonicalFrames.js";
 import { normalizeImageFile } from "../lib/imageUtils.js";
 import { lensCompatibility } from "../lib/lensCompatibility.js";
 import { loadFramesWithModels } from "../lib/glbModels.js";
-import FeedbackBox from "../components/scanner/FeedbackBox.jsx";
 import { useReportTryOn } from "../hooks/useReportTryOn.js";
 import ScannerMetrics from "../components/scanner/ScannerMetrics.jsx";
 import TryOnDetail from "../components/scanner/TryOnDetail.jsx";
@@ -1098,7 +1097,6 @@ export default function Scanner() {
                 </button>
               </div>
             )}
-            <FeedbackBox metrics={metrics} top={recs[0]} />
           </>
         )}
 

@@ -10,7 +10,7 @@ import {
   lensPercentages,
   ratioInsights,
 } from "../../lib/compatibility.js";
-import { formaLabel } from "../../lib/faceLabels.js";
+import { FORMAS, formaLabel } from "../../lib/faceLabels.js";
 import { rankFrames } from "../../lib/frameRanking.js";
 
 const mm = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? `${Number(v).toFixed(1)} mm` : "—");
@@ -167,7 +167,10 @@ export default function ScanReport({
   tryOnError = "",
   tryOnRetryable = false,
   onRetryTryOns = null,
-  onClose,
+  onChangeShape = null,
+  loading = false,
+  inline = false,
+  onClose = null,
 }) {
   const data = useMemo(
     () => buildReport({ mode, metrics, detectedShape, recs, frames, scanMeta, frame, fitRec }),
@@ -179,21 +182,23 @@ export default function ScanReport({
   // el scroll del body para que no se muevan las dos capas a la vez y se
   // restaura al cerrar, dejando al usuario en el mismo punto del resumen.
   useEffect(() => {
+    if (inline) return undefined;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     if (overlayRef.current) overlayRef.current.scrollTop = 0;
     return () => {
       document.body.style.overflow = previous;
     };
-  }, []);
+  }, [inline]);
 
   useEffect(() => {
+    if (inline) return undefined;
     const onKey = (e) => {
       if (e.key === "Escape") onClose?.();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, inline]);
 
   function downloadJson() {
     try {
@@ -212,16 +217,24 @@ export default function ScanReport({
   const esAjuste = mode === "fit" && !!data.montura_evaluada;
 
   return (
-    <div className="report-overlay" role="dialog" aria-modal="true" aria-label="Informe del escaneo" ref={overlayRef}>
+    <div
+      className={`report-overlay${inline ? " report-overlay--inline" : ""}`}
+      role={inline ? undefined : "dialog"}
+      aria-modal={inline ? undefined : "true"}
+      aria-label="Informe del escaneo"
+      ref={overlayRef}
+    >
       <div className="report-toolbar">
         <div className="report-toolbar__title">
           <b>{esAjuste ? "Informe de ajuste" : "Informe del escaneo"}</b>
           <small>En PDF: elige “Guardar como PDF” en el diálogo de impresión.</small>
         </div>
         <div className="report-toolbar__actions">
-          <button type="button" className="btn btn--glass btn--sm" onClick={onClose}>
-            ← Volver al resumen
-          </button>
+          {!inline ? (
+            <button type="button" className="btn btn--glass btn--sm" onClick={onClose}>
+              ← Volver al resumen
+            </button>
+          ) : null}
           <button type="button" className="btn btn--glass btn--sm" onClick={downloadJson}>
             ⬇ JSON
           </button>
@@ -334,35 +347,41 @@ export default function ScanReport({
           )}
         </div>
 
-        <Section n="1" title="Datos del escaneo">
-          <table className="report__table">
-            <tbody>
-              <tr>
-                <th>Origen</th>
-                <td>{data.origen}</td>
-                <th>Forma detectada</th>
-                <td>{data.forma_detectada}</td>
-              </tr>
-              <tr>
-                <th>Forma confirmada</th>
-                <td>{data.forma_confirmada}</td>
-                <th>Índice de simetría</th>
-                <td>{data.simetria_pct} %</td>
-              </tr>
-              <tr>
-                <th>IPD estimada</th>
-                <td>{mm(data.medidas.ipd_mm)}</td>
-                <th>Ancho temporal</th>
-                <td>{mm(data.medidas.ancho_temporal_mm)}</td>
-              </tr>
-              <tr>
-                <th>Puente nasal</th>
-                <td>{mm(data.medidas.puente_nasal_mm)}</td>
-                <th>Zona de cejas</th>
-                <td>{metrics?.eyebrow_in_frame_zone ? "Despejada" : "Requiere atención"}</td>
-              </tr>
-            </tbody>
-          </table>
+        <Section n="1" title="Análisis morfométrico facial">
+          <div className="report__meta-row">
+            <span>Origen: <b>{data.origen}</b></span>
+            <span>Forma detectada: <b>{data.forma_detectada}</b></span>
+            <span>Forma confirmada: <b>{data.forma_confirmada}</b></span>
+            {mode === "scan" && onChangeShape ? (
+              <label className="report__shape-edit">
+                Corregir forma
+                <select
+                  value={metrics?.face_shape ?? "oval"}
+                  onChange={(event) => onChangeShape(event.target.value)}
+                  disabled={loading}
+                >
+                  {FORMAS.map((forma) => (
+                    <option key={forma} value={forma}>{forma}</option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+          </div>
+          <div className="report__metrics-grid">
+            <div><span>Índice de simetría</span><b>{data.simetria_pct} %</b></div>
+            <div><span>IPD estimada</span><b>{mm(data.medidas.ipd_mm)}</b></div>
+            <div><span>Ancho temporal</span><b>{mm(data.medidas.ancho_temporal_mm)}</b></div>
+            <div><span>Puente nasal</span><b>{mm(data.medidas.puente_nasal_mm)}</b></div>
+            <div><span>Largo / ancho</span><b>{num(metrics?.ratios?.largo_ancho)}</b></div>
+            <div><span>Zona de cejas</span><b>{metrics?.eyebrow_in_frame_zone ? "Despejada" : "Requiere atención"}</b></div>
+          </div>
+          <p className="report__lead">
+            Valores estimados a partir de una foto 2D. No sustituyen una medición
+            presencial en óptica.
+          </p>
+          {metrics?.warnings?.map((warning) => (
+            <p key={warning} className="report__warning">⚠ {warning}</p>
+          ))}
         </Section>
 
         <Section n="2" title="Composición y tipo de rostro">

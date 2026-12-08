@@ -12,7 +12,7 @@ async function llegarAlResumen(page) {
   await page.getByRole("button", { name: "Acepto y continuar" }).click();
   await page.getByRole("button", { name: /Subir foto/ }).click();
   await page.locator('input[type="file"]').setInputFiles("public/frames/rectangular.jpg");
-  await expect(page.locator(".scanner__hub")).toBeVisible();
+  await expect(page.locator(".report-doc")).toBeVisible();
 }
 
 test("el escaneo no avanza sin aceptar el consentimiento", async ({ page }) => {
@@ -58,23 +58,21 @@ test("la landing informativa vive en /informacion", async ({ page }) => {
   await expect(page.getByRole("link", { name: /Comenzar Escaneo/i })).toHaveAttribute("href", "/");
 });
 
-test("la foto subida lleva al resumen con las cuatro cards del flujo", async ({ page }) => {
+test("la foto subida muestra el informe directamente", async ({ page }) => {
   await llegarAlResumen(page);
 
-  await expect(page.locator(".scanner__stepcard")).toHaveCount(4);
-  await expect(page.locator(".scanner__stepcard--1")).toContainText("Informe del rostro");
-  await expect(page.locator(".scanner__stepcard--2")).toContainText("Monturas recomendadas");
-  await expect(page.locator(".scanner__stepcard--4")).toContainText("Probador virtual");
-
-  // El paso 3 es obligatorio pero queda bloqueado hasta probarse una montura.
-  const escanear = page.getByRole("button", { name: "Escanear con montura" });
-  await expect(escanear).toBeDisabled();
-  await expect(escanear).toHaveAttribute("title", /probaste una montura/i);
+  const doc = page.locator(".report-doc");
+  await expect(doc).toBeVisible();
+  await expect(doc).toContainText("Análisis morfométrico facial");
+  await expect(doc).toContainText("Forma confirmada");
+  await expect(page.getByRole("button", { name: "Ver monturas →" })).toBeVisible();
+  await expect(page.locator(".scanner__stepcard")).toHaveCount(0);
 });
 
-test("la cuarta card abre el probador virtual independiente", async ({ page }) => {
+test("el probador virtual independiente sigue disponible", async ({ page }) => {
   await llegarAlResumen(page);
-  await page.getByRole("button", { name: "Abrir probador" }).click();
+  await page.getByRole("button", { name: /Abrir paso 1: Consentimiento/ }).click();
+  await page.getByRole("button", { name: /Probar monturas sin escanear/ }).click();
 
   const studio = page.locator(".tryon");
   await expect(studio).toBeVisible();
@@ -85,7 +83,7 @@ test("la cuarta card abre el probador virtual independiente", async ({ page }) =
   await expect(page.getByRole("button", { name: /Foto o captura/ })).toBeVisible();
 
   await page.getByRole("button", { name: "← Volver" }).click();
-  await expect(page.locator(".scanner__hub")).toBeVisible();
+  await expect(page.locator(".report-doc")).toBeVisible();
 });
 
 test("el probador independiente monta una foto con GLB", async ({ page }) => {
@@ -127,7 +125,6 @@ test("el informe se abre membreteado y con compatibilidad por tipo", async ({ pa
   // MediaPipe puede tardar en frío al generar los montajes del informe.
   test.setTimeout(60000);
   await llegarAlResumen(page);
-  await page.getByRole("button", { name: "Ver informe" }).click();
 
   const doc = page.locator(".report-doc");
   await expect(doc).toBeVisible();
@@ -152,9 +149,6 @@ test("el informe se abre membreteado y con compatibilidad por tipo", async ({ pa
   await expect(gallery.getByAltText("Fotografía original del rostro escaneado")).toBeVisible();
 
   await expect(page.getByRole("button", { name: /Descargar PDF/ })).toBeVisible();
-
-  await page.getByRole("button", { name: /Volver al resumen/ }).click();
-  await expect(page.locator(".scanner__hub")).toBeVisible();
 });
 
 test("monturas, prueba física y escaneo con montura cierran el flujo", async ({ page }) => {

@@ -61,7 +61,6 @@ fsg/
 │   │   ├── scanner/               # UI presentacional extraída del escáner
 │   │   │   ├── LenteDot.jsx       # muestra de tinte
 │   │   │   ├── LensControls.jsx   # panel flotante: color, intensidad y opacidad del lente
-│   │   │   ├── ScannerMetrics.jsx # panel morfométrico + corrección de forma
 │   │   │   ├── TryOnDetail.jsx    # montura probada + lentes compatibles
 │   │   │   ├── TryOnStudio.jsx    # probador autónomo: cámara en vivo o foto, solo GLB
 │   │   │   └── RecommendationCard.jsx
@@ -186,7 +185,7 @@ Front: `VITE_API_URL` (en `.env` local ignorado; configurar en Vercel). Back: `E
 - `hooks/useReportTryOn.js`: genera al abrir el informe la foto original y los montajes de las dos monturas con mejor score; expone `loading`/`error`, invalida respuestas obsoletas y se resetea al cerrar o borrar la foto.
 - `lib/faceLandmarker.js`: singleton del FaceLandmarker en modo IMAGE compartido por el probador y el informe (evita duplicar el modelo en memoria), con fallback GPU → CPU y telemetría bloqueada.
 - `lib/tryOnSnapshot.js`: `pickTopFrames` (ordena por score, deduplica y valida contra el catálogo) y `renderTryOnSnapshots` (montajes del informe **solo con GLB real**, espera a que el modelo esté montado; JPEG en memoria, sin persistencia).
-- `components/scanner/`: `FeedbackBox`, `LenteDot`, `ScannerMetrics`, `TryOnDetail`, `RecommendationCard`.
+- `components/scanner/`: `LenteDot`, `TryOnDetail`, `RecommendationCard`, `StepGallery` y el informe inline.
 - `lib/imageUtils.js`: brillo de referencia y normalización de fotos (≤1280 px, JPEG 0.88).
 - `lib/lensCompatibility.js`: reglas lente ↔ montura ↔ rostro.
 - `components/tryon/frameStyle.js`: **fuente única** de `frameColorHex`, `LENS_SWATCH`, `LENS_KIND` y `lensKind()`. `Frame3D` y `GlassesGLB` lo consumen; se eliminaron las copias.

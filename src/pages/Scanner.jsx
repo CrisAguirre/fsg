@@ -18,7 +18,6 @@ import { normalizeImageFile } from "../lib/imageUtils.js";
 import { lensCompatibility } from "../lib/lensCompatibility.js";
 import { loadFramesWithModels } from "../lib/glbModels.js";
 import { useReportTryOn } from "../hooks/useReportTryOn.js";
-import ScannerMetrics from "../components/scanner/ScannerMetrics.jsx";
 import TryOnDetail from "../components/scanner/TryOnDetail.jsx";
 import RecommendationCard from "../components/scanner/RecommendationCard.jsx";
 import FrameStrip from "../components/scanner/FrameStrip.jsx";
@@ -30,7 +29,6 @@ import ScanCapture from "../components/scanner/ScanCapture.jsx";
 import PhotoTips from "../components/scanner/PhotoTips.jsx";
 import ScanReport from "../components/scanner/ScanReport.jsx";
 import StepGallery from "../components/scanner/StepGallery.jsx";
-import StepCards from "../components/scanner/StepCards.jsx";
 import TryOnStudio from "../components/scanner/TryOnStudio.jsx";
 import { lensPreset, normalizeLensStyle } from "../components/tryon/lensStyle.js";
 import { DEFAULT_FRAME_COLOR, withFrameColor } from "../components/tryon/frameStyle.js";
@@ -59,7 +57,6 @@ export default function Scanner() {
   const [phase, setPhase] = useState("capture"); // capture|hub|report|catalog|captureFit|fitReport|tryon
   const [panel, setPanel] = useState(1); // panel activo de la galería (1..6)
   const [maxPanel, setMaxPanel] = useState(1); // máximo panel desbloqueado
-  const [fitStarted, setFitStarted] = useState(false);
   const [consent, setConsent] = useState(false);
   const [tab, setTab] = useState("camara"); // camara | subir
 
@@ -285,6 +282,7 @@ export default function Scanner() {
     generate: generateReportTryOns,
     reset: resetReportTryOn,
   } = useReportTryOn({ lightweight });
+  const reportForRef = useRef(null);
 
   useEffect(() => {
     let alive = true;
@@ -394,6 +392,13 @@ export default function Scanner() {
     }
   }
 
+  useEffect(() => {
+    if (panel !== 3 || !preview || !metrics) return;
+    if (reportForRef.current === preview) return;
+    reportForRef.current = preview;
+    generateReportTryOns({ photoUrl: preview, frames, recs, metrics });
+  }, [panel, preview, metrics, frames, recs, generateReportTryOns]);
+
   function acceptConsent() {
     setConsent(true);
     setPhase("capture");
@@ -408,15 +413,9 @@ export default function Scanner() {
     else if (next === 3) setPhase(metrics ? "hub" : "capture");
     else if (next === 4) setPhase("catalog");
     else if (next === 5) {
-      if (!fitStarted) setPhase("catalog");
-      else setPhase(fitMetrics ? "fitReport" : "captureFit");
+      setFitFrameId((current) => current || tryId);
+      setPhase("captureFit");
     } else if (next === 6) setPhase("tryon");
-  }
-
-  /** Abre el informe y lanza en paralelo los montajes de las mejores monturas. */
-  function openReport() {
-    generateReportTryOns({ photoUrl: preview, frames, recs, metrics });
-    go("report");
   }
 
   /** Reintenta los montajes sin cerrar el informe (CDN lento o fallo puntual). */
@@ -663,7 +662,6 @@ export default function Scanner() {
   }
 
   async function handleScanFit(customFile = null) {
-    setFitStarted(true);
     const targetId = fitFrameId || tryId || recs[0]?.frame_id || frames[0]?.id || "";
     if (targetId && !fitFrameId) {
       setFitFrameId(targetId);
@@ -687,10 +685,10 @@ export default function Scanner() {
     setFitFrameId("");
     resetPhotoTryOn();
     resetReportTryOn();
+    reportForRef.current = null;
     try { sessionStorage.removeItem("gs_last_scan"); } catch { /* noop */ }
     fetch(`${API_URL}/analyze/photo`, { method: "DELETE" }).catch(() => { });
     setConsent(false);
-    setFitStarted(false);
     setPhase("capture");
     setPanel(1);
     setMaxPanel(1);
@@ -806,39 +804,6 @@ export default function Scanner() {
           </>
         )}
 
-        {panel === 5 && phase !== "captureFit" && phase !== "fitReport" && (
-          <section className="glass scanner__panel scanner__physical">
-            <h2>Prueba con una montura real</h2>
-            <p>
-              Elige una montura del paso 4, póntela físicamente y escanea tu rostro
-              con ella puesta. Mediremos el centrado, el apoyo nasal y el ajuste real
-              antes de abrir el probador 3D.
-            </p>
-            <div className="scanner__row">
-              <button
-                type="button"
-                className="btn btn--primary"
-                onClick={() => handleScanFit()}
-              >
-                Escanear con montura
-              </button>
-              <button type="button" className="btn btn--glass" onClick={() => selectPanel(4)}>
-                ← Volver a monturas
-              </button>
-              <button
-                type="button"
-                className="btn btn--glass"
-                onClick={() => {
-                  setMaxPanel((current) => Math.max(current, 6));
-                  go("tryon");
-                }}
-              >
-                Abrir probador 3D
-              </button>
-            </div>
-          </section>
-        )}
-
         {panel === 5 && phase === "captureFit" && (
           <>
             <div className="glass scanner__fitbar">
@@ -860,6 +825,16 @@ export default function Scanner() {
                 )}
                 <button type="button" className="btn btn--glass btn--sm" onClick={() => go("catalog")}>
                   Cambiar montura
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--glass btn--sm"
+                  onClick={() => {
+                    setMaxPanel((current) => Math.max(current, 6));
+                    go("tryon");
+                  }}
+                >
+                  Abrir probador 3D
                 </button>
               </div>
             </div>
@@ -883,15 +858,35 @@ export default function Scanner() {
 
         {panel === 3 && phase === "hub" && (
           <>
-            <StepCards
-              recsCount={recs.length}
-              fitFrameName={fitFrame?.nombre ?? ""}
-              onReport={openReport}
-              onCatalog={() => { setTryOn(true); go("catalog"); }}
-              onFitScan={() => handleScanFit()}
-              onTryOn={() => go("tryon")}
+            <ScanReport
+              mode="scan"
+              inline
+              metrics={metrics}
+              detectedShape={detectedShape}
+              recs={recs}
+              frames={frames}
+              scanMeta={scanMeta}
+              photoUrl={preview}
+              tryOns={reportTryOns}
+              tryOnLoading={reportTryOnLoading}
+              tryOnError={reportTryOnError}
+              tryOnRetryable={reportTryOnRetryable}
+              onRetryTryOns={retryReportTryOns}
+              onChangeShape={changeShape}
+              loading={Boolean(loading)}
             />
-            <ScannerMetrics metrics={metrics} loading={loading} onChangeShape={changeShape} />
+            <div className="scanner__row scanner__report-next">
+              <button
+                type="button"
+                className="btn btn--primary"
+                onClick={() => {
+                  setTryOn(true);
+                  go("catalog");
+                }}
+              >
+                Ver monturas →
+              </button>
+            </div>
           </>
         )}
 
@@ -937,39 +932,32 @@ export default function Scanner() {
           />
         )}
 
-        {panel === 3 && phase === "report" && (
-          <ScanReport
-            mode="scan"
-            metrics={metrics}
-            detectedShape={detectedShape}
-            recs={recs}
-            frames={frames}
-            scanMeta={scanMeta}
-            photoUrl={preview}
-            tryOns={reportTryOns}
-            tryOnLoading={reportTryOnLoading}
-            tryOnError={reportTryOnError}
-            tryOnRetryable={reportTryOnRetryable}
-            onRetryTryOns={retryReportTryOns}
-            onClose={() => {
-              resetReportTryOn();
-              go("hub");
-            }}
-          />
-        )}
-
         {panel === 5 && phase === "fitReport" && (
-          <ScanReport
-            mode="fit"
-            metrics={fitMetrics}
-            detectedShape={fitMetrics?.face_shape}
-            recs={fitRecs}
-            frames={frames}
-            scanMeta={fitMeta}
-            frame={fitFrame || frames.find((x) => x.id === (fitRec?.frame_id || tryId)) || null}
-            fitRec={fitRec}
-            onClose={() => go("hub")}
-          />
+          <>
+            <ScanReport
+              mode="fit"
+              inline
+              metrics={fitMetrics}
+              detectedShape={fitMetrics?.face_shape}
+              recs={fitRecs}
+              frames={frames}
+              scanMeta={fitMeta}
+              frame={fitFrame || frames.find((x) => x.id === (fitRec?.frame_id || tryId)) || null}
+              fitRec={fitRec}
+            />
+            <div className="scanner__row scanner__report-next">
+              <button
+                type="button"
+                className="btn btn--primary"
+                onClick={() => {
+                  setMaxPanel((current) => Math.max(current, 6));
+                  go("tryon");
+                }}
+              >
+                Abrir probador 3D →
+              </button>
+            </div>
+          </>
         )}
 
         {panel === 4 && phase === "catalog" && (
@@ -982,8 +970,9 @@ export default function Scanner() {
                     type="button"
                     className="btn btn--primary btn--sm"
                     onClick={() => {
-                      setPanel(5);
+                      setFitFrameId((current) => current || tryId);
                       setMaxPanel((current) => Math.max(current, 5));
+                      go("captureFit");
                     }}
                   >
                     Probar con montura real

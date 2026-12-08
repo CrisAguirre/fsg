@@ -86,8 +86,7 @@ src/
 │   ├── ScanCapture.jsx            # cámara/foto reutilizable en ambos escaneos
 │   ├── ScanRecord.jsx             # registro visible + descarga JSON del escaneo
 │   ├── ScanReport.jsx             # informe imprimible (PDF) + JSON + galería top-10
-│   ├── ScannerMetrics.jsx         # panel morfométrico + corrección de forma
-│   ├── StepCards.jsx              # las 4 cards del paso 2 (la 3.ª obligatoria; la 4.ª alterna)
+│   ├── StepGallery.jsx            # galería acordeón de 6 pasos del home
 │   ├── TryOnStudio.jsx            # probador autónomo: cámara en vivo o foto, solo GLB
 │   ├── TryOnDetail.jsx            # montura probada + lentes compatibles
 │   └── RecommendationCard.jsx     # tarjeta de recomendación
@@ -115,24 +114,23 @@ src/
 
 ### 2.4 Flujo funcional del escáner
 
-1. **Inicio:** el home (`/`) abre directamente la interfaz funcional de captura.
-   La landing informativa vive en `/informacion` y se enlaza desde el navbar.
-2. **Consentimiento** Ley 1581 inline (obligatorio antes de procesar); sin él,
-   «Activar cámara», «Capturar rostro» y la subida quedan deshabilitados.
-3. **Escaneo 1, sin monturas:** cámara en vivo (MediaPipe VIDEO) o foto subida.
-   «Capturar rostro» solo se habilita cuando la cámara está realmente encendida.
-4. `POST /analyze` → forma de cara, simetría, proporciones, IPD, ancho temporal y
-   puente nasal; `POST /recommend` → monturas ordenadas por compatibilidad.
-5. **Cuatro cards:** informe del rostro · monturas recomendadas (probador 3D) ·
-   escaneo con montura (**obligatorio**, bloqueado hasta confirmar la prueba
-   física) · probador virtual (**opcional**, servicio alterno que no requiere el
-   escaneo: cámara en vivo con montura 3D o foto subida/capturada, siempre con
-   modelos GLB).
-6. **Escaneo 2, con la montura puesta:** se analiza solo el ajuste de esa montura
-   (no se compara con el escaneo 1).
-7. **Informe membreteado** descargable (PDF por impresión del navegador + JSON) con
-   la foto original, los montajes de las dos monturas mejor valoradas, tipo de
-   rostro, composición y % por forma, material, color y tipo de lente.
+1. **Inicio:** el home (`/`) muestra `StepGallery`, una galería acordeón de 6
+   pasos. La landing informativa vive en `/informacion`.
+2. **Paso 1 · Consentimiento** Ley 1581 inline; «Acepto y continuar» desbloquea
+   el paso 2.
+3. **Paso 2 · Cámara/foto:** escaneo sin monturas; «Capturar rostro» solo se
+   habilita con la cámara encendida.
+4. `POST /analyze` → forma, simetría, proporciones, IPD, ancho temporal y puente;
+   `POST /recommend` → monturas ordenadas. El **paso 3 · Informe** se muestra
+   directamente (inline), con análisis morfométrico y corrección de forma, y un
+   botón «Ver monturas».
+5. **Paso 4 · Monturas:** probador y recomendaciones; «Probar con montura real»
+   abre el paso 5.
+6. **Paso 5 · Prueba física:** captura o subida con la montura puesta; tras el
+   reanálisis muestra el informe de ajuste inline con los valores actualizados y
+   el frame elegido en el paso 4.
+7. **Paso 6 · Probador 3D:** cámara o foto con montura 3D. Informe descargable
+   (PDF/JSON) con foto original, montajes, tipo de rostro, composición y %.
 8. Feedback del piloto. Ninguna foto se almacena; ambos escaneos son locales.
 
 ## 3. Gate de verificación
@@ -188,8 +186,9 @@ Definición de terminado:
 - **Galería acordeón de 6 pasos en el home (2026-12-07):** `StepGallery` envuelve
   el flujo en 6 paneles expandibles. El 1 contiene título, explicación y
   consentimiento; al aceptar se desbloquea el 2 (cámara/foto), tras el análisis
-  el 3 (informe/ver monturas), el 4 (monturas), el 5 (prueba física y ajuste) y
-  el 6 (probador 3D). Los paneles bloqueados muestran candado y los
+  el 3 muestra el informe inline con análisis morfométrico y corrección de forma,
+  el 4 (monturas), el 5 (prueba física directa y ajuste inline con el frame del
+  paso 4) y el 6 (probador 3D). Los paneles bloqueados muestran candado y los
   desbloqueados se reabren con un toque. El botón **Reiniciar prueba** está
   arriba; se retiraron del pie «Volver al resumen» y «Borrar mis fotos y
   empezar de nuevo».

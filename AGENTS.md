@@ -191,8 +191,12 @@ Definición de terminado:
   `scripts/strip_lens_meshes.mjs`; `GlassesGLB` retira cualquier lente residual
   y genera **dos lentes planos** por montura con la forma y medidas de A/B/D.
   `setLensStyle` los recolorea y cambia opacidad en caliente (E2E `lens.spec.js`
-  verifica 2 lentes y el cambio de color/opacidad). El efecto Ghost Fibers se
-  retiró por completo: ni loader ni fondo global.
+  verifica 2 lentes y el cambio de color/opacidad). El manifest guarda
+  `lensContours` extraídos de la abertura real de 19 modelos; `aviador`,
+  `redondo-small` y `wayfarer-plastic` usan la silueta de respaldo. `aviador`
+  se reconstruyó en Blender quitando sus 4 caras de cristal y conservando el
+  marco. El efecto Ghost Fibers se retiró por completo: ni loader ni fondo
+  global.
 
 - **Previews reales, aviso de color y auditoría de formas faciales (2026-12-07):**
   cada una de las 22 monturas canónicas usa un render de su propio GLB en

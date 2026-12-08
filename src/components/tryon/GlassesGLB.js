@@ -59,6 +59,7 @@ function normalizeEntry(modelId, raw) {
     targetWidth: Number(raw.targetWidth) || null,
     scale: Number(raw.scale) || 1,
     lensMaterials: Array.isArray(raw.lensMaterials) ? raw.lensMaterials.map(String) : [],
+    lensContours: Array.isArray(raw.lensContours) ? raw.lensContours : null,
     lensOpacity: raw.lensOpacity != null ? Number(raw.lensOpacity) : 0.16,
     frameMaterials: Array.isArray(raw.frameMaterials) ? raw.frameMaterials.map(String) : [],
     frameColor: raw.frameColor || "",
@@ -191,7 +192,7 @@ function lensLayout(frame, targetWidth, forma) {
       cy: curved ? 0 : targetWidth * (forma === "wayfarer" ? 0.045 : 0.012),
     };
   }
-  const lensW = targetWidth * 0.36;
+  const lensW = targetWidth * (forma === "redondo" ? 0.31 : 0.36);
   const ratio = forma === "redondo" ? 1 : forma === "aviador" ? 0.72 : 0.64;
   return { lensW, lensH: lensW * ratio, cx: targetWidth * 0.25, cy: 0 };
 }
@@ -201,7 +202,6 @@ function lensLayout(frame, targetWidth, forma) {
  * el color/intensidad/opacidad que luego ajusta `Frame3D.setLensStyle`.
  */
 function buildGeneratedLenses(frame, entry, targetWidth, tint, forma) {
-  const layout = lensLayout(frame, targetWidth, forma);
   const { color, opacity } = lensTint(tint, entry?.lensOpacity ?? 0.16);
   const material = new THREE.MeshPhysicalMaterial({
     color,
@@ -219,9 +219,35 @@ function buildGeneratedLenses(frame, entry, targetWidth, tint, forma) {
     side: THREE.DoubleSide,
     depthWrite: false,
   });
+  const group = new THREE.Group();
+
+  // Contornos extraídos de la abertura real del marco (manifest). Son la
+  // opción exacta: el lente sigue el aro, no una forma genérica.
+  const contours = entry?.lensContours;
+  if (Array.isArray(contours) && contours.length === 2) {
+    for (const contour of contours) {
+      if (!Array.isArray(contour) || contour.length < 3) continue;
+      const shape = new THREE.Shape();
+      contour.forEach(([x, y], index) => {
+        const px = Number(x) * targetWidth;
+        const py = Number(y) * targetWidth;
+        if (index === 0) shape.moveTo(px, py);
+        else shape.lineTo(px, py);
+      });
+      shape.closePath();
+      const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape, 8), material);
+      mesh.position.set(0, 0, -0.012);
+      mesh.userData.isLens = true;
+      mesh.userData.generatedLens = true;
+      group.add(mesh);
+    }
+    if (group.children.length === 2) return group;
+    group.clear();
+  }
+
+  const layout = lensLayout(frame, targetWidth, forma);
   const geometry = new THREE.ShapeGeometry(lensShape(forma), 32);
   geometry.scale(layout.lensW, layout.lensH, 1);
-  const group = new THREE.Group();
   for (const sign of [-1, 1]) {
     const mesh = new THREE.Mesh(geometry, material);
     mesh.position.set(sign * layout.cx, layout.cy || 0, -0.012);
@@ -449,7 +475,7 @@ function ensureBoxUVs(mesh, modelBox, modelSpan) {
  * Construye un grupo listo para GlassesAR:
  * raíz con transform identidad, hijo normalizado a `targetWidth` unidades IPD.
  */
-export function buildGlbGroup(scene, { targetWidth = DEFAULT_WIDTH, entry = null, tint = "monofocal", frame = null } = {}) {
+export function buildGlbGroup(scene, { targetWidth = DEFAULT_WIDTH, entry = null, tint = "monofocal", frame = null, generatedLenses = true } = {}) {
   // SkeletonUtils.clone rebindea los huesos de los SkinnedMesh. `scene.clone`
   // deja el esqueleto apuntando a los huesos originales y los modelos con
   // armadura (p. ej. rectangular-cam2) se renderizan vacíos o colapsados.
@@ -554,7 +580,9 @@ export function buildGlbGroup(scene, { targetWidth = DEFAULT_WIDTH, entry = null
   root.add(outer);
   // El lente lo recrea la app para las 22 monturas; el GLB solo aporta marco.
   const forma = frame?.forma || entry?.forma || "rectangular";
-  root.add(buildGeneratedLenses(frame, entry, targetWidth, tint, forma));
+  if (generatedLenses) {
+    root.add(buildGeneratedLenses(frame, entry, targetWidth, tint, forma));
+  }
   root.userData.glassesGlb = true;
   root.userData.clipBackZ = clipBackZ;
   return root;
@@ -563,7 +591,7 @@ export function buildGlbGroup(scene, { targetWidth = DEFAULT_WIDTH, entry = null
 /**
  * Render estático heredado (no usa pose facial). Mantiene la API anterior.
  */
-export async function renderGLB(canvas, { forma = "rectangular", ipdPx = 100, tint = "monofocal", frame = null } = {}) {
+export async function renderGLB(canvas, { forma = "rectangular", ipdPx = 100, tint = "monofocal", frame = null, generatedLenses = true } = {}) {
   const loaded = await loadGlb(forma);
   if (!loaded) return false;
   const W = canvas.clientWidth || 640;
@@ -575,7 +603,7 @@ export async function renderGLB(canvas, { forma = "rectangular", ipdPx = 100, ti
   addStudioLights(scene);
   const cam = new THREE.OrthographicCamera(-W / 2, W / 2, H / 2, -H / 2, 1, 100);
   cam.position.set(0, 0, 10);
-  const group = buildGlbGroup(loaded.gltf.scene, { targetWidth: ipdPx, entry: loaded.entry, tint, frame });
+  const group = buildGlbGroup(loaded.gltf.scene, { targetWidth: ipdPx, entry: loaded.entry, tint, frame, generatedLenses });
   group.position.set(0, 0, 0);
   scene.add(group);
   renderer.render(scene, cam);

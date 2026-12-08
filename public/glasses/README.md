@@ -29,6 +29,8 @@ respaldo: si un modelo no carga, la UI avisa y no dibuja un sustituto.
 - `lensMaterials` / `lensOpacity`: nombres históricos de los materiales de
   cristal; la geometría del lente se retiró de los GLB y la app la genera con
   los controles de color/intensidad/opacidad.
+- `lensContours`: contorno normalizado de la abertura real del marco (dos
+  lentes). Si falta, la app usa una silueta de respaldo según la forma.
 - `frameMaterials` / `frameColor`: materiales del marco que se recolorean.
 - `source`, `title`, `author`, `author_url`, `source_url`, `license` y
   `modified`: atribución y trazabilidad.

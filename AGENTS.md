@@ -186,14 +186,13 @@ Definición de terminado:
 
 ## 4. Estado verificado (2026-12-01)
 
-- **Lentes fuera del GLB y fondo global Ghost Fibers (2026-12-07):** se
-  eliminaron las primitivas de cristal de los 15 GLB que las declaraban con
+- **Lentes fuera del GLB y sin fondo animado (2026-12-07):** se eliminaron las
+  primitivas de cristal de los 15 GLB que las declaraban con
   `scripts/strip_lens_meshes.mjs`; `GlassesGLB` retira cualquier lente residual
   y genera **dos lentes planos** por montura con la forma y medidas de A/B/D.
   `setLensStyle` los recolorea y cambia opacidad en caliente (E2E `lens.spec.js`
-  verifica 2 lentes y el cambio de color/opacidad). Ghost Fibers pasó del loader
-  al **fondo global** (`components/layout/AppBackground.jsx` en `main.jsx`), por
-  lo que acompaña toda la app; el loader queda solo con logo/anel.
+  verifica 2 lentes y el cambio de color/opacidad). El efecto Ghost Fibers se
+  retiró por completo: ni loader ni fondo global.
 
 - **Previews reales, aviso de color y auditoría de formas faciales (2026-12-07):**
   cada una de las 22 monturas canónicas usa un render de su propio GLB en
@@ -205,10 +204,9 @@ Definición de terminado:
   7 arquetipos (`23 passed`). Gate: `npm test` **137/137**, `test:e2e`
   **12/12**, build OK, `validate:glb` **22 modelos / 7 formas**, PWA OK.
 
-- **Loader Ghost Fibers, home narrativo y catálogo canónico (2026-12-07):** el
-  home centra título y descripción de qué hace la app y dónde está cada función;
-  el fondo del home monta **Ghost Fibers** en blanco/grises (modo oscuro y claro)
-  en canvas 2D, detrás del contenido, y el loader queda solo con logo/anel.
+- **Home narrativo y catálogo canónico (2026-12-07):** el home centra título y
+  descripción de qué hace la app y dónde está cada función; el loader queda solo
+  con logo/anel y **no hay fondo animado**. Se retiró el efecto Ghost Fibers.
   Se retiró la página y la ruta `/admin/frames`, su enlace en el navbar, el CSS
   exclusivo y el CRUD admin del cliente; `/piloto` conserva su propio
   `Piloto.css`. `canonicalFrames.js` limita catálogo, escáner, recomendaciones e

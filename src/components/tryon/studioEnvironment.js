@@ -30,7 +30,9 @@ function buildStudioScene() {
   // Softbox cenital alargada: tira especular nítida a lo largo de puente, aros y patillas.
   panel(8.2, 1.35, 0xffffff, 5.8, [0, 4.2, 1.4], [-Math.PI / 2 + 0.18, 0, 0]);
   // Tira especular alta secundaria para definir el filo del bisel superior.
-  panel(7.0, 0.9, 0xeaf2ff, 3.2, [0, 2.9, 3.6], [-0.55, 0, 0]);
+  panel(7.0, 0.9, 0xeaf2ff, 3.4, [0, 2.9, 3.6], [-0.55, 0, 0]);
+  // Tira diagonal de catchlight para biseles de acetato y patillas.
+  panel(4.8, 0.75, 0xf4f8ff, 2.4, [-2.6, 3.4, 2.6], [-0.5, 0.45, 0]);
   // Lateral frío (relleno direccional).
   panel(2.2, 4.6, 0xbcd4ff, 2.9, [-4.5, 0.7, 1.1], [0, Math.PI / 2 - 0.18, 0]);
   // Lateral cálido (key especular suave).
@@ -41,7 +43,7 @@ function buildStudioScene() {
   // Frontal muy tenue: evita que las caras planas queden muertas.
   panel(4.6, 2.2, 0xffffff, 0.75, [0, 0.25, 5.2], [0, 0, 0]);
   // Piso oscuro: mantiene alto contraste en los reflejos inferiores del bisel.
-  panel(14, 14, 0x04060a, 1, [0, -3.2, 0], [-Math.PI / 2, 0, 0]);
+  panel(14, 14, 0x020306, 1, [0, -3.2, 0], [-Math.PI / 2, 0, 0]);
 
   return scene;
 }

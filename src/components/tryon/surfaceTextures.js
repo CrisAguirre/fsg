@@ -15,7 +15,7 @@
 // liberan al desmontar el probador: viven durante toda la sesión.
 import * as THREE from "three";
 
-const SIZE = 256;
+const SIZE = 512;
 const cache = new Map();
 let anisotropy = 4;
 
@@ -129,49 +129,48 @@ function buildFinish(finish) {
       let cb;
 
       if (isMetal) {
-        // Cepillado: ruido muy estirado en X (rayas horizontales finas).
-        const brushed = smoothNoise(u * 6, v * 210, seed) * 0.65
-          + smoothNoise(u * 38, v * 340, seed + 1) * 0.35;
+        // Cepillado direccional fino de dos frecuencias para reflejos anisotrópicos nítidos.
+        const brushed = smoothNoise(u * 5, v * 260, seed) * 0.62
+          + smoothNoise(u * 42, v * 420, seed + 1) * 0.38;
         h = brushed;
-        const c = 0.94 + (brushed - 0.5) * 0.12;
+        const c = 0.94 + (brushed - 0.5) * 0.14;
         cr = c; cg = c; cb = c;
-        // Modula el roughness del perfil sin convertir un metal cepillado en espejo.
-        r = 0.92 + (brushed - 0.5) * 0.18;
+        r = 0.88 + (brushed - 0.5) * 0.22;
       } else if (isCarey) {
-        // Carey orgánico: motas espresso profundas y áreas translúcidas ámbar/caramelo.
-        const warpX = fbm(u * 3.0, v * 3.0, seed + 5, 2) * 0.38;
-        const warpY = fbm(u * 3.0, v * 3.0, seed + 9, 2) * 0.38;
+        // Carey orgánico multicapa: vetas espresso profundas + inclusiones ámbar/miel.
+        const warpX = fbm(u * 3.0, v * 3.0, seed + 5, 2) * 0.40;
+        const warpY = fbm(u * 3.0, v * 3.0, seed + 9, 2) * 0.40;
         const veins = fbm((u + warpX) * 4.8, (v + warpY) * 4.2, seed, 4);
-        const flecks = fbm(u * 9.5, v * 8.0, seed + 11, 3);
-        const darkSpot = smoothstep(0.41, 0.62, veins * 0.74 + flecks * 0.26);
-        const amberSpot = 1 - smoothstep(0.24, 0.46, veins);
-        const grain = smoothNoise(u * 95, v * 95, seed + 2);
-        h = darkSpot * 0.2 + grain * 0.16;
-        // Ámbar/miel saturado en zonas claras y espresso oscuro en manchas.
-        cr = (0.88 + amberSpot * 0.08 - darkSpot * 0.76) - (grain - 0.5) * 0.03;
-        cg = (0.48 + amberSpot * 0.15 - darkSpot * 0.42) - (grain - 0.5) * 0.025;
-        cb = (0.16 + amberSpot * 0.07 - darkSpot * 0.14) - (grain - 0.5) * 0.015;
-        r = 0.91 + darkSpot * 0.07 + (grain - 0.5) * 0.04;
+        const flecks = fbm(u * 10.5, v * 8.5, seed + 11, 3);
+        const micro = smoothNoise(u * 26, v * 22, seed + 19);
+        const darkSpot = smoothstep(0.40, 0.62, veins * 0.70 + flecks * 0.22 + micro * 0.08);
+        const amberSpot = 1 - smoothstep(0.22, 0.46, veins);
+        const grain = smoothNoise(u * 120, v * 120, seed + 2);
+        h = darkSpot * 0.18 + grain * 0.12;
+        cr = (0.87 + amberSpot * 0.09 - darkSpot * 0.76) - (grain - 0.5) * 0.03;
+        cg = (0.47 + amberSpot * 0.16 - darkSpot * 0.42) - (grain - 0.5) * 0.025;
+        cb = (0.15 + amberSpot * 0.07 - darkSpot * 0.13) - (grain - 0.5) * 0.015;
+        r = 0.90 + darkSpot * 0.08 + (grain - 0.5) * 0.04;
       } else if (isMatte) {
-        const grain = fbm(u * 78, v * 78, seed, 2);
-        h = grain * 0.8;
-        const c = 0.95 + (grain - 0.5) * 0.06;
+        const grain = fbm(u * 96, v * 96, seed, 2);
+        h = grain * 0.85;
+        const c = 0.95 + (grain - 0.5) * 0.07;
         cr = c; cg = c; cb = c;
         r = 0.97 + (grain - 0.5) * 0.05;
       } else if (isGlass) {
-        const grain = smoothNoise(u * 55, v * 55, seed);
-        h = grain * 0.25;
+        const grain = smoothNoise(u * 64, v * 64, seed);
+        h = grain * 0.22;
         const c = 0.995 - (grain - 0.5) * 0.015;
         cr = c; cg = c; cb = c;
-        r = 0.9 + (grain - 0.5) * 0.05;
+        r = 0.88 + (grain - 0.5) * 0.05;
       } else {
-        // Acetato pulido: veta laminar muy sutil sin grano áspero de plástico.
-        const grain = fbm(u * 85, v * 85, seed, 2);
-        const flow = smoothNoise(u * 3.5, v * 14, seed + 3);
-        h = grain * 0.35 + flow * 0.45;
-        const c = 0.96 + (grain - 0.5) * 0.035 + (flow - 0.5) * 0.04;
+        // Acetato pulido: flujo laminar sutil con micro-pulido de óptica.
+        const grain = fbm(u * 110, v * 110, seed, 2);
+        const flow = smoothNoise(u * 3.5, v * 16, seed + 3);
+        h = grain * 0.28 + flow * 0.42;
+        const c = 0.96 + (grain - 0.5) * 0.035 + (flow - 0.5) * 0.045;
         cr = c; cg = c; cb = c;
-        r = 0.93 + (flow - 0.5) * 0.07 + (grain - 0.5) * 0.04;
+        r = 0.91 + (flow - 0.5) * 0.08 + (grain - 0.5) * 0.04;
       }
 
       const i = (y * SIZE + x) * 4;
@@ -235,18 +234,16 @@ export function applySurfaceDetail(material, profile = {}, { forceMap = false } 
       );
     }
     material.ior = 1.5;
-    // Specular bajo: la montura se lee opaca, con un brillo suave no metálico.
-    material.specularIntensity = finish === "matte" ? 0.22 : 0.42;
+    // Reflejo nítido de estudio en biseles pulidos sin quemar el acabado mate.
+    material.specularIntensity = finish === "matte" ? 0.24 : 0.78;
     material.specularColor = new THREE.Color(0xffffff);
     if (finish === "acetate" || finish === "carey") {
-      // Sheen muy tenue en los bordes rasantes: vida sin parecer laca.
       material.sheen = 0.05;
       material.sheenRoughness = 0.7;
       material.sheenColor = new THREE.Color(0xfff4e6);
     }
     if (finish === "metal" || finish === "mixed") {
-      // Reflejos alargados en el metal cepillado.
-      material.anisotropy = 0.72;
+      material.anisotropy = 0.85;
       material.anisotropyRotation = 0;
     }
   }

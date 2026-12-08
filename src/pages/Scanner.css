@@ -168,8 +168,95 @@
 }
 .lensctl__hint { color: var(--text-muted); font-size: .7rem; line-height: 1.35; }
 @media (max-width: 560px) {
-  .lensctl { right: .45rem; bottom: .45rem; }
-  .lensctl__panel { width: min(248px, calc(100vw - 2rem)); }
+  .lensctl__panel { width: 100%; }
+}
+
+@media (max-width: 1024px) {
+  .scanner__montage {
+    display: grid;
+    gap: .65rem;
+  }
+  .scanner__zoomwrap {
+    width: 100%;
+    max-height: none;
+  }
+  .scanner__zoomwrap .scanner__preview {
+    width: 100%;
+    height: auto;
+    max-height: none;
+  }
+  .lensctl {
+    position: static;
+    right: auto;
+    bottom: auto;
+    z-index: auto;
+    width: 100%;
+    justify-items: stretch;
+  }
+  .lensctl__toggle {
+    width: 100%;
+    justify-content: center;
+    color: #f8fafc;
+  }
+  .lensctl__panel {
+    width: 100%;
+    max-height: none;
+  }
+  .frameadjust {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .55rem .75rem;
+  }
+  .frameadjust__ctl {
+    grid-template-columns: minmax(4.2rem, auto) minmax(0, 1fr) auto;
+    width: 100%;
+  }
+  .frameadjust__ctl input[type="range"] {
+    width: 100%;
+    min-width: 0;
+  }
+  .frameadjust__reset {
+    grid-column: 1 / -1;
+    width: 100%;
+    margin-left: 0;
+  }
+  .framecolor {
+    gap: .45rem;
+  }
+  .framecolor__swatch:not(.framecolor__swatch--auto) {
+    width: 28px;
+    height: 28px;
+  }
+  .framecolor__swatch--auto {
+    height: 28px;
+    padding: 0 .65rem;
+  }
+  .framecolor__custom {
+    width: 32px;
+    height: 28px;
+  }
+  .report__frames {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .report__visual {
+    grid-template-columns: 1fr;
+    gap: .85rem;
+  }
+  .report__shot,
+  .report__shot--original {
+    grid-column: 1 / -1;
+  }
+  .report__shot img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: auto;
+    max-height: 75vh;
+    object-fit: contain;
+  }
+  .report__shot-skeleton {
+    width: 100%;
+    aspect-ratio: 4 / 5;
+  }
 }
 
 /* ── Asistente por pasos ── */
@@ -357,9 +444,7 @@
   .report__table th { width: auto; }
   .report__head { flex-wrap: wrap; }
   .report__folio { justify-items: start; text-align: left; }
-  .report__visual { grid-template-columns: 1fr 1fr; }
-  .report__shot--original { grid-column: 1 / -1; }
-  .report__shot--original img { aspect-ratio: 16 / 10; }
+  .frameadjust { grid-template-columns: 1fr; }
 }
 
 @media print {
@@ -465,10 +550,12 @@ button.lente-tag:hover { filter: brightness(1.25); }
 
 @media (max-width: 640px) {
   .scanner { padding-top: 5.5rem; }
-  .scanner__video, .scanner__preview { max-height: 300px; }
+  .scanner__video { max-height: 300px; }
   .scanner__row { flex-direction: column; align-items: stretch; }
   .scanner__row .btn { width: 100%; }
   .scanner__grid { grid-template-columns: 1fr; }
+  .scanner__opacity { width: 100%; justify-content: space-between; }
+  .scanner__opacity input[type="range"] { flex: 1; min-width: 0; }
 }
 
 /* En escritorio la foto se limita por alto para ver el rostro completo junto a

@@ -183,6 +183,19 @@ Definición de terminado:
 
 ## 4. Estado verificado (2026-12-01)
 
+- **Producción verificada tras el despliegue (2026-12-08):** el frontend
+  `grupoprismavision.vercel.app` sirve `index-CdK0UdxU.js` /
+  `index-VCcZTZTl.css` (commit `654654`) con el acordeón full-bleed, las
+  flechas superpuestas y `.home-boot` global: `document.scrollWidth ===
+  innerWidth` en 320, 360, 390, 414, 768, 834, 1024, 1440, 1920 y 2560, y el
+  shell centrado en 1440/1920/2560. El backend `0.2.1` responde `db:true` y
+  expone `/auth/login`, `/auth/me` y `/auth/logout`: login real de `admin`
+  devuelve token opaco de 43 caracteres y `expires_in` 43200 (12 h),
+  `/auth/me` responde 200 desde el origen de Vercel (CORS correcto) y el
+  logout invalida la sesión (401 después). CSP enforcing activa sin
+  violaciones en consola. Pendiente: cambiar la contraseña por defecto con
+  `AUTH_ADMIN_PASSWORD` en Render.
+
 - **Home responsive sin scroll lateral (2026-12-08):** en tablet/móvil
   (≤1024 px) el panel activo del acordeón ocupa todo el ancho
   (`margin-inline: -1rem`, nunca `100vw`, porque `.scanner` tiene 1 rem de

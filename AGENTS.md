@@ -102,6 +102,9 @@ src/
     └── GlassesOverlay.js          # anclas y métricas 2D para el anclaje del GLB (sin dibujo)
 ```
 
+> Los GLB nuevos ya no se modelan desde OpenCode: el proceso de **imagen →
+> marco GLB** lo dirige Antigravity con el MCP de Blender. Ver **§7**.
+
 ### 2.3 Pasos para un refactor
 
 1. Leer `agent.md` y este archivo.
@@ -806,3 +809,173 @@ Definición de terminado:
   iluminación vive en `studioEnvironment.js` (`setupStudioEnvironment` +
   `addStudioLights`). Una key cálida o un `environmentIntensity` alto lavan el
   carey y lo vuelven anaranjado.
+
+## 7. Modelado de marcos desde imagen (handoff a Antigravity + Blender MCP)
+
+> **Cambio de responsable.** El modelado de marcos nuevos ya **no lo dirige
+> OpenCode**. A partir de esta entrega lo conduce **Antigravity** (Opus y
+> Gemini) contra el MCP de Blender. OpenCode solo deja documentados el entorno,
+> el contrato y los criterios de aceptación; no ejecuta la escena ni genera
+> modelos. Los tokens diarios del agente anterior están por expirar: este
+> apartado es la fuente de verdad para continuar sin contexto previo.
+
+### 7.1 Objetivo
+
+Convertir una imagen de montura (foto de producto, render o boceto) en un
+**GLB de marco real** integrado al catálogo canónico, no en un modelo
+decorativo. El resultado debe sostener el flujo completo: catálogo, escáner,
+recomendador, probador 3D e informe.
+
+### 7.2 Entorno y herramienta
+
+| Pieza | Ruta / dato |
+|---|---|
+| MCP de Blender | `C:\Users\USUARIO\Desktop\mcp 3D Gen\blender_mcp` |
+| Add-on (zip) | `...\mcp 3D Gen\addon_build\mcp-1.0.0.zip` |
+| Puente Blender ↔ MCP | TCP `localhost:9876` (host/puerto en preferencias del add-on) |
+| Blender | 5.1+ con el add-on activo |
+| Pipeline de análisis | `...\mcp 3D Gen\pipeline` |
+| Modelos de trabajo | `...\mcp 3D Gen\*.blend` (fuera del repo) |
+
+Antes de la primera llamada: ejecutar `enable_online_access.py` (habilita
+*Allow Online Access*; el add-on necesita abrir el socket TCP) y confirmar que
+el add-on está corriendo. Si la conexión falla, no es un problema de modelado:
+revisar add-on, puerto y firewall.
+
+Herramientas del MCP: `execute_blender_code` (todo el modelado),
+`get_objects_summary` / `get_object_detail_summary` (estado real antes de
+tocar), `render_viewport_to_path` y `render_thumbnail_to_path` (previews),
+`get_screenshot_of_window_as_image` (revisión visual), `search_api_docs` /
+`get_python_api_docs` (API de Blender).
+
+**Trampa conocida:** `pipeline/generar_modelo.py` construye geodas y huevos
+volcánicos. Sirve como patrón de lectura del JSON de análisis, **no** se
+reutiliza para gafas: un marco exige aros, puente, patillas, plaquetas y
+contornos reales.
+
+### 7.3 Flujo obligatorio (4 fases con checkpoint)
+
+**Fase 0 · Ficha técnica antes de modelar**
+
+- Fijar A (ancho de lente), B (alto de lente), D (puente) y ancho total del
+  frente, en mm. Son las medidas que el backend expone como `A_mm`, `B_mm`,
+  `D_mm` y `ancho_total_mm` y que el frontend usa en `lensLayout` para generar
+  los lentes y en `rules.py` para el calce.
+- Coherencia obligatoria: `ancho_total_mm ≈ 2·A + D + extremos`. Si la suma no
+  cierra, los lentes generados quedan descentrados aunque el GLB se vea bien.
+- Si la imagen no trae medidas, se derivan por proporciones del catálogo y se
+  marcan como **estimadas** en el reporte. No inventar medidas sin registrarlo.
+- Identificar la forma (una de las 8 de `manifest.json`; `cat-eye` sigue sin
+  modelos) y el material/acabado (`acetato`, `metal`, `mixto`, `carey`,
+  `cristal`, `mate`).
+
+**Fase 1 · Análisis de la imagen**
+
+```powershell
+python "C:\Users\USUARIO\Desktop\mcp 3D Gen\pipeline\analizar_imagen.py" `
+  "C:\ruta\imagen.png" `
+  "C:\Users\USUARIO\Desktop\mcp 3D Gen\pipeline\analisis_<modelo>"
+```
+
+- Revisar `analisis_<modelo>.json` (`imagen`, `metricas`, `vision{modelo,texto}`)
+  y los paneles PNG: silueta, aspecto, paleta dominante, densidad de bordes y
+  texto de visión.
+- Traducir a una **spec de montura**: forma, contorno por lente, espesor de aro,
+  puente, patillas, plaquetas, material y colores.
+- Si la imagen es 3/4 o trae patillas extendidas, **no** usarla para el contorno
+  frontal: reconstruir el aro por simetría o pedir vista frontal, y anotarlo.
+- Si OpenRouter no responde, se permite describir la imagen a mano en la spec
+  (qué es, forma, material, colores con hex) y dejar constancia.
+
+**Fase 2 · Construcción en Blender (vía `execute_blender_code`)**
+
+- Sistema de unidades: 1 unidad Blender = 1 m. Medir en metros (140 mm =
+  `0.14`), no en píxeles.
+- Orientación: el frente de la montura mira a **−Y en Blender**; el exportador
+  glTF lo lleva a **+Z**, que es el frente que mira la cámara de Three.js.
+  Confirmarlo en el primer render del probador: si sale de espaldas o de perfil,
+  corregir con `rot` (`[0,180,0]`, `[0,-90,0]`, …) y dejarlo escrito, como ya
+  pasó con `wayfarer-moscot`, `rimless` y `redondo-small`.
+- Origen en el **centro óptico** del frente: X = eje de simetría, Y = línea
+  central de los lentes (`y: 0` en el manifest), Z = plano frontal del aro.
+- Aros, puente, patillas y plaquetas con malla real: usar `Bevel`, `Solidify`,
+  `Subdivision` con crease y **aplicar modificadores y escala** antes de
+  booleanos. Evitar geometría de una sola cara sin espesor.
+- Presupuesto: ~8–15k triángulos el frente y 2–4k por patilla; peso objetivo
+  **< 1 MB** por GLB (el validador avisa desde 3 MB).
+- **Sin cristales**: prohibido hornear lentes. Si el modelo base los trae,
+  quitarlos antes de exportar (`scripts/strip_lens_meshes.mjs`).
+- Materiales: nombres estables y todos declarados en `frameMaterials` (el
+  tintado `applyFrameTint` solo toca esos). Mantener texturas/normal/roughness
+  existentes; `applySurfaceDetail` solo rellena mapas ausentes.
+- Sin Draco ni meshopt. La cuantización (`KHR_mesh_quantization`) se aplica
+  después con `gltf-transform` y se revalida, como los GLB de 2026-11-14.
+
+**Fase 3 · Exportar y registrar**
+
+- Guardar `<modelo>.blend` en `C:\Users\USUARIO\Desktop\mcp 3D Gen\` (fuera del
+  repo) y exportar el GLB a `fsg/public/glasses/models/<modelo>.glb` con
+  `bpy.ops.export_scene.gltf(filepath=..., export_format="GLB",
+  use_selection=True, export_apply=True)`.
+- Añadir `models.<modelo>` en `public/glasses/manifest.json` con: `file`,
+  `forma`, `rot`, `y`, `scale`, `lensMaterials: []`, `frameMaterials`,
+  `frameMaterial`, `lensOpacity`, `lensContours`, `title`, `author`,
+  `source_url`, `license`, `version`.
+- `lensContours`: un array por lente, 24–28 puntos `[x, y]` normalizados al
+  ancho del frente (referencia de los modelos actuales: x ≈ ±0.44, y ≈ ±0.17),
+  origen en el centro óptico, `y` positivo hacia arriba. Extraerlos de la
+  **abertura interna del aro** (la app expande el contorno un 4 %), no del borde
+  exterior ni a ojo.
+- Catálogo: un GLB nuevo solo aparece si además existe el frame en el backend y
+  el mapeo `Fxx → modelo` en `src/lib/canonicalFrames.js`. Sin ese mapeo el
+  modelo queda huérfano.
+- Si se reemplaza un modelo existente: subir `version`, el `?v=` de previews en
+  `canonicalFrames.js` y, si cambian assets cacheados, la versión de
+  `public/sw.js`.
+- Licencia: obra propia → documentarla en `public/glasses/LICENSES.md` y
+  `/creditos-3d`. Imagen de terceros → solo CC0 / CC-BY-4.0 con atribución;
+  `PENDIENTE` bloquea el uso comercial.
+
+**Fase 4 · Verificación (sin excepciones)**
+
+- `gltf-transform validate` del GLB y carga real en el probador.
+- `npm run validate:glb` (sin GLB huérfanos y con entrada en `LICENSES.md`).
+- `npm run test:pose`, `npm run test:alignment`, `npm test`,
+  `npm run test:e2e`, `npm run build`.
+- Preview 3/4 a 900×600 → `public/frames/previews/<modelo>.jpg` y miniatura en
+  `public/frames/thumbs/`; aro de frente y patillas abiertas.
+- Captura en el probador a 320, 390, 768 y 1440: escala por IPD, centrado,
+  ausencia de lentes horneados y cero scroll lateral.
+
+### 7.4 Reglas duras
+
+- Una montura = un GLB = una entrada canónica. No duplicar modelos ni mostrar
+  frames fuera de `manifest.models`.
+- No hornear lentes, fondos ni sombras: el cristal, el color y la opacidad los
+  genera `GlassesGLB` (`setLensStyle`).
+- No escalar a ojo en el manifest: `scale` solo corrige un export en unidades
+  distintas y debe documentarse.
+- No cerrar una entrega si el anclaje (`test:pose`, `test:alignment`) o la
+  escala (A/B/D coherentes con el GLB) fallan, aunque el render se vea bien.
+- No usar imágenes de terceros sin licencia comercial verificable.
+
+### 7.5 Checklist de aceptación
+
+- [ ] A/B/D y ancho total registrados (reales o marcados como estimados).
+- [ ] Contorno por lente extraído de la abertura y normalizado.
+- [ ] Origen y orientación correctos; `rot` documentado si hubo que girar.
+- [ ] Sin lentes, sin Draco/meshopt, < 1 MB.
+- [ ] `manifest.json` + `LICENSES.md` + preview + thumb + mapeo canónico.
+- [ ] Gate completo en verde y capturas móvil/escritorio.
+- [ ] Reporte con archivos, medidas, decisiones y ruta del `.blend`.
+
+### 7.6 Responsabilidades del handoff
+
+| Rol | Hace |
+|---|---|
+| **Antigravity (Opus/Gemini)** | Dirige el modelado en Blender, analiza la imagen, exporta, registra y valida. |
+| **OpenCode** | Deja este contrato y el estado del proyecto; no ejecuta Blender ni genera modelos. |
+| **Usuario** | Aprueba medidas, licencia del modelo y publicación en el catálogo. |
+
+Cada entrega de modelo termina con el checklist de §7.5 completo y un reporte
+de entrega; sin commit: el commit y el deploy los hace el usuario.

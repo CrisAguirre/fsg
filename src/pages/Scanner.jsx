@@ -1229,14 +1229,6 @@ export default function Scanner() {
           </div>
         )}
 
-        {panel > 1 && panel !== 6 && (
-          <div className="scanner__row scanner__footer-actions">
-            <button type="button" className="btn btn--glass btn--sm" onClick={erasePhoto}>
-              🗑 Borrar mis fotos y empezar de nuevo
-            </button>
-          </div>
-        )}
-
         <p className="scanner__sub">
           Probador virtual 3D · Grupo Prisma Visión (formas + ajuste por A/B/D y temporal_est). Usa solo los GLB de <code>/glasses/manifest.json</code>; si un modelo no carga, avisa y no dibuja un sustituto procedural.
         </p>

@@ -191,7 +191,8 @@ Definición de terminado:
   el 3 (informe/ver monturas), el 4 (monturas), el 5 (prueba física y ajuste) y
   el 6 (probador 3D). Los paneles bloqueados muestran candado y los
   desbloqueados se reabren con un toque. El botón **Reiniciar prueba** está
-  arriba; se retiró «Volver al resumen» del pie.
+  arriba; se retiraron del pie «Volver al resumen» y «Borrar mis fotos y
+  empezar de nuevo».
 
 - **Previews 3/4 con patas abiertas y F18 sin lente horneado (2026-12-07):**
   `renderGLB` usa una cámara con `far` amplio para no recortar la profundidad

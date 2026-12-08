@@ -1,8 +1,8 @@
 # AGENTS.md — GPV / Glassescanner
 
-> Este archivo define **cómo se trabaja** en el proyecto: límites, proceso de
-> refactor, verificación y deuda conocida. El contexto funcional y la hoja de
-> ruta viven en [`agent.md`](agent.md). La auditoría por fases está en
+> Este archivo define **cómo se trabaja** y **qué es el producto**: límites,
+> proceso de refactor, verificación, estado, deuda, riesgos, contexto funcional
+> (§8) y el handoff de modelado 3D (§7). La auditoría por fases está en
 > [`../AUDITORIA.md`](../AUDITORIA.md).
 
 ## 1. Repositorios y límites
@@ -107,11 +107,11 @@ src/
 
 ### 2.3 Pasos para un refactor
 
-1. Leer `agent.md` y este archivo.
+1. Leer este archivo (§4 estado, §5 deuda, §7 handoff 3D, §8 contexto funcional).
 2. Identificar el límite: ¿lógica pura, efecto de navegador o UI?
 3. Extraer sin cambiar comportamiento; mantener exports/props estables.
 4. Ejecutar el **gate de verificación** (sección 3).
-5. Actualizar `agent.md` y este archivo si cambió estructura, estado o roadmap.
+5. Actualizar este archivo (§4, §5 u §8) si cambió estructura, estado o roadmap.
 6. Dejar los cambios listos y reportar archivos; **el commit y el deploy los hace
    el usuario** (no commitear desde el agente).
 
@@ -683,17 +683,22 @@ Definición de terminado:
    de volver a entrenar. No presentar accuracy no validada en la UI.
 3. Recalibrar scoring solo con `n≥30` feedback real (`../RECALIBRACION.md`).
 4. Decidir alcance del rebranding Grupo Prisma Visión (empresa vs. producto).
-5. Validar los 8 GLB optimizados (cuantización incluida) en móvil real
+5. Validar los 22 GLB (cuantización incluida) en móvil real
    (iOS Safari / Android) antes del piloto.
 6. Validar en hardware real la cámara en vivo: escala inicial del armazón,
    permisos HTTPS y seguimiento con MediaPipe/WebGL (el E2E los mockea).
 7. Limpiar el historial de commits (los mensajes actuales no son descriptivos).
-8. **Verificar CSP enforcing en producción:** tras deploy a Vercel, confirmar en
-   DevTools → Console que `Content-Security-Policy` no bloquea recursos legítimos.
-   Si rompe algo, revertir a `Content-Security-Policy-Report-Only` en `vercel.json`.
+8. ~~Verificar CSP enforcing en producción~~: hecho el 2026-12-08; la CSP no
+   bloqueó recursos en el deployment verificado.
 9. **Spike MediaPipe Tasks API:** descargar `face_landmarker.task` a
    `Glassescanner-backend/app/models/`, comparar métricas contra los 30 rostros
    ground-truth en `piloto-rostros/` antes de hacer bump de `protobuf` a `>=5.29`.
+10. Piloto real en óptica con `../PILOTO_30.md` y captura de feedback
+    (`/scanner` → `/piloto` → `/feedback/stats`).
+11. Añadir CI que ejecute `lint`, `build`, `test:pose`, `validate:glb` y
+    `pytest`; hoy el gate es manual.
+12. Cambiar la contraseña por defecto del login con `AUTH_ADMIN_PASSWORD` en
+    Render (hoy `admin / gpv26*` está activo en producción).
 
 ## 6. Riesgos que no se deben reintroducir
 
@@ -1047,3 +1052,86 @@ no sale aunque el contrato esté claro.
 **Si algo bloquea** (MCP sin conexión, imagen inservible, medida sin respaldo,
 licencia dudosa): no inventar datos; detenerse y reportar el bloqueo con la
 evidencia de la herramienta o del error.
+
+## 8. Contexto funcional del producto
+
+Absorbe el antiguo `agent.md` (eliminado el 2026-12-08 para tener una sola
+fuente). El historial de cambios vive en §4; la hoja de ruta, en §5.
+
+### 8.1 Producto
+
+- **Organización / marca:** Grupo Prisma Visión (GPV).
+- **Producto:** Glassescanner 3D, escáner facial y asesoría biométrica de
+  monturas, con veredicto Compatible / Parcial / Incompatible explicado y
+  probador virtual fotorrealista con GLB en foto y video.
+- **Stack:** Vite 8, React 19 + React Router, MediaPipe Tasks-Vision
+  (FaceLandmarker 478 puntos), Three.js diferido, `ThemeProvider`. Backend
+  hermano: FastAPI + MediaPipe Python + scikit-learn (RF+SVM opt-in) + MongoDB
+  Motor.
+- **Despliegue:** front `https://grupoprismavision.vercel.app` (Vercel) · back
+  `https://glassescanner-backend.onrender.com` (Render, Docker
+  `python:3.11-slim`) · Mongo Atlas, base `glassescanner`.
+- **Rutas:** `/` (escáner con `StepGallery` de 6 pasos), `/informacion`
+  (landing), `/catalogo`, `/piloto`, `/login` (acceso opcional) y
+  `/creditos-3d`.
+- **Alcance del catálogo:** 22 monturas canónicas, una por GLB; los lentes los
+  genera la app (no vienen horneados).
+
+### 8.2 Identidad y design system
+
+- **Colores:** blanco `#ffffff`; negro `#0a0b0e` / `#000000`; grises claros
+  `#f8fafc`, `#f1f5f9`, `#e2e8f0`, `#cbd5e1`; grises oscuros `#121316`,
+  `#181a20`, `#1e2128`, `#2b2f38`, `#374151`. Viven en `src/index.css`.
+- **Temas:** `ThemeProvider` + `useTheme` (contexto puro en
+  `themeContextValue.js`), persistencia en `localStorage` (`fsg_theme`),
+  sincronización con `meta[name="theme-color"]`. Oscuro = logo
+  `logowhite.png`; claro = `logoblack.png`.
+- **Tipografía:** Outfit (títulos), Inter (cuerpo).
+- **Glassmorphism:** tokens `--bg-glass`, `--border-glass`, `--border-accent`,
+  `--shadow-sm/md/lg`, que conmutan por tema.
+
+### 8.3 Contratos API congelados
+
+- `GET /health` → `{status, version, db}`.
+- `POST /analyze` (multipart JPG/PNG/WebP ≤5 MB) → `FaceMetrics` o
+  `face_detected:false`; decode inválido → 400 limpio.
+- `DELETE /analyze/photo` → borrado Ley 1581.
+- `GET /frames?optica_id` → catálogo (Mongo o seed).
+- `POST /frames`, `PUT /frames/{id}`, `DELETE /frames/{id}`,
+  `POST /frames/seed` → exigen `X-Admin-Key`.
+- `POST /recommend {metrics, frame_ids?, optica_id?}` →
+  `[{frame_id, score, verdict, reasons[3]}]`.
+- `POST /feedback` + `GET /feedback/stats`.
+- `POST /auth/login {username, password}` → token opaco (`bearer`, TTL 12 h),
+  `GET /auth/me`, `POST /auth/logout`. El login es opcional y no protege las
+  rutas administrativas (siguen con `X-Admin-Key`).
+
+Cambiar cualquiera de estos contratos exige versionar (ver §1).
+
+### 8.4 Variables de entorno
+
+- **Front:** `VITE_API_URL` (local en `.env`, ignorado; en Vercel apunta a
+  Render).
+- **Back:** `ENVIRONMENT`, `CORS_ORIGINS`, `CORS_ORIGIN_REGEX` (previews),
+  `MAX_PHOTO_MB=5`, `RATE_LIMIT_PER_MINUTE=60`, `STORE_PHOTOS=false`,
+  `ADMIN_KEY` (larga y aleatoria; vacía deshabilita el CRUD), `MONGODB_URI`,
+  `MONGODB_DB=glassescanner`, `AUTH_ADMIN_USER`, `AUTH_ADMIN_PASSWORD`,
+  `AUTH_TOKEN_TTL_HOURS=12`.
+
+### 8.5 Hallazgos del piloto (2026-10-12, auditoría 2026-10-20)
+
+- **Detección:** 30/30 rostros detectados.
+- **Sesgo de forma:** las distancias se calculaban sobre landmarks normalizados;
+  fotos verticales daban "cuadrado" y horizontales "oblongo". Se corrigió
+  midiendo en píxeles (`metrics_from_landmarks`) y se añadió test de regresión.
+- **Clasificador de 7 formas:** tras el fix los ratios siguen solapados
+  (mejor ~5/30). Es provisional: la corrección manual en `/scanner` es el
+  mecanismo principal y `/piloto` registra forma real vs. detectada.
+- **Scoring:** recalibrado a proporción 35 · contraste 25 · IPD 20 · puente 10 ·
+  cejas 10, umbrales 80/60. Top-1 concentrado en F08/F22/F03 y con empates a
+  100; el desempate geométrico es el que decide.
+- **Límite del ground truth:** las 30 fotos son stock sin gafas, así que solo se
+  valida `forma_real`, no el ajuste real.
+- **Reentrenamiento ML:** LOO 13 % frente a baseline 33 %; el clasificador ML
+  queda opt-in (`FACE_SHAPE_ML=1`, confianza ≥ 0.60) y no se presenta accuracy
+  no validada en la UI.

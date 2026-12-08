@@ -183,15 +183,27 @@ Definición de terminado:
 
 ## 4. Estado verificado (2026-12-01)
 
+- **Auditoría frontend/backend (2026-12-08):** frontend `typecheck`, Oxlint,
+  ESLint y Stylelint **0**, `npm test` **137/137**, `test:e2e` **14/14**,
+  `build`, `test:pose`, `test:alignment`, `validate:glb` y `validate:pwa` OK,
+  `npm audit` **0**. Backend Ruff **0**, mypy **0** (17 archivos), bandit **0**,
+  `pytest` **65/65**. `pip-audit` deja un riesgo aceptado: `protobuf 4.25.9`
+  (`PYSEC-2026-1805`) porque `mediapipe 0.10.21` exige `<5`; se corrigió el pin
+  anterior `mediapipe 0.10.14`, que ya no existe en PyPI y rompía el build de
+  Docker. Verificado en un venv limpio Python 3.11: instalación y 65 tests OK.
+  Pendiente: migrar a la API de Tasks para poder subir protobuf a 5.29.6.
+
 - **Galería acordeón de 6 pasos en el home (2026-12-07):** `StepGallery` envuelve
   el flujo en 6 paneles expandibles. El 1 contiene título, explicación y
   consentimiento; al aceptar se desbloquea el 2 (cámara/foto), tras el análisis
   el 3 muestra el informe inline con análisis morfométrico y corrección de forma,
   el 4 (monturas), el 5 (prueba física directa y ajuste inline con el frame del
   paso 4) y el 6 (probador 3D). Los paneles bloqueados muestran candado y los
-  desbloqueados se reabren con un toque. El botón **Reiniciar prueba** está
+  desbloqueados se reabren con un toque. En escritorio la galería ocupa hasta
+  1600 px y las pestañas inactivas miden 54 px; en tablet/móvil solo se ve el
+  panel activo con flechas de carrusel. El botón **Reiniciar prueba** está
   arriba; se retiraron del pie «Volver al resumen» y «Borrar mis fotos y
-  empezar de nuevo».
+  empezar de nuevo», y el texto técnico del probador.
 
 - **Previews 3/4 con patas abiertas y F18 sin lente horneado (2026-12-07):**
   `renderGLB` usa una cámara con `far` amplio para no recortar la profundidad

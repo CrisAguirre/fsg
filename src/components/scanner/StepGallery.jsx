@@ -20,8 +20,18 @@ export default function StepGallery({
   children,
 }) {
   return (
-    <section className="step-gallery" aria-label="Pasos del escaneo">
-      {STEPS.map((step) => {
+    <div className="step-gallery-shell">
+      <button
+        type="button"
+        className="step-gallery__arrow step-gallery__arrow--prev"
+        onClick={() => onSelect?.(Math.max(1, active - 1))}
+        disabled={active <= 1}
+        aria-label="Paso anterior"
+      >
+        ‹
+      </button>
+      <section className="step-gallery" aria-label="Pasos del escaneo">
+        {STEPS.map((step) => {
         const isActive = step.n === active;
         const locked = step.n > maxPanel;
         return (
@@ -56,7 +66,17 @@ export default function StepGallery({
             )}
           </article>
         );
-      })}
-    </section>
+        })}
+      </section>
+      <button
+        type="button"
+        className="step-gallery__arrow step-gallery__arrow--next"
+        onClick={() => onSelect?.(Math.min(maxPanel, active + 1))}
+        disabled={active >= maxPanel}
+        aria-label="Paso siguiente"
+      >
+        ›
+      </button>
+    </div>
   );
 }

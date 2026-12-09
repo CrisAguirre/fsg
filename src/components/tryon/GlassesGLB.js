@@ -216,7 +216,7 @@ function lensLayout(frame, targetWidth, forma) {
 function collectFrontRimVertices(outer, box) {
   const verts = [];
   const size = box.getSize(new THREE.Vector3());
-  const zMin = box.max.z - Math.max(size.z * 0.34, 0.05);
+  const zMin = box.max.z - Math.max(size.z * 0.22, 0.03);
   const v = new THREE.Vector3();
   outer.updateMatrixWorld(true);
   outer.traverse((o) => {
@@ -234,9 +234,9 @@ function collectFrontRimVertices(outer, box) {
 }
 
 /**
- * Ajusta un plano Z(x, y) = z0 + sx*(x - cx) + sy*(y - cy) usando los vértices
- * del aro más cercanos a cada punto del contorno de lente para que el cristal
- * encaje exacto dentro del bisel aun con curvatura envolvente o ángulo 3/4.
+ * Ajusta un plano suave Z(x, y) = z0 + sx*(x - cx) + sy*(y - cy) usando los
+ * vértices del aro frontal cercanos al contorno, manteniendo la superficie del
+ * cristal ópticamente plana (sin facetas) y alineada a la inclinación real de cada ojo.
  */
 function fitContourRimPlane(points, frontVerts, targetWidth) {
   const n = points.length || 1;
@@ -244,13 +244,12 @@ function fitContourRimPlane(points, frontVerts, targetWidth) {
   const cy = points.reduce((s, p) => s + p[1], 0) / n;
   if (!frontVerts.length) return () => -0.012;
 
-  const maxR2 = Math.pow(targetWidth * 0.085, 2);
+  const maxR2 = Math.pow(targetWidth * 0.08, 2);
   const samples = [];
   for (const [px, py] of points) {
     let bestD2 = Infinity;
     let bestZ = null;
-    let sumZ = 0;
-    let cnt = 0;
+    const nearZ = [];
     for (let i = 0; i < frontVerts.length; i++) {
       const [vx, vy, vz] = frontVerts[i];
       const dx = vx - px;
@@ -260,18 +259,18 @@ function fitContourRimPlane(points, frontVerts, targetWidth) {
         bestD2 = d2;
         bestZ = vz;
       }
-      if (d2 <= maxR2) {
-        sumZ += vz;
-        cnt += 1;
-      }
+      if (d2 <= maxR2) nearZ.push(vz);
     }
-    const zVal = cnt > 0 ? sumZ / cnt : bestZ;
+    let zVal = bestZ;
+    if (nearZ.length > 0) {
+      nearZ.sort((a, b) => a - b);
+      zVal = nearZ[Math.floor(nearZ.length * 0.5)];
+    }
     if (Number.isFinite(zVal)) samples.push([px - cx, py - cy, zVal]);
   }
   if (!samples.length) return () => -0.012;
 
   const meanZ = samples.reduce((s, p) => s + p[2], 0) / samples.length;
-  // Regresión lineal simple en x e y alrededor del centro del ojo
   let sxx = 0;
   let syy = 0;
   let sxz = 0;
@@ -282,8 +281,8 @@ function fitContourRimPlane(points, frontVerts, targetWidth) {
     sxz += dx * (z - meanZ);
     syz += dy * (z - meanZ);
   }
-  const slopeX = sxx > 1e-6 ? Math.max(-0.55, Math.min(0.55, sxz / sxx)) : 0;
-  const slopeY = syy > 1e-6 ? Math.max(-0.45, Math.min(0.45, syz / syy)) : 0;
+  const slopeX = sxx > 1e-6 ? Math.max(-0.45, Math.min(0.45, sxz / sxx)) : 0;
+  const slopeY = syy > 1e-6 ? Math.max(-0.35, Math.min(0.35, syz / syy)) : 0;
   return (x, y) => meanZ + slopeX * (x - cx) + slopeY * (y - cy);
 }
 
@@ -323,7 +322,9 @@ function buildGeneratedLenses(outer, box, frame, entry, targetWidth, tint, forma
       // aro sin sobresalir en monturas metálicas de hilo fino.
       const cx = contour.reduce((sum, p) => sum + Number(p[0]), 0) / contour.length;
       const cy = contour.reduce((sum, p) => sum + Number(p[1]), 0) / contour.length;
-      const expand = 1.012;
+      const isAcetateRim = /acetat|pasta|carey/i.test(String(entry?.frameMaterial || frame?.material || ""))
+        && forma !== "wayfarer";
+      const expand = isAcetateRim ? 1.032 : 1.02;
       const scaledPts = contour.map(([x, y]) => [
         (cx + (Number(x) - cx) * expand) * targetWidth,
         (cy + (Number(y) - cy) * expand) * targetWidth,

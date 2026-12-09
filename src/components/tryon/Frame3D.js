@@ -575,7 +575,15 @@ export class GlassesAR {
       this._lastPos = null;
       this._lastScale = null;
     }
-    const BASE_TRYON_SCALE = 1.1;
+    const tl = lm[234], tr = lm[454];
+    const tPx = tl && tr
+      ? Math.hypot((tr.x - tl.x) * cw, (tr.y - tl.y) * ch)
+      : 0;
+    const minSide = Math.max(1, Math.min(cw, ch));
+    // Solo en selfies muy cercanos (como 2.jpeg, rostro > 56 % del lado menor):
+    // compensa la ampliación de perspectiva reduciendo un 10 % el tamaño inicial.
+    const closeUpScale = (tPx > 1 && tPx / minSide > 0.56) ? 0.9 : 1;
+    const BASE_TRYON_SCALE = 1.1 * closeUpScale;
     const BASE_TRYON_OFFSET_Y = -0.14;
     s = s * BASE_TRYON_SCALE * userScale;
     // Desplazamiento manual en unidades de IPD proyectada: +X derecha de la
@@ -592,10 +600,6 @@ export class GlassesAR {
     if (this.occluder) {
       // Ancho de cabeza estimado con las sienes (234/454) para adaptar la oclusión
       // a caras anchas o estrechas sin tapar los aros ni la patilla cercana.
-      const tl = lm[234], tr = lm[454];
-      const tPx = tl && tr
-        ? Math.hypot((tr.x - tl.x) * cw, (tr.y - tl.y) * ch)
-        : 0;
       const headRatio = tPx > 1 ? clamp(tPx / s, 1.75, 2.45) : 2.05;
       const headW = s * headRatio * 0.5;
       const headH = s * 1.38;

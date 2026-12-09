@@ -3,9 +3,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
 import FrameColorControls from '../components/scanner/FrameColorControls.jsx';
-import LensControls from '../components/scanner/LensControls.jsx';
 import { DEFAULT_FRAME_COLOR } from '../components/tryon/frameStyle.js';
-import { lensPreset, normalizeLensStyle } from '../components/tryon/lensStyle.js';
+import { LENS_COLORS, lensPreset, normalizeLensStyle } from '../components/tryon/lensStyle.js';
 import { listFrames } from '../lib/api';
 import { filterAvailableFrames } from '../lib/frameStock.js';
 import { canonicalizeFrames } from '../lib/canonicalFrames.js';
@@ -485,11 +484,6 @@ export default function Catalogo() {
                         <option value="progresivo">Progresivo</option>
                       </select>
                     </label>
-                    <LensControls
-                      lensStyle={viewerLensStyle}
-                      tint={viewerLensType}
-                      onChange={(next) => setViewerLensStyle(normalizeLensStyle(next, viewerLensType))}
-                    />
                     <button
                       type="button"
                       className="btn btn--glass btn--sm"
@@ -498,6 +492,60 @@ export default function Catalogo() {
                     >
                       ↺ Restablecer
                     </button>
+                  </div>
+                  <div className="modal-3d-row modal-3d-row--lens">
+                    <div className="modal-3d-swatches" role="group" aria-label="Color del lente">
+                      <span className="modal-3d-lbl">Color lente</span>
+                      {LENS_COLORS.map((c) => {
+                        const active = c.hex.toLowerCase() === viewerLensStyle.color.toLowerCase();
+                        return (
+                          <button
+                            key={c.id}
+                            type="button"
+                            className={`modal-3d-swatch ${active ? 'modal-3d-swatch--active' : ''}`}
+                            style={{ background: c.hex }}
+                            onClick={() => setViewerLensStyle(normalizeLensStyle({ ...viewerLensStyle, color: c.hex }, viewerLensType))}
+                            aria-label={`Color de lente ${c.label}`}
+                            aria-pressed={active}
+                            title={c.label}
+                          />
+                        );
+                      })}
+                      <input
+                        type="color"
+                        className="modal-3d-color-input"
+                        value={viewerLensStyle.color}
+                        onChange={(e) => setViewerLensStyle(normalizeLensStyle({ ...viewerLensStyle, color: e.target.value }, viewerLensType))}
+                        aria-label="Color de lente personalizado"
+                        title="Color de lente personalizado"
+                      />
+                    </div>
+                    <label className="modal-3d-range" title="Intensidad del tinte del lente">
+                      <span>Intensidad</span>
+                      <input
+                        type="range"
+                        min="0"
+                        max="1"
+                        step="0.01"
+                        value={viewerLensStyle.intensity}
+                        onChange={(e) => setViewerLensStyle(normalizeLensStyle({ ...viewerLensStyle, intensity: Number(e.target.value) }, viewerLensType))}
+                        aria-label="Intensidad del color del lente"
+                      />
+                      <b>{Math.round(viewerLensStyle.intensity * 100)}%</b>
+                    </label>
+                    <label className="modal-3d-range" title="Opacidad del lente">
+                      <span>Opacidad</span>
+                      <input
+                        type="range"
+                        min="0.02"
+                        max="0.95"
+                        step="0.01"
+                        value={viewerLensStyle.opacity}
+                        onChange={(e) => setViewerLensStyle(normalizeLensStyle({ ...viewerLensStyle, opacity: Number(e.target.value) }, viewerLensType))}
+                        aria-label="Opacidad del lente"
+                      />
+                      <b>{Math.round(viewerLensStyle.opacity * 100)}%</b>
+                    </label>
                   </div>
                 </div>
               )}

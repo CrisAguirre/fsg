@@ -512,6 +512,48 @@
   font-size: 0.78rem;
 }
 
+.modal-3d-row--lens {
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--border-glass);
+}
+
+.modal-3d-swatches {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.modal-3d-lbl {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  margin-right: 0.15rem;
+}
+
+.modal-3d-swatch {
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  padding: 0;
+  cursor: pointer;
+}
+
+.modal-3d-swatch--active {
+  border-color: var(--accent, #00d4ff);
+  box-shadow: 0 0 0 2px rgba(0, 212, 255, 0.3);
+}
+
+.modal-3d-color-input {
+  width: 1.45rem;
+  height: 1.45rem;
+  padding: 0;
+  border: 1px solid var(--border-glass);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
 .frame-id-tag {
   font-size: 0.7rem;
   color: var(--text-muted);

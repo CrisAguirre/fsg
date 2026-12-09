@@ -2,6 +2,10 @@ import { useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
+import FrameColorControls from '../components/scanner/FrameColorControls.jsx';
+import LensControls from '../components/scanner/LensControls.jsx';
+import { DEFAULT_FRAME_COLOR } from '../components/tryon/frameStyle.js';
+import { lensPreset, normalizeLensStyle } from '../components/tryon/lensStyle.js';
 import { listFrames } from '../lib/api';
 import { filterAvailableFrames } from '../lib/frameStock.js';
 import { canonicalizeFrames } from '../lib/canonicalFrames.js';
@@ -78,9 +82,21 @@ export default function Catalogo() {
   const [tipoLente, setTipoLente] = useState('todos');
   const [selectedFrame, setSelectedFrame] = useState(null);
   const [previewMode, setPreviewMode] = useState('3d');
+  const [viewerColor, setViewerColor] = useState(DEFAULT_FRAME_COLOR);
+  const [viewerTransparency, setViewerTransparency] = useState(0);
+  const [viewerLensType, setViewerLensType] = useState('monofocal');
+  const [viewerLensStyle, setViewerLensStyle] = useState(() => lensPreset('monofocal'));
+
+  const resetViewerControls = () => {
+    setViewerColor(DEFAULT_FRAME_COLOR);
+    setViewerTransparency(0);
+    setViewerLensType('monofocal');
+    setViewerLensStyle(lensPreset('monofocal'));
+  };
 
   const openFrameModal = (frame) => {
     setPreviewMode('3d');
+    resetViewerControls();
     setSelectedFrame(frame);
   };
 
@@ -412,6 +428,10 @@ export default function Catalogo() {
                     <FramePreview3D
                       key={selectedFrame.id}
                       frame={selectedFrame}
+                      frameColor={viewerColor}
+                      transparency={viewerTransparency}
+                      lensType={viewerLensType}
+                      lensStyle={viewerLensStyle}
                       onError={() => setPreviewMode('foto')}
                     />
                   </Suspense>
@@ -424,6 +444,63 @@ export default function Catalogo() {
                   />
                 )}
               </div>
+
+              {previewMode === '3d' && (
+                <div className="modal-3d-controls" role="group" aria-label="Personalizar vista 3D">
+                  <FrameColorControls
+                    value={viewerColor}
+                    onChange={setViewerColor}
+                  />
+                  <div className="modal-3d-row">
+                    <label className="modal-3d-range" title="Transparencia cristal de la montura (0 a 100 %)">
+                      <span>Transparencia</span>
+                      <input
+                        type="range"
+                        min="0"
+                        max="100"
+                        step="5"
+                        value={viewerTransparency}
+                        onChange={(e) => setViewerTransparency(Number(e.target.value))}
+                        aria-label="Transparencia de la montura"
+                      />
+                      <b>{viewerTransparency}%</b>
+                    </label>
+                    <label className="modal-3d-select-wrap">
+                      <span>Lente</span>
+                      <select
+                        className="modal-3d-select"
+                        value={viewerLensType}
+                        onChange={(e) => {
+                          const next = e.target.value;
+                          setViewerLensType(next);
+                          setViewerLensStyle(lensPreset(next));
+                        }}
+                        aria-label="Tipo de lente en visor 3D"
+                      >
+                        <option value="monofocal">Monofocal</option>
+                        <option value="blue-cut">Blue-Cut</option>
+                        <option value="fotocromático">Fotocromático</option>
+                        <option value="polarizado">Polarizado</option>
+                        <option value="bifocal">Bifocal</option>
+                        <option value="progresivo">Progresivo</option>
+                      </select>
+                    </label>
+                    <LensControls
+                      lensStyle={viewerLensStyle}
+                      tint={viewerLensType}
+                      onChange={(next) => setViewerLensStyle(normalizeLensStyle(next, viewerLensType))}
+                    />
+                    <button
+                      type="button"
+                      className="btn btn--glass btn--sm"
+                      onClick={resetViewerControls}
+                      title="Volver a negro y lente estándar"
+                    >
+                      ↺ Restablecer
+                    </button>
+                  </div>
+                </div>
+              )}
 
               <div className="modal-specs-grid">
                 <div className="modal-spec-card">

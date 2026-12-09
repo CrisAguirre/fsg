@@ -5,23 +5,58 @@ import { useConnectionQuality } from '../../hooks/useConnectionQuality.js';
 import { getAuthUser } from '../../lib/auth.js';
 import './Navbar.css';
 
-const MODE_LABEL = { auto: 'Auto', light: 'Ligero', full: 'Completo' };
+const POWER_MODES = [
+  {
+    id: 'auto',
+    label: 'Auto',
+    pref: null,
+    title: 'Potencia automática según tu conexión y dispositivo',
+  },
+  {
+    id: 'light',
+    label: 'Light',
+    pref: true,
+    title: 'Modo ligero: menor consumo de datos y batería',
+  },
+  {
+    id: 'full',
+    label: 'Máx',
+    pref: false,
+    title: 'Máxima potencia: calidad 3D y texturas al 100 %',
+  },
+];
+
+function PowerIcon({ id }) {
+  if (id === 'light') {
+    return (
+      <svg className="power-toggle__icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M6 20v-4" />
+        <path d="M12 20v-7" opacity="0.35" />
+        <path d="M18 20v-11" opacity="0.2" />
+      </svg>
+    );
+  }
+  if (id === 'full') {
+    return (
+      <svg className="power-toggle__icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z" />
+      </svg>
+    );
+  }
+  return (
+    <svg className="power-toggle__icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M6 20v-5" />
+      <path d="M12 20v-10" />
+      <path d="M18 20v-15" />
+    </svg>
+  );
+}
 
 function Navbar() {
   const { toggleTheme, isDark, logo } = useTheme();
   const { preference, setLightweight } = useConnectionQuality();
   const [authUser] = useState(() => getAuthUser());
   const mode = preference === null ? 'auto' : preference ? 'light' : 'full';
-  const nextMode = mode === 'auto' ? 'light' : mode === 'light' ? 'full' : 'auto';
-  const modeTitle = {
-    auto: 'Datos: automático (clic para forzar modo ligero)',
-    light: 'Datos: modo ligero forzado (clic para modo completo)',
-    full: 'Datos: modo completo forzado (clic para volver a automático)',
-  }[mode];
-
-  const cycleMode = () => {
-    setLightweight(nextMode === 'auto' ? null : nextMode === 'light');
-  };
 
   return (
     <nav className="navbar" id="navbar">
@@ -47,22 +82,31 @@ function Navbar() {
         </ul>
 
         <div className="navbar__actions">
-          {/* Modo de datos: auto → ligero → completo (útil en Safari/Firefox,
-              que no exponen Network Information API). */}
-          <button
-            type="button"
-            className={`theme-toggle-btn data-mode-btn data-mode-btn--${mode}`}
-            onClick={cycleMode}
-            title={modeTitle}
-            aria-label={modeTitle}
+          {/* Toggle animado de potencia/datos: Auto · Light · Máx */}
+          <div
+            className={`power-toggle power-toggle--${mode}`}
+            role="group"
+            aria-label="Modo de potencia"
           >
-            <svg className="theme-toggle-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M12 20V10" />
-              <path d="M18 20V4" />
-              <path d="M6 20v-4" />
-            </svg>
-            <span className="theme-toggle-label">{MODE_LABEL[mode]}</span>
-          </button>
+            <span className="power-toggle__thumb" aria-hidden="true" />
+            {POWER_MODES.map((item) => {
+              const active = mode === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`power-toggle__btn ${active ? 'power-toggle__btn--active' : ''}`}
+                  onClick={() => setLightweight(item.pref)}
+                  aria-pressed={active}
+                  title={item.title}
+                  aria-label={`${item.label}: ${item.title}`}
+                >
+                  <PowerIcon id={item.id} />
+                  <span className="power-toggle__label">{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
 
           {/* Botón de cambio de tema: Vista Diurna / Nocturna (solo icono) */}
           <button

@@ -97,3 +97,20 @@
 .footer__tech a:hover {
   color: var(--text-heading);
 }
+
+.footer__tech a.footer__deploy-link {
+  color: #38e8d4;
+  font-weight: 600;
+}
+
+.footer__tech a.footer__deploy-link:hover {
+  color: #67f5e5;
+}
+
+[data-theme="light"] .footer__tech a.footer__deploy-link {
+  color: #0f766e;
+}
+
+[data-theme="light"] .footer__tech a.footer__deploy-link:hover {
+  color: #115e59;
+}

@@ -168,18 +168,81 @@
   letter-spacing: 0.02em;
 }
 
-/* Modo de datos: auto → ligero → completo */
-.data-mode-btn--light {
-  border-color: var(--border-accent);
+/* Toggle animado de potencia: Auto · Light · Máx */
+.power-toggle {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  padding: 3px;
+  border-radius: var(--radius-full);
+  background: var(--bg-glass);
+  border: 1px solid var(--border-glass);
+  isolation: isolate;
+}
+
+.power-toggle__thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / 3);
+  border-radius: var(--radius-full);
+  background: var(--bg-glass-hover);
+  border: 1px solid var(--border-accent);
+  box-shadow: var(--shadow-sm);
+  transform: translateX(0%);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.power-toggle--light .power-toggle__thumb {
+  transform: translateX(100%);
+  border-color: rgba(52, 211, 153, 0.5);
+}
+
+.power-toggle--full .power-toggle__thumb {
+  transform: translateX(200%);
+  border-color: rgba(0, 212, 255, 0.55);
+  box-shadow: 0 0 12px rgba(0, 212, 255, 0.22);
+}
+
+.power-toggle__btn {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 5px 9px;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.power-toggle__btn:hover {
+  color: var(--text-primary);
+}
+
+.power-toggle__btn--active {
   color: var(--text-heading);
 }
 
-.data-mode-btn--full {
-  opacity: 0.72;
+.power-toggle__icon {
+  flex-shrink: 0;
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.data-mode-btn--full:hover {
-  opacity: 1;
+.power-toggle__btn--active .power-toggle__icon {
+  transform: scale(1.14);
 }
 
 .btn--sm {
@@ -201,8 +264,12 @@
   .navbar__product-name {
     display: none;
   }
-  .theme-toggle-label {
+  .theme-toggle-label,
+  .power-toggle__label {
     display: none;
+  }
+  .power-toggle__btn {
+    padding: 6px 8px;
   }
   .theme-toggle-btn {
     padding: 8px 10px;

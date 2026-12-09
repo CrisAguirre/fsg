@@ -28,6 +28,17 @@ function Footer() {
           </p>
           <p className="footer__tech text-muted">
             Escáner Facial &middot; Análisis facial orientativo &middot; Ajuste de monturas
+            {' · '}
+            Desarrollado por agencia{' '}
+            <a
+              className="footer__deploy-link"
+              href="https://deploydevs.vercel.app/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Deploy
+            </a>{' '}
+            2026
           </p>
         </div>
       </div>

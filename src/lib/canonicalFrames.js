@@ -47,6 +47,15 @@ export const CANONICAL_FRAME_IDS = Object.freeze(
 
 const CANONICAL_ID_SET = new Set(CANONICAL_FRAME_IDS);
 
+const CANONICAL_OVERRIDES_BY_FRAME = Object.freeze({
+  F53: {
+    nombre: "TG 629 Pasta",
+    referencia: "TG 629 Pasta",
+    material: "acetato",
+    color: "cristal",
+  },
+});
+
 /** true si la montura pertenece a las 22 con GLB propio. */
 export function isCanonicalFrameId(id) {
   return CANONICAL_ID_SET.has(String(id ?? "").trim().toUpperCase());
@@ -68,7 +77,14 @@ export function canonicalizeFrames(frames) {
     // La foto de producto se sustituye por un render del GLB real para que
     // catálogo, paso 2, probador e informe muestren exactamente esa montura.
     const preview = `/frames/previews/${model}.jpg?v=2026-12-08-black`;
-    return [{ ...frame, modelo: model, preview_url: preview, imagen_url: preview }];
+    const override = CANONICAL_OVERRIDES_BY_FRAME[id];
+    return [{
+      ...frame,
+      ...(override || {}),
+      modelo: model,
+      preview_url: preview,
+      imagen_url: preview,
+    }];
   });
 }
 

@@ -575,13 +575,15 @@ export class GlassesAR {
       this._lastPos = null;
       this._lastScale = null;
     }
-    s = s * userScale;
+    const BASE_TRYON_SCALE = 1.15;
+    const BASE_TRYON_OFFSET_Y = -0.14;
+    s = s * BASE_TRYON_SCALE * userScale;
     // Desplazamiento manual en unidades de IPD proyectada: +X derecha de la
     // pantalla y +Y arriba (Three.js ya crece hacia arriba). El oclusor craneal
     // no se mueve con este ajuste: la cabeza no cambia, solo la montura.
     const ipdPx = pose.ipd * cw;
     const shiftX = adjust.offsetX * ipdPx;
-    const shiftY = adjust.offsetY * ipdPx;
+    const shiftY = (BASE_TRYON_OFFSET_Y + adjust.offsetY) * ipdPx;
     this.group.position.set(px + shiftX, py + shiftY, 0);
     this.group.scale.setScalar(s);
     // Orden YXZ: guiño (yaw) + cabeceo (pitch) + giro (roll)

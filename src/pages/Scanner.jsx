@@ -15,6 +15,7 @@ import { analyzePhoto, recommend, listFrames, API_URL, wakeBackend } from "../li
 import { filterAvailableFrames, filterAvailableRecs, filterRecsForFrames } from "../lib/frameStock.js";
 import { canonicalizeFrames } from "../lib/canonicalFrames.js";
 import { normalizeImageFile } from "../lib/imageUtils.js";
+import { calibrateSelfieMetrics, selectCompatibleRecs } from "../lib/selfieCalibration.js";
 import { lensCompatibility } from "../lib/lensCompatibility.js";
 import { loadFramesWithModels } from "../lib/glbModels.js";
 import { useReportTryOn } from "../hooks/useReportTryOn.js";
@@ -124,14 +125,12 @@ export default function Scanner() {
     if (initialFrame) setTryId(initialFrame);
   }
 
-  // Monturas que se pueden ofrecer en «Vista previa + probador»: 70 % o más.
-  // No se ocultan del catálogo ni del hub; solo de este probador.
-  const compatibleRecs = useMemo(() => {
-    const frameIds = new Set(frames.map((frame) => frame.id));
-    return recs.filter(
-      (rec) => Number(rec.score) >= MIN_TRYON_SCORE && frameIds.has(rec.frame_id),
-    );
-  }, [recs, frames]);
+  // Monturas que se pueden ofrecer en «Vista previa + probador»: 70 % o más
+  // (con respaldo mínimo de 4 opciones viables si un selfie extremo ajusta justo).
+  const compatibleRecs = useMemo(
+    () => selectCompatibleRecs(recs, frames, MIN_TRYON_SCORE, 4),
+    [recs, frames],
+  );
   const compatibleFrameIds = useMemo(
     () => new Set(compatibleRecs.map((rec) => rec.frame_id)),
     [compatibleRecs],
@@ -501,7 +500,9 @@ export default function Scanner() {
     try {
       const normalized = await normalizeImageFile(
         f,
-        lightweight ? { maxDim: 960, quality: 0.78 } : undefined,
+        lightweight
+          ? { maxDim: 960, minDim: 800, quality: 0.78 }
+          : { maxDim: 1280, minDim: 960, quality: 0.9 },
       );
       chosen = normalized.file;
       lastScanFileRef.current = chosen;
@@ -602,10 +603,11 @@ export default function Scanner() {
         }
         setLoading("Analizando proporciones faciales…");
       }
-      const m = await analyzePhoto(target);
-      if (!m || !m.face_detected) {
-        throw new Error(m?.warnings?.[0] || "No se detectó un rostro frontal claro. Asegúrate de mirar de frente y tener buena luz.");
+      const rawMetrics = await analyzePhoto(target);
+      if (!rawMetrics || !rawMetrics.face_detected) {
+        throw new Error(rawMetrics?.warnings?.[0] || "No se detectó un rostro frontal claro. Asegúrate de mirar de frente y tener buena luz.");
       }
+      const m = calibrateSelfieMetrics(rawMetrics);
       const catalog = await ensureCatalog();
       setLoading("Calculando compatibilidades con el stock…");
       const r = await recommend(m, null);

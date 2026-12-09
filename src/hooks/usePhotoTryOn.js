@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { measureGlasses, pupilDecentration } from "../components/tryon/GlassesOverlay.js";
 import { normalizeLensStyle } from "../components/tryon/lensStyle.js";
 import { loadGlassesAR } from "../components/tryon/arLoader.js";
-import { closeImageLandmarker, getImageLandmarker } from "../lib/faceLandmarker.js";
+import { closeImageLandmarker, detectImageLandmarks, getImageLandmarker } from "../lib/faceLandmarker.js";
 import { sampleBrightness } from "../lib/imageUtils.js";
 
 export function usePhotoTryOn({
@@ -155,9 +155,7 @@ export function usePhotoTryOn({
         if (detectCacheRef.current?.key === preview) {
           ({ lm, matrix } = detectCacheRef.current);
         } else {
-          const res = landmarker.detect(img);
-          lm = res?.faceLandmarks?.[0] ?? null;
-          matrix = res?.facialTransformationMatrixes?.[0]?.data ?? null;
+          ({ lm, matrix } = detectImageLandmarks(landmarker, img));
           detectCacheRef.current = { key: preview, lm, matrix };
         }
         if (!lm) {

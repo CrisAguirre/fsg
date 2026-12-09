@@ -2,7 +2,7 @@
 // compatibilidad, renderizadas en el cliente con el GLB real. Solo GLB: no hay
 // respaldo vectorial ni recorte 2D en el informe. No se suben ni se persisten.
 import { loadGlassesAR } from "../components/tryon/arLoader.js";
-import { getImageLandmarker } from "./faceLandmarker.js";
+import { detectImageLandmarks, getImageLandmarker } from "./faceLandmarker.js";
 import { pickDiverseFrames } from "./frameRanking.js";
 import { loadFramesWithModels } from "./glbModels.js";
 import { withFrameColor } from "../components/tryon/frameStyle.js";
@@ -109,9 +109,7 @@ export async function renderTryOnSnapshots({
   let landmarks = null;
   let faceMatrix = null;
   try {
-    const detection = landmarker.detect(img);
-    landmarks = detection?.faceLandmarks?.[0] ?? null;
-    faceMatrix = detection?.facialTransformationMatrixes?.[0]?.data ?? null;
+    ({ lm: landmarks, matrix: faceMatrix } = detectImageLandmarks(landmarker, img));
   } catch {
     return { images: [], reason: "model" };
   }

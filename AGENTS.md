@@ -184,7 +184,22 @@ Definición de terminado:
 - [ ] Documentación actualizada.
 - [ ] Sin fotos ni claves reales en el diff.
 
-## 4. Estado verificado (2026-12-08)
+## 4. Estado verificado (2026-12-09)
+
+- **Calibración de fotos difíciles (`testbadpics`), encaje 3D de lentes y posición/escala inicial en probador (2026-12-09):**
+  - **Posición y escala inicial en Pasos 3, 4 y 6 (`src/components/tryon/Frame3D.js`):**
+    - Se fijó `BASE_TRYON_SCALE = 1.1` (+10% neto tras probar +15% y reducir −5%) y `BASE_TRYON_OFFSET_Y = -0.14` proporcional a `ipdPx` para bajar las gafas desde la línea de las cejas hacia el puente nasal, manteniendo `Tamaño` (`100%`) y `Altura` (`0%`) centrados en la UI.
+    - Para selfies gran angular muy cercanos (donde `tPx / Math.min(cw, ch) > 0.56` entre las sienes `234`/`454`, como `2.jpeg`), se aplica `closeUpScale = 0.9` (−10% exclusivo para ese encuadre) en Informe (Paso 3), Ver monturas (Paso 4) y Probador 3D (Paso 6).
+  - **Calibración para fotos adversas (`1.webp`, `2.jpeg`, `3.png`):**
+    - `src/lib/imageUtils.js` (`normalizeImageFile`): fondo blanco para alfa transparente, reescalado suave hasta `minDim: 960` (máx. `2.6×`) en capturas o imágenes pequeñas y realce tonal suave si `sampleBrightness < 0.34`.
+    - `src/lib/faceLandmarker.js` (`detectImageLandmarks`) conectado a `usePhotoTryOn.js` y `tryOnSnapshot.js`: umbral de detección/presencia en `0.3`, más reintentos automáticos con margen blanco (`+22%`) para selfies cerrados y recorte central (`76%`) para capturas con bordes/banners, remapeando landmarks a `[0, 1]`.
+    - `src/lib/selfieCalibration.js` (`calibrateSelfieMetrics` + `selectCompatibleRecs`, probado en `src/lib/selfieCalibration.test.js`): compensa el sub-cálculo del ancho temporal en selfies cercanos (`temporal_est < 130 mm`) antes de consultar `POST /recommend`, y asegura un mínimo de 4 opciones viables (`≥ 58%`) si menos de 4 superan `70%`. En `2.jpeg`, el conteo recomendado pasó de `1/24` a `13/24 ≥ 70%` (`18` en tira de prueba). Mejoras equivalentes añadidas en `../Glassescanner-backend/app/face/geometry.py` y `../Glassescanner-backend/app/expert/rules.py`.
+  - **Encaje exacto de lentes al aro en visor 3D (`GlassesGLB.js` + `FramePreview3D.jsx`):**
+    - `collectFrontRimVertices` + `fitContourRimPlane` ajustan un plano óptico suave `Z(x, y)` por ojo usando la mediana de vértices frontales del 22% delantero del aro (con expansión `1.032` en acetato y `1.02` en metal), eliminando holguras en ángulos 3/4. `FramePreview3D.jsx` unificó escala a `DEFAULT_WIDTH = 1.85` con cámara `(0.70, 0.25, 2.95)`.
+  - **Catálogo (`canonicalFrames.js`, `sw.js`, `Catalogo.css`):**
+    - `CANONICAL_OVERRIDES_BY_FRAME` asigna `nombre: "TG 629 Pasta"` y `referencia: "TG 629 Pasta"` a `F53` (`tg-629-pasta`) para su búsqueda por nombre.
+    - Cache-busting `?v=2026-12-09-white`, Service Worker subido a `v11` y `.catalogo-card__visual { background: #ffffff; }` para garantizar fondo blanco en las 24 tarjetas sin cachés azules previas.
+  - **Gate y E2E verificados:** `oxlint` (**0** errores/warnings), `eslint` (**0**), `stylelint` (**0**), `tsc --checkJs` (**0**), `vitest` (**22/22 archivos, 142/142 tests**), `validate:glb` (**8/24**), `validate:pwa` OK, `vite build` OK (`793 ms`), inspección visual en Playwright para visor 3D (`F01/F33/F44/F52/F53`) y E2E sobre `testbadpics` (`1.webp` 3 imgs / 13 recs, `2.jpeg` 3 imgs / 18 recs, `3.png` 3 imgs / 12 recs, `0` errores).
 
 - **Cierre de jornada — Visor 3D completo en Catálogo, transparencia nativa `tg-629-pasta`, previews en blanco y marca `Escáner Facial` (2026-12-08):**
   - **Transparencia WebGL y previews blancos (`tg-629-pasta` + 24 modelos):** en `src/components/tryon/GlassesGLB.js` (`cloneFrameMaterial`) y `src/components/tryon/Frame3D.js` (`setFrameColor`), los materiales con `transmission > 0`, `opacity < 0.99` o `frameColor === "cristal"` en `manifest.json` se marcan como `nativeCrystal`, desactivan `transmission` (`0`) para evitar el pase opaco sobre canvas transparente y aplican alfa real (`opacity: 0.42`, `roughness: 0.05`, `clearcoat: 0.96`, `depthWrite: false`) en informe (Paso 3), Pasos 4–6 y visor 3D del catálogo. Se regeneraron las **24 previews** (`public/frames/previews/*.jpg`, `900×600`) sobre **fondo blanco puro (`#ffffff`)** con luz natural diagonal (todos en negro salvo `tg-629-pasta.jpg` en cristal humo translúcido).

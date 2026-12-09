@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom';
 import { useTheme } from '../../context/useTheme';
 import './Footer.css';
 
@@ -29,8 +28,6 @@ function Footer() {
           </p>
           <p className="footer__tech text-muted">
             Escáner Facial &middot; Análisis facial orientativo &middot; Ajuste de monturas
-            {' · '}
-            <Link to="/creditos-3d">Créditos 3D (CC BY 4.0)</Link>
           </p>
         </div>
       </div>

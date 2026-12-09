@@ -76,7 +76,7 @@ export function canonicalizeFrames(frames) {
     const model = CANONICAL_MODEL_BY_FRAME[id];
     // La foto de producto se sustituye por un render del GLB real para que
     // catálogo, paso 2, probador e informe muestren exactamente esa montura.
-    const preview = `/frames/previews/${model}.jpg?v=2026-12-08-black`;
+    const preview = `/frames/previews/${model}.jpg?v=2026-12-09-white`;
     const override = CANONICAL_OVERRIDES_BY_FRAME[id];
     return [{
       ...frame,

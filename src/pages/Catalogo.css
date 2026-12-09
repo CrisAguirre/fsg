@@ -449,9 +449,9 @@
 }
 
 .preview3d__btn {
-  border: 1px solid var(--border-glass);
-  background: rgba(12, 20, 34, 0.78);
-  color: var(--text-primary, #f4f7fb);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(12, 20, 34, 0.85);
+  color: #f4f7fb;
   font-size: 0.72rem;
   font-weight: 600;
   padding: 0.26rem 0.6rem;

@@ -331,10 +331,15 @@ function shouldDropBaseMap(material, colorHex, darkTarget, forceReplace) {
   return luma != null && luma < 0.16;
 }
 
-function cloneFrameMaterial(source, profile, colorHex, dropMap) {
+function cloneFrameMaterial(source, profile, colorHex, dropMap, isEntryCrystal = false) {
   // Los armazones se construyen siempre en físico: además del clearcoat,
   // habilita ior/specular/sheen y anisotropía para el metal cepillado.
   const hadBakedMap = Boolean(source.map) && !dropMap;
+  const isNativeCrystal = Boolean(
+    isEntryCrystal
+    || source.transmission > 0
+    || (source.transparent && (source.opacity ?? 1) < 0.99),
+  );
   let m = ensurePhysical(source.clone());
   // Los marcos son superficies finas: sin DoubleSide, al girar la cabeza el
   // lado derecho puede desaparecer por backface culling.
@@ -358,13 +363,33 @@ function cloneFrameMaterial(source, profile, colorHex, dropMap) {
     m.clearcoatRoughness = profile.clearcoatRoughness;
   }
   if ("envMapIntensity" in m) m.envMapIntensity = profile.envMapIntensity;
-  if (profile.opacity != null) {
+  if (isNativeCrystal) {
+    // En WebGL sobre canvas transparente, `transmission > 0` dibuja un buffer
+    // opaco; se convierte a transparencia alfa real + acabado cristal suave.
+    const nativeOp = (source.transparent && source.opacity < 0.99)
+      ? Math.min(source.opacity, 0.42)
+      : 0.42;
+    if ("transmission" in m) m.transmission = 0;
+    m.transparent = true;
+    m.opacity = nativeOp;
+    m.depthWrite = false;
+    if ("roughness" in m && !m.roughnessMap) m.roughness = 0.05;
+    if ("clearcoat" in m) {
+      m.clearcoat = 0.96;
+      m.clearcoatRoughness = 0.05;
+    }
+    if ("envMapIntensity" in m) m.envMapIntensity = Math.max(m.envMapIntensity ?? 1, 1.2);
+  } else if (profile.opacity != null) {
     m.transparent = true;
     m.opacity = profile.opacity;
   }
   // Micro-textura procedural (grano, veta, cepillado) cuando el GLB no la trae.
   applySurfaceDetail(m, profile);
-  m.userData = { ...m.userData, owned: true };
+  m.userData = {
+    ...m.userData,
+    owned: true,
+    ...(isNativeCrystal ? { nativeCrystal: true, nativeOpacity: m.opacity } : {}),
+  };
   m.needsUpdate = true;
   return m;
 }
@@ -384,6 +409,7 @@ function applyFrameTint(root, entry, frame) {
     color: entry?.frameColor,
     material: entry?.frameMaterial,
   });
+  const isEntryCrystal = String(entry?.frameColor || "").toLowerCase() === "cristal";
   const darkTarget = colorHex ? isDarkColor(colorHex) : false;
   const forceReplace = entry?.frameTint === "replace" || frame?.forceTint === true;
   root.traverse((o) => {
@@ -412,7 +438,7 @@ function applyFrameTint(root, entry, frame) {
       )) return m;
       const dropMap = shouldDropBaseMap(m, colorHex, darkTarget, forceReplace);
       changed = true;
-      return cloneFrameMaterial(m, profile, colorHex, dropMap);
+      return cloneFrameMaterial(m, profile, colorHex, dropMap, isEntryCrystal && wanted.has(m.name));
     });
     if (changed) o.material = Array.isArray(o.material) ? next : next[0];
   });

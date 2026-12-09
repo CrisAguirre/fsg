@@ -230,7 +230,18 @@ export class GlassesAR {
           m.clearcoatRoughness = profile.clearcoatRoughness;
         }
         if ("envMapIntensity" in m) m.envMapIntensity = profile.envMapIntensity;
-        if (profile.opacity != null) {
+        if (m.userData?.nativeCrystal) {
+          if ("transmission" in m) m.transmission = 0;
+          m.transparent = true;
+          m.opacity = m.userData.nativeOpacity ?? 0.42;
+          m.depthWrite = false;
+          if ("roughness" in m && !m.roughnessMap) m.roughness = 0.05;
+          if ("clearcoat" in m) {
+            m.clearcoat = 0.96;
+            m.clearcoatRoughness = 0.05;
+          }
+          if ("envMapIntensity" in m) m.envMapIntensity = Math.max(m.envMapIntensity ?? 1, 1.2);
+        } else if (profile.opacity != null) {
           m.transparent = true;
           m.opacity = profile.opacity;
         }

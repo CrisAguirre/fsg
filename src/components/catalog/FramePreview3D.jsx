@@ -111,7 +111,10 @@ export default function FramePreview3D({ frame, onError }) {
         const group = buildGlbGroup(loaded.gltf.scene, {
           targetWidth: 1.18,
           entry: loaded.entry,
-          frame: { ...frame, color: frame.color || "negro" },
+          frame: {
+            ...frame,
+            color: loaded.entry?.frameColor === "cristal" ? "cristal" : (frame.color || "negro"),
+          },
         });
         const box = new THREE.Box3().setFromObject(group);
         const center = box.getCenter(new THREE.Vector3());

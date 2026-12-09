@@ -141,6 +141,12 @@
   transition: all var(--transition-normal);
 }
 
+.theme-toggle-btn--icon {
+  padding: 8px;
+  min-width: 36px;
+  justify-content: center;
+}
+
 .theme-toggle-btn:hover {
   background: var(--bg-glass-hover);
   border-color: var(--border-accent);

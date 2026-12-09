@@ -575,7 +575,7 @@ export class GlassesAR {
       this._lastPos = null;
       this._lastScale = null;
     }
-    const BASE_TRYON_SCALE = 1.15;
+    const BASE_TRYON_SCALE = 1.1;
     const BASE_TRYON_OFFSET_Y = -0.14;
     s = s * BASE_TRYON_SCALE * userScale;
     // Desplazamiento manual en unidades de IPD proyectada: +X derecha de la

@@ -264,7 +264,7 @@ export default function ScanReport({
           <img src={logoBlack} alt="Grupo Prisma Visión" className="report__logo" />
           <div className="report__brand">
             <h1>Grupo Prisma Visión</h1>
-            <p>Glassescanner 3D · Asesoría óptica asistida</p>
+            <p>Escáner Facial · Asesoría óptica asistida</p>
           </div>
           <div className="report__folio">
             <span>Folio</span>

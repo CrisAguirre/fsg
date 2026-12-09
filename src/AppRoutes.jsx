@@ -12,7 +12,7 @@ const Creditos3D = lazy(() => import('./pages/Creditos3D.jsx'))
 
 export default function AppRoutes() {
   return (
-    <Suspense fallback={<AppPreloader variant="page" label="Cargando Glassescanner" detail="Preparando la vista…" />}>
+    <Suspense fallback={<AppPreloader variant="page" label="Cargando Escáner Facial" detail="Preparando la vista…" />}>
       <Routes>
         {/* El home es directamente el escáner funcional. La landing informativa
             vive en /informacion y se enlaza desde el navbar. */}

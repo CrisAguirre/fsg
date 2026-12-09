@@ -19,6 +19,7 @@ const signedDeg = (v) => `${v > 0 ? "+" : ""}${Math.round(v)}°`;
  *   offsetY?: number, onOffsetY?: (v: number) => void,
  *   tilt?: number, onTilt?: (v: number) => void,
  *   yaw?: number, onYaw?: (v: number) => void,
+ *   transparency?: number, onTransparency?: (v: number) => void,
  *   onReset?: () => void,
  * }} props
  */
@@ -35,9 +36,11 @@ export default function FrameAdjust({
   onTilt,
   yaw = 0,
   onYaw,
+  transparency = 0,
+  onTransparency,
   onReset,
 }) {
-  const adjusted = !isDefaultFrameAdjust({ scale, rotate, offsetX, offsetY, tilt, yaw });
+  const adjusted = !isDefaultFrameAdjust({ scale, rotate, offsetX, offsetY, tilt, yaw }) || transparency !== 0;
   return (
     <div className="frameadjust" role="group" aria-label="Ajuste manual de la montura">
       <label className="frameadjust__ctl" title="Escala de la montura">
@@ -130,6 +133,24 @@ export default function FrameAdjust({
         />
         <b>{signedDeg(yaw)}</b>
       </label>
+      {onTransparency && (
+        <label
+          className="frameadjust__ctl"
+          title="Transparencia cristal de la montura (0 a 100 %)"
+        >
+          <span>Transparencia</span>
+          <input
+            type="range"
+            min="0"
+            max="100"
+            step="5"
+            value={transparency}
+            onChange={(e) => onTransparency(Number(e.target.value))}
+            aria-label="Transparencia de la montura"
+          />
+          <b>{Math.round(transparency)}%</b>
+        </label>
+      )}
       {onReset && adjusted && (
         <button
           type="button"

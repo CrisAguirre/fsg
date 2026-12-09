@@ -26,7 +26,7 @@ function Navbar() {
   return (
     <nav className="navbar" id="navbar">
       <div className="navbar__inner container">
-        <Link to="/" className="navbar__brand" aria-label="Grupo Prisma Visión — Glassescanner">
+        <Link to="/" className="navbar__brand" aria-label="Grupo Prisma Visión — Escáner Facial">
           <div className="navbar__logo-box">
             <img
               src={logo}
@@ -36,7 +36,7 @@ function Navbar() {
           </div>
           <div className="navbar__titles">
             <span className="navbar__corp-name">GRUPO PRISMA VISIÓN</span>
-            <span className="navbar__product-name text-gradient">Glassescanner 3D</span>
+            <span className="navbar__product-name text-gradient">Escáner Facial</span>
           </div>
         </Link>
 

@@ -504,7 +504,12 @@ export default function TryOnStudio({
                 onTilt={onTilt}
                 yaw={tryYaw}
                 onYaw={onYaw}
-                onReset={onResetAdjust}
+                transparency={Math.round((1 - tryOpacity) * 100)}
+                onTransparency={(pct) => onOpacity(Number((1 - pct / 100).toFixed(2)))}
+                onReset={() => {
+                  onOpacity(1);
+                  onResetAdjust();
+                }}
               />
               <FrameColorControls
                 value={frameColor}
@@ -514,19 +519,6 @@ export default function TryOnStudio({
 
               <div className="scanner__row">
                 <span className="tag tag--price">3D real</span>
-                <label className="scanner__opacity" title="Transparencia cristal de la montura (0 a 100 %)">
-                  Transparencia
-                  <input
-                    type="range"
-                    min="0"
-                    max="100"
-                    step="5"
-                    value={Math.round((1 - tryOpacity) * 100)}
-                    onChange={(e) => onOpacity(Number((1 - Number(e.target.value) / 100).toFixed(2)))}
-                    aria-label="Transparencia de la montura"
-                  />
-                  {Math.round((1 - tryOpacity) * 100)}%
-                </label>
                 <label className="scanner__opacity">
                   <input
                     type="checkbox"
@@ -627,7 +619,12 @@ export default function TryOnStudio({
                     onTilt={onTilt}
                     yaw={tryYaw}
                     onYaw={onYaw}
-                    onReset={onResetAdjust}
+                    transparency={Math.round((1 - tryOpacity) * 100)}
+                    onTransparency={(pct) => onOpacity(Number((1 - pct / 100).toFixed(2)))}
+                    onReset={() => {
+                      onOpacity(1);
+                      onResetAdjust();
+                    }}
                   />
                   <FrameColorControls
                     value={frameColor}
@@ -665,19 +662,6 @@ export default function TryOnStudio({
 
                   <div className="scanner__row">
                     <span className="tag tag--price">3D real · GLB</span>
-                    <label className="scanner__opacity" title="Transparencia cristal de la montura (0 a 100 %)">
-                      Transparencia
-                      <input
-                        type="range"
-                        min="0"
-                        max="100"
-                        step="5"
-                        value={Math.round((1 - tryOpacity) * 100)}
-                        onChange={(e) => onOpacity(Number((1 - Number(e.target.value) / 100).toFixed(2)))}
-                        aria-label="Transparencia de la montura"
-                      />
-                      {Math.round((1 - tryOpacity) * 100)}%
-                    </label>
                     <button
                       type="button"
                       className="btn btn--glass"

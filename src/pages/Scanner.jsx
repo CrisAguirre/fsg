@@ -103,6 +103,7 @@ export default function Scanner() {
     setTryOffsetY(0);
     setTryTilt(0);
     setTryYaw(0);
+    setTryOpacity(1);
   };
   const [showOriginal, setShowOriginal] = useState(false);
   const [zoomed, setZoomed] = useState(false);
@@ -1040,6 +1041,8 @@ export default function Scanner() {
                     onTilt={setTryTilt}
                     yaw={tryYaw}
                     onYaw={setTryYaw}
+                    transparency={tryTransparency}
+                    onTransparency={setTryTransparency}
                     onReset={resetFrameAdjust}
                   />
                   <FrameColorControls
@@ -1047,21 +1050,6 @@ export default function Scanner() {
                     onChange={setTryFrameColor}
                     disabled={!tryOn}
                   />
-                  <div className="scanner__row">
-                    <label className="scanner__opacity" title="Transparencia cristal de la montura (0 a 100 %)">
-                      Transparencia
-                      <input
-                        type="range"
-                        min="0"
-                        max="100"
-                        step="5"
-                        value={tryTransparency}
-                        onChange={(e) => setTryTransparency(Number(e.target.value))}
-                        aria-label="Transparencia de la montura"
-                      />
-                      {tryTransparency}%
-                    </label>
-                  </div>
                 </>
               )}
 
@@ -1106,6 +1094,8 @@ export default function Scanner() {
                     onTilt={setTryTilt}
                     yaw={tryYaw}
                     onYaw={setTryYaw}
+                    transparency={tryTransparency}
+                    onTransparency={setTryTransparency}
                     onReset={resetFrameAdjust}
                   />
                   <FrameColorControls
@@ -1152,11 +1142,6 @@ export default function Scanner() {
                     <label style={{ display: "flex", gap: ".4rem", alignItems: "center" }}>
                       <input type="checkbox" checked={tryOn} onChange={(e) => setTryOn(e.target.checked)} />
                       Probador
-                    </label>
-                    <label className="scanner__opacity" title="Transparencia cristal de la montura (0 a 100 %)">
-                      Transparencia
-                      <input type="range" min="0" max="100" step="5" value={tryTransparency} onChange={(e) => setTryTransparency(Number(e.target.value))} aria-label="Transparencia de la montura" />
-                      {tryTransparency}%
                     </label>
                     <button type="button" className="btn btn--glass" onPointerDown={() => setShowOriginal(true)} onPointerUp={() => setShowOriginal(false)} onPointerLeave={() => setShowOriginal(false)} title="Mantén presionado para ver tu foto sin montura">
                       ◐ Comparar original

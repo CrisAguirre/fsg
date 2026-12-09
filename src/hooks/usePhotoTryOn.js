@@ -350,7 +350,7 @@ export function usePhotoTryOn({
 
         const a = document.createElement("a");
         a.href = full.toDataURL("image/jpeg", lightweight ? 0.85 : 0.95);
-        a.download = `glassescanner-HD-${tryId || "montura"}.jpg`;
+        a.download = `escaner-facial-HD-${tryId || "montura"}.jpg`;
         a.click();
         return;
       }
@@ -361,7 +361,7 @@ export function usePhotoTryOn({
     if (!cnv) return;
     const a = document.createElement("a");
     a.href = cnv.toDataURL("image/jpeg", lightweight ? 0.82 : 0.92);
-    a.download = `glassescanner-${tryId || "montura"}.jpg`;
+    a.download = `escaner-facial-${tryId || "montura"}.jpg`;
     a.click();
   }, [lightweight, tryId, tryRef]);
 

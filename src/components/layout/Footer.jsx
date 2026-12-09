@@ -28,7 +28,7 @@ function Footer() {
             &copy; {YEAR} Grupo Prisma Visión. Todos los derechos reservados.
           </p>
           <p className="footer__tech text-muted">
-            Glassescanner 3D &middot; Análisis facial orientativo &middot; Ajuste de monturas
+            Escáner Facial &middot; Análisis facial orientativo &middot; Ajuste de monturas
             {' · '}
             <Link to="/creditos-3d">Créditos 3D (CC BY 4.0)</Link>
           </p>

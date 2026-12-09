@@ -171,6 +171,7 @@ export default function ScanReport({
   loading = false,
   inline = false,
   onClose = null,
+  onViewFrames = null,
 }) {
   const data = useMemo(
     () => buildReport({ mode, metrics, detectedShape, recs, frames, scanMeta, frame, fitRec }),
@@ -246,6 +247,15 @@ export default function ScanReport({
           >
             ⬇ Descargar PDF
           </button>
+          {onViewFrames ? (
+            <button
+              type="button"
+              className="btn btn--primary btn--sm"
+              onClick={onViewFrames}
+            >
+              Ver monturas →
+            </button>
+          ) : null}
         </div>
       </div>
 

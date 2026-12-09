@@ -208,13 +208,12 @@ export class GlassesAR {
     this._frameColorKey = key;
     const profile = frameMaterialProfile(frame);
     const target = new THREE.Color(colorHex);
-    if (profile.finish === "carey") target.lerp(new THREE.Color(0xffffff), 0.72);
+    const careyTinted = new THREE.Color(colorHex).lerp(new THREE.Color(0xffffff), 0.72);
     this.group.traverse((o) => {
       if (!o.isMesh || o.userData?.isLens) return;
       const mats = Array.isArray(o.material) ? o.material : [o.material];
       for (const m of mats) {
         if (!m) continue;
-        if (m.color) m.color.copy(target);
         if (frame.forceTint === true) {
           if (m.map) {
             m.userData = { ...m.userData, baseMap: m.userData?.baseMap ?? m.map };
@@ -222,6 +221,11 @@ export class GlassesAR {
           }
         } else if (m.userData?.baseMap && !m.map) {
           m.map = m.userData.baseMap;
+        }
+        if (m.color) {
+          // Solo se aclara hacia blanco cuando hay mapa de vetas multiplicándose;
+          // sin mapa, se usa el café/carey directo para que no se vea blanco.
+          m.color.copy(profile.finish === "carey" && m.map ? careyTinted : target);
         }
         if ("metalness" in m && !m.metalnessMap) m.metalness = profile.metalness;
         if ("roughness" in m && !m.roughnessMap) m.roughness = profile.roughness;

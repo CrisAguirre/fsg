@@ -889,19 +889,11 @@ export default function Scanner() {
               onRetryTryOns={retryReportTryOns}
               onChangeShape={changeShape}
               loading={Boolean(loading)}
+              onViewFrames={() => {
+                setTryOn(true);
+                go("catalog");
+              }}
             />
-            <div className="scanner__row scanner__report-next">
-              <button
-                type="button"
-                className="btn btn--primary"
-                onClick={() => {
-                  setTryOn(true);
-                  go("catalog");
-                }}
-              >
-                Ver monturas →
-              </button>
-            </div>
           </>
         )}
 

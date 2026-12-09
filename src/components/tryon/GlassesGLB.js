@@ -345,12 +345,13 @@ function cloneFrameMaterial(source, profile, colorHex, dropMap, isEntryCrystal =
   // lado derecho puede desaparecer por backface culling.
   m.side = THREE.DoubleSide;
   if (dropMap) m.map = null;
+  // Micro-textura procedural (grano, veta, cepillado) cuando el GLB no la trae.
+  applySurfaceDetail(m, profile);
   if (colorHex && m.color) {
     m.color.set(colorHex);
     // El mapa de carey (horneado del GLB o procedural RGB cálido) ya aporta vetas
-    // espresso y ámbar: acercar el tinte al blanco conserva la saturación y el
-    // contraste entre manchas oscuras y zonas translúcidas miel.
-    if (profile.finish === "carey") {
+    // espresso y ámbar: acercar el tinte al blanco solo cuando hay mapa activo.
+    if (profile.finish === "carey" && m.map) {
       m.color.lerp(new THREE.Color(0xffffff), hadBakedMap ? 0.68 : 0.72);
     }
   }
@@ -383,8 +384,6 @@ function cloneFrameMaterial(source, profile, colorHex, dropMap, isEntryCrystal =
     m.transparent = true;
     m.opacity = profile.opacity;
   }
-  // Micro-textura procedural (grano, veta, cepillado) cuando el GLB no la trae.
-  applySurfaceDetail(m, profile);
   m.userData = {
     ...m.userData,
     owned: true,

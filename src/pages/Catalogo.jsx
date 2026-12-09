@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
@@ -6,6 +6,8 @@ import { listFrames } from '../lib/api';
 import { filterAvailableFrames } from '../lib/frameStock.js';
 import { canonicalizeFrames } from '../lib/canonicalFrames.js';
 import './Catalogo.css';
+
+const FramePreview3D = lazy(() => import('../components/catalog/FramePreview3D.jsx'));
 
 const FORMAS = [
   { id: 'todas', label: 'Todas' },
@@ -75,6 +77,12 @@ export default function Catalogo() {
   const [precio, setPrecio] = useState('todos');
   const [tipoLente, setTipoLente] = useState('todos');
   const [selectedFrame, setSelectedFrame] = useState(null);
+  const [previewMode, setPreviewMode] = useState('3d');
+
+  const openFrameModal = (frame) => {
+    setPreviewMode('3d');
+    setSelectedFrame(frame);
+  };
 
   // El modal se cierra con Escape además de con el botón y el fondo.
   useEffect(() => {
@@ -340,7 +348,7 @@ export default function Catalogo() {
                 <div className="catalogo-card__footer">
                   <button
                     className="btn btn--glass btn--sm"
-                    onClick={() => setSelectedFrame(f)}
+                    onClick={() => openFrameModal(f)}
                   >
                     Detalles
                   </button>
@@ -377,13 +385,44 @@ export default function Catalogo() {
                 <p className="modal-sub">Código: <b>{selectedFrame.id}</b> · Marca: <b>{selectedFrame.marca}</b></p>
               </div>
 
-              <div className="modal-img-wrap">
-                <img
-                  src={selectedFrame.imagen_url || `/frames/${selectedFrame.forma}.jpg`}
-                  alt={selectedFrame.nombre}
-                  className="modal-frame-img"
-                  onError={(e) => { e.currentTarget.style.display = "none"; }}
-                />
+              <div className="modal-view-tabs" role="tablist" aria-label="Modo de vista previa">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={previewMode === '3d'}
+                  className={`modal-view-tab ${previewMode === '3d' ? 'modal-view-tab--active' : ''}`}
+                  onClick={() => setPreviewMode('3d')}
+                >
+                  Visor 3D
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={previewMode === 'foto'}
+                  className={`modal-view-tab ${previewMode === 'foto' ? 'modal-view-tab--active' : ''}`}
+                  onClick={() => setPreviewMode('foto')}
+                >
+                  Foto
+                </button>
+              </div>
+
+              <div className={`modal-img-wrap ${previewMode === '3d' ? 'modal-img-wrap--3d' : ''}`}>
+                {previewMode === '3d' ? (
+                  <Suspense fallback={<div className="preview3d__status" role="status">Cargando visor 3D…</div>}>
+                    <FramePreview3D
+                      key={selectedFrame.id}
+                      frame={selectedFrame}
+                      onError={() => setPreviewMode('foto')}
+                    />
+                  </Suspense>
+                ) : (
+                  <img
+                    src={selectedFrame.imagen_url || `/frames/${selectedFrame.forma}.jpg`}
+                    alt={selectedFrame.nombre}
+                    className="modal-frame-img"
+                    onError={(e) => { e.currentTarget.style.display = "none"; }}
+                  />
+                )}
               </div>
 
               <div className="modal-specs-grid">

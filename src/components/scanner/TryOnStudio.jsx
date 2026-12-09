@@ -514,18 +514,18 @@ export default function TryOnStudio({
 
               <div className="scanner__row">
                 <span className="tag tag--price">3D real</span>
-                <label className="scanner__opacity" title="Transparencia de la montura">
-                  Montura
+                <label className="scanner__opacity" title="Transparencia cristal de la montura (0 a 100 %)">
+                  Transparencia
                   <input
                     type="range"
-                    min="0.35"
-                    max="1"
-                    step="0.05"
-                    value={tryOpacity}
-                    onChange={(e) => onOpacity(Number(e.target.value))}
-                    aria-label="Opacidad de la montura"
+                    min="0"
+                    max="100"
+                    step="5"
+                    value={Math.round((1 - tryOpacity) * 100)}
+                    onChange={(e) => onOpacity(Number((1 - Number(e.target.value) / 100).toFixed(2)))}
+                    aria-label="Transparencia de la montura"
                   />
-                  {Math.round(tryOpacity * 100)}%
+                  {Math.round((1 - tryOpacity) * 100)}%
                 </label>
                 <label className="scanner__opacity">
                   <input
@@ -665,18 +665,18 @@ export default function TryOnStudio({
 
                   <div className="scanner__row">
                     <span className="tag tag--price">3D real · GLB</span>
-                    <label className="scanner__opacity" title="Transparencia de la montura">
-                      Montura
+                    <label className="scanner__opacity" title="Transparencia cristal de la montura (0 a 100 %)">
+                      Transparencia
                       <input
                         type="range"
-                        min="0.35"
-                        max="1"
-                        step="0.05"
-                        value={tryOpacity}
-                        onChange={(e) => onOpacity(Number(e.target.value))}
-                        aria-label="Opacidad de la montura"
+                        min="0"
+                        max="100"
+                        step="5"
+                        value={Math.round((1 - tryOpacity) * 100)}
+                        onChange={(e) => onOpacity(Number((1 - Number(e.target.value) / 100).toFixed(2)))}
+                        aria-label="Transparencia de la montura"
                       />
-                      {Math.round(tryOpacity * 100)}%
+                      {Math.round((1 - tryOpacity) * 100)}%
                     </label>
                     <button
                       type="button"

@@ -186,6 +186,11 @@ Definición de terminado:
 
 ## 4. Estado verificado (2026-12-08)
 
+- **Transparencia suave de montura (0%–100%) en Pasos 4, 5 y 6 y Visor 3D liviano en Catálogo (2026-12-08):**
+  - **Transparencia cristal configurable (Pasos 4, 5 y 6):** se añadió `setFrameTransparency(pct)` / `setFrameAlpha(alpha)` en `src/components/tryon/Frame3D.js`, preservando el acabado base de cada material en `m.userData._baseFinish` y excluyendo los lentes (`o.userData?.isLens`). Al subir la barra entre `0%` (acabado sólido/original) y `100%` (transparencia cristal estilo pasta suave, `opacity` mínima `0.14`, `roughness → 0.05`, `clearcoat → 0.95`, `depthWrite: false` ≥ 25%), el cambio se aplica en caliente desde `src/hooks/usePhotoTryOn.js` (sin re-ejecutar MediaPipe) y `src/hooks/useLiveCameraTryOn.js`. La barra `Transparencia` (`0–100%`, paso `5`) quedó sincronizada en **Paso 4** (cámara y foto en `src/pages/Scanner.jsx`), **Paso 5** (`captureFit` en `Scanner.jsx`) y **Paso 6** (cámara y foto en `src/components/scanner/TryOnStudio.jsx`).
+  - **Visor 3D liviano en el detalle de `/catalogo`:** se creó `src/components/catalog/FramePreview3D.jsx` (cargado de forma diferida con `React.lazy` desde `src/pages/Catalogo.jsx` para mantener `three` fuera del bundle inicial) con `OrbitControls`, centrado automático del bounding box del GLB e iluminación de estudio (`setupStudioEnvironment` + `addStudioLights`). El modal de detalle permite rotar y hacer zoom libremente sobre cada montura en solitario, pausar/reanudar auto-giro, centrar la vista o alternar entre `Visor 3D` y `Foto` (`src/pages/Catalogo.css`).
+  - **Gate verificado:** `oxlint` (**0 errores, 0 warnings**), `eslint` (**0**), `stylelint` (**0**), `tsc --checkJs` (**0**), `vitest` (**137/137** en 21 archivos), `validate:glb` (**8 formas / 24 modelos**, 0 errores), `validate:pwa` OK, `vite build` OK (`1.53 s`, `FramePreview3D` `2.98 kB` diferido, `three` en chunks separados bajo `353 kB`) y verificación Playwright headless en `/catalogo` y `/scanner` (**0** errores de página).
+
 - **Primer modelo 3D propio integrado: `cat-eye-metal-rose` (`F52`, 2026-12-08):**
   se completó el primer ciclo completo de **imagen → marco GLB** vía Blender 5.3 +
   MCP de `mcp 3D Gen` (`uv.exe --directory "…\mcp 3D Gen\blender_mcp\mcp" run

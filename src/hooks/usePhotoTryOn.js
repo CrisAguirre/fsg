@@ -190,6 +190,7 @@ export function usePhotoTryOn({
             if (dead) return;
             // El estilo pudo cambiar mientras cargaba el GLB.
             ar.setLensStyle(lensStyleRef.current, t.tint);
+            ar.setFrameAlpha?.(t.alpha ?? 1);
             ar.setUserAdjust(t);
             pose3D = ar.render(lm, cnv.width, cnv.height, matrix ? { matrix } : null);
             drew3D = !!pose3D;
@@ -245,9 +246,9 @@ export function usePhotoTryOn({
       dead = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [preview, tryId, tryOn, metrics, tryOpacity, tryLens, showOriginal, frames, lightweight]);
+  }, [preview, tryId, tryOn, metrics, tryLens, showOriginal, frames, lightweight]);
 
-  // Cambios de lente/tamaño/posición/inclinación en caliente: el GLB muta los
+  // Cambios de lente/transparencia/tamaño/posición/inclinación en caliente: el GLB muta los
   // materiales y re-renderiza con la pose cacheada, sin volver a ejecutar
   // MediaPipe por cada tick del slider.
   useEffect(() => {
@@ -258,12 +259,13 @@ export function usePhotoTryOn({
     const style = normalizeLensStyle(lensStyle, tryLens);
     try {
       ar.setLensStyle(style, tryLens);
+      ar.setFrameAlpha?.(tryOpacity ?? 1);
       ar.setUserAdjust({ scale, rotate, offsetX, offsetY, tilt, yaw });
       ar.render(lm, cnv.width, cnv.height, lastMatrixRef.current ? { matrix: lastMatrixRef.current } : null);
     } catch {
       /* mantiene el último render válido */
     }
-  }, [lensStyle, tryLens, scale, rotate, offsetX, offsetY, tilt, yaw]);
+  }, [lensStyle, tryLens, tryOpacity, scale, rotate, offsetX, offsetY, tilt, yaw]);
 
   // El canvas 3D de la foto se desmonta con la página: liberar su contexto WebGL.
   useEffect(() => {
@@ -323,6 +325,7 @@ export function usePhotoTryOn({
           try {
             arPhotoRef.current.setModel(t.frame, t.tint, t.metrics);
             arPhotoRef.current.setLensStyle(t.lensStyle, t.tint);
+            arPhotoRef.current.setFrameAlpha?.(t.alpha ?? 1);
             arPhotoRef.current.setUserAdjust({
               scale: t.scale,
               rotate: t.rotate,

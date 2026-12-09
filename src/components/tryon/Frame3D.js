@@ -174,6 +174,8 @@ export class GlassesAR {
     this.userTilt = 0;
     this.userYaw = 0;
     this._frameColorKey = "";
+    this._frameTransparency = 0;
+    this._frameTransparencyKey = "";
   }
 
   /**
@@ -231,6 +233,100 @@ export class GlassesAR {
         if (profile.opacity != null) {
           m.transparent = true;
           m.opacity = profile.opacity;
+        }
+        m.userData = {
+          ...m.userData,
+          _baseFinish: {
+            transparent: Boolean(m.transparent),
+            opacity: typeof m.opacity === "number" ? m.opacity : 1,
+            depthWrite: m.depthWrite !== false,
+            roughness: typeof m.roughness === "number" ? m.roughness : 0.35,
+            clearcoat: typeof m.clearcoat === "number" ? m.clearcoat : 0,
+            clearcoatRoughness: typeof m.clearcoatRoughness === "number" ? m.clearcoatRoughness : 0.1,
+            envMapIntensity: typeof m.envMapIntensity === "number" ? m.envMapIntensity : 1,
+          },
+        };
+        m.needsUpdate = true;
+      }
+    });
+    this._frameTransparencyKey = "";
+    this._applyFrameTransparency();
+  }
+
+  /**
+   * Ajusta la transparencia suave de la montura (0 = acabado original, 100 =
+   * cristal transparente estilo pasta suave), sin alterar los lentes.
+   * @param {number} transparencyPct Valor en [0, 100].
+   */
+  setFrameTransparency(transparencyPct = 0) {
+    const pct = Math.max(0, Math.min(100, Number(transparencyPct) || 0));
+    if (pct === this._frameTransparency && this._frameTransparencyKey === "applied") return;
+    this._frameTransparency = pct;
+    this._frameTransparencyKey = "";
+    this._applyFrameTransparency();
+  }
+
+  /**
+   * Equivalente usando opacidad normalizada `alpha` en [0, 1] (`1` = sólido,
+   * `0` = 100 % transparencia cristalina).
+   * @param {number} [alpha]
+   */
+  setFrameAlpha(alpha = 1) {
+    const a = Math.max(0, Math.min(1, Number.isFinite(alpha) ? alpha : 1));
+    this.setFrameTransparency(Math.round((1 - a) * 100));
+  }
+
+  _applyFrameTransparency() {
+    if (!this.group) return;
+    const pct = this._frameTransparency;
+    const key = `${pct}`;
+    if (key === this._frameTransparencyKey) return;
+    this._frameTransparencyKey = key;
+    const t = pct / 100;
+    this.group.traverse((o) => {
+      if (!o.isMesh || o.userData?.isLens) return;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of mats) {
+        if (!m) continue;
+        if (!m.userData?._baseFinish) {
+          m.userData = {
+            ...m.userData,
+            _baseFinish: {
+              transparent: Boolean(m.transparent),
+              opacity: typeof m.opacity === "number" ? m.opacity : 1,
+              depthWrite: m.depthWrite !== false,
+              roughness: typeof m.roughness === "number" ? m.roughness : 0.35,
+              clearcoat: typeof m.clearcoat === "number" ? m.clearcoat : 0,
+              clearcoatRoughness: typeof m.clearcoatRoughness === "number" ? m.clearcoatRoughness : 0.1,
+              envMapIntensity: typeof m.envMapIntensity === "number" ? m.envMapIntensity : 1,
+            },
+          };
+        }
+        const base = m.userData._baseFinish;
+        if (t <= 0.001) {
+          m.transparent = base.transparent;
+          m.opacity = base.opacity;
+          m.depthWrite = base.depthWrite;
+          if ("roughness" in m && !m.roughnessMap) m.roughness = base.roughness;
+          if ("clearcoat" in m) {
+            m.clearcoat = base.clearcoat;
+            m.clearcoatRoughness = base.clearcoatRoughness;
+          }
+          if ("envMapIntensity" in m) m.envMapIntensity = base.envMapIntensity;
+        } else {
+          m.transparent = true;
+          m.opacity = Math.max(0.14, base.opacity * (1 - t * 0.84));
+          m.depthWrite = pct < 25 ? base.depthWrite : false;
+          if ("roughness" in m && !m.roughnessMap) {
+            m.roughness = base.roughness * (1 - t) + 0.05 * t;
+          }
+          if ("clearcoat" in m) {
+            m.clearcoat = Math.max(base.clearcoat, 0.95 * t);
+            m.clearcoatRoughness = Math.min(base.clearcoatRoughness, 0.05);
+          }
+          if ("envMapIntensity" in m) {
+            m.envMapIntensity = Math.max(base.envMapIntensity, 1 + 0.35 * t);
+          }
         }
         m.needsUpdate = true;
       }
@@ -312,8 +408,10 @@ export class GlassesAR {
       this.usingGlb = true;
       this.scene.add(cachedGlb);
       this._frameColorKey = "";
+      this._frameTransparencyKey = "";
       this._applyLensStyle();
       this.setFrameColor(frame);
+      this._applyFrameTransparency();
       return;
     }
 
@@ -347,8 +445,10 @@ export class GlassesAR {
       this.usingGlb = true;
       this.scene.add(group);
       this._frameColorKey = "";
+      this._frameTransparencyKey = "";
       this._applyLensStyle();
       this.setFrameColor(frame);
+      this._applyFrameTransparency();
       if (previous && previous !== group) this._removeGroup(previous);
     }).catch(() => {
       // Sin GLB válido no se dibuja un sustituto: `whenReady` resuelve false y

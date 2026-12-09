@@ -139,6 +139,7 @@ export function useLiveCameraTryOn({ tryRef, onError, lightweight = false }) {
                       ar.poseSmoothing = smoothAlpha;
                       ar.setModel(t.frame, t.tint, t.metrics);
                       ar.setLensStyle(t.lensStyle, t.tint);
+                      ar.setFrameAlpha?.(t.alpha ?? 1);
                       ar.setUserAdjust({
                         scale: t.scale,
                         // El video y los overlays se ven en espejo (scaleX(-1)):

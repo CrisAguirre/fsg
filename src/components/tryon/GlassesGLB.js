@@ -212,11 +212,87 @@ function lensLayout(frame, targetWidth, forma) {
   return { lensW, lensH: lensW * ratio, cx: targetWidth * 0.25, cy: forma === "wayfarer" ? targetWidth * 0.01 : 0 };
 }
 
+/** Recolecta vértices del frente óptico de `outer` (excluye patillas traseras). */
+function collectFrontRimVertices(outer, box) {
+  const verts = [];
+  const size = box.getSize(new THREE.Vector3());
+  const zMin = box.max.z - Math.max(size.z * 0.34, 0.05);
+  const v = new THREE.Vector3();
+  outer.updateMatrixWorld(true);
+  outer.traverse((o) => {
+    if (!(o instanceof THREE.Mesh) || !o.visible || !o.geometry?.attributes?.position) return;
+    if (o.userData?.isLens) return;
+    const pos = o.geometry.attributes.position;
+    // Muestras densas (toda la malla en modelos ligeros o paso corto en pesados)
+    const step = pos.count > 12000 ? Math.ceil(pos.count / 6000) : 1;
+    for (let i = 0; i < pos.count; i += step) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+      if (v.z >= zMin) verts.push([v.x, v.y, v.z]);
+    }
+  });
+  return verts;
+}
+
 /**
- * Lente recreado por la app: el GLB ya no trae cristal. Dos mallas planas con
- * el color/intensidad/opacidad que luego ajusta `Frame3D.setLensStyle`.
+ * Ajusta un plano Z(x, y) = z0 + sx*(x - cx) + sy*(y - cy) usando los vértices
+ * del aro más cercanos a cada punto del contorno de lente para que el cristal
+ * encaje exacto dentro del bisel aun con curvatura envolvente o ángulo 3/4.
  */
-function buildGeneratedLenses(frame, entry, targetWidth, tint, forma) {
+function fitContourRimPlane(points, frontVerts, targetWidth) {
+  const n = points.length || 1;
+  const cx = points.reduce((s, p) => s + p[0], 0) / n;
+  const cy = points.reduce((s, p) => s + p[1], 0) / n;
+  if (!frontVerts.length) return () => -0.012;
+
+  const maxR2 = Math.pow(targetWidth * 0.085, 2);
+  const samples = [];
+  for (const [px, py] of points) {
+    let bestD2 = Infinity;
+    let bestZ = null;
+    let sumZ = 0;
+    let cnt = 0;
+    for (let i = 0; i < frontVerts.length; i++) {
+      const [vx, vy, vz] = frontVerts[i];
+      const dx = vx - px;
+      const dy = vy - py;
+      const d2 = dx * dx + dy * dy;
+      if (d2 < bestD2) {
+        bestD2 = d2;
+        bestZ = vz;
+      }
+      if (d2 <= maxR2) {
+        sumZ += vz;
+        cnt += 1;
+      }
+    }
+    const zVal = cnt > 0 ? sumZ / cnt : bestZ;
+    if (Number.isFinite(zVal)) samples.push([px - cx, py - cy, zVal]);
+  }
+  if (!samples.length) return () => -0.012;
+
+  const meanZ = samples.reduce((s, p) => s + p[2], 0) / samples.length;
+  // Regresión lineal simple en x e y alrededor del centro del ojo
+  let sxx = 0;
+  let syy = 0;
+  let sxz = 0;
+  let syz = 0;
+  for (const [dx, dy, z] of samples) {
+    sxx += dx * dx;
+    syy += dy * dy;
+    sxz += dx * (z - meanZ);
+    syz += dy * (z - meanZ);
+  }
+  const slopeX = sxx > 1e-6 ? Math.max(-0.55, Math.min(0.55, sxz / sxx)) : 0;
+  const slopeY = syy > 1e-6 ? Math.max(-0.45, Math.min(0.45, syz / syy)) : 0;
+  return (x, y) => meanZ + slopeX * (x - cx) + slopeY * (y - cy);
+}
+
+/**
+ * Lente recreado por la app: el GLB ya no trae cristal. Dos mallas ajustadas al
+ * aro y curvatura frontal real del modelo con el color/intensidad/opacidad que
+ * luego actualiza `Frame3D.setLensStyle`.
+ */
+function buildGeneratedLenses(outer, box, frame, entry, targetWidth, tint, forma) {
   const { color, opacity } = lensTint(tint, entry?.lensOpacity ?? 0.16);
   const material = new THREE.MeshPhysicalMaterial({
     color,
@@ -235,6 +311,7 @@ function buildGeneratedLenses(frame, entry, targetWidth, tint, forma) {
     depthWrite: false,
   });
   const group = new THREE.Group();
+  const frontVerts = outer && !box.isEmpty() ? collectFrontRimVertices(outer, box) : [];
 
   // Contornos extraídos de la abertura real del marco (manifest). Son la
   // opción exacta: el lente sigue el aro, no una forma genérica.
@@ -242,21 +319,32 @@ function buildGeneratedLenses(frame, entry, targetWidth, tint, forma) {
   if (Array.isArray(contours) && contours.length === 2) {
     for (const contour of contours) {
       if (!Array.isArray(contour) || contour.length < 3) continue;
-      // Se expande ~4 % alrededor de su centro para que el borde quede bajo el
-      // aro y no aparezca una línea de separación al girar la cabeza.
+      // Ajuste fino (~1.2 % sobre la abertura interna): encaja en el bisel del
+      // aro sin sobresalir en monturas metálicas de hilo fino.
       const cx = contour.reduce((sum, p) => sum + Number(p[0]), 0) / contour.length;
       const cy = contour.reduce((sum, p) => sum + Number(p[1]), 0) / contour.length;
-      const expand = 1.04;
+      const expand = 1.012;
+      const scaledPts = contour.map(([x, y]) => [
+        (cx + (Number(x) - cx) * expand) * targetWidth,
+        (cy + (Number(y) - cy) * expand) * targetWidth,
+      ]);
+      const zAt = fitContourRimPlane(scaledPts, frontVerts, targetWidth);
       const shape = new THREE.Shape();
-      contour.forEach(([x, y], index) => {
-        const px = (cx + (Number(x) - cx) * expand) * targetWidth;
-        const py = (cy + (Number(y) - cy) * expand) * targetWidth;
+      scaledPts.forEach(([px, py], index) => {
         if (index === 0) shape.moveTo(px, py);
         else shape.lineTo(px, py);
       });
       shape.closePath();
-      const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape, 8), material);
-      mesh.position.set(0, 0, -0.012);
+      const geom = new THREE.ShapeGeometry(shape, 8);
+      const pos = geom.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const vx = pos.getX(i);
+        const vy = pos.getY(i);
+        pos.setZ(i, zAt(vx, vy));
+      }
+      pos.needsUpdate = true;
+      geom.computeVertexNormals();
+      const mesh = new THREE.Mesh(geom, material);
       mesh.userData.isLens = true;
       mesh.userData.generatedLens = true;
       group.add(mesh);
@@ -266,11 +354,28 @@ function buildGeneratedLenses(frame, entry, targetWidth, tint, forma) {
   }
 
   const layout = lensLayout(frame, targetWidth, forma);
-  const geometry = new THREE.ShapeGeometry(lensShape(forma), 32);
-  geometry.scale(layout.lensW * 1.04, layout.lensH * 1.04, 1);
   for (const sign of [-1, 1]) {
+    const geometry = new THREE.ShapeGeometry(lensShape(forma), 32);
+    geometry.scale(layout.lensW * 1.015, layout.lensH * 1.015, 1);
+    const ox = sign * layout.cx;
+    const oy = layout.cy || 0;
+    const samplePts = [
+      [ox - layout.lensW * 0.45, oy],
+      [ox + layout.lensW * 0.45, oy],
+      [ox, oy + layout.lensH * 0.45],
+      [ox, oy - layout.lensH * 0.45],
+    ];
+    const zAt = fitContourRimPlane(samplePts, frontVerts, targetWidth);
+    const pos = geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const vx = pos.getX(i) + ox;
+      const vy = pos.getY(i) + oy;
+      pos.setZ(i, zAt(vx, vy));
+    }
+    pos.needsUpdate = true;
+    geometry.computeVertexNormals();
     const mesh = new THREE.Mesh(geometry, material);
-    mesh.position.set(sign * layout.cx, layout.cy || 0, -0.012);
+    mesh.position.set(ox, oy, 0);
     mesh.userData.isLens = true;
     mesh.userData.generatedLens = true;
     group.add(mesh);
@@ -626,10 +731,11 @@ export function buildGlbGroup(scene, { targetWidth = DEFAULT_WIDTH, entry = null
 
   const root = new THREE.Group();
   root.add(outer);
-  // El lente lo recrea la app para las 22 monturas; el GLB solo aporta marco.
+  // El lente lo recrea la app para las monturas; se ajusta al plano Z real de cada aro.
   const forma = frame?.forma || entry?.forma || "rectangular";
   if (generatedLenses) {
-    root.add(buildGeneratedLenses(frame, entry, targetWidth, tint, forma));
+    const worldBox = boxOfVisibleMeshes(outer);
+    root.add(buildGeneratedLenses(outer, worldBox, frame, entry, targetWidth, tint, forma));
   }
   root.userData.glassesGlb = true;
   root.userData.clipBackZ = clipBackZ;

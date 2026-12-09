@@ -11,7 +11,7 @@ import {
 import { lensPreset, mixLensColor, normalizeLensStyle } from "../tryon/lensStyle.js";
 import { addStudioLights, disposeStudioEnvironment, setupStudioEnvironment } from "../tryon/studioEnvironment.js";
 
-const INITIAL_CAM = new THREE.Vector3(0.45, 0.16, 1.88);
+const INITIAL_CAM = new THREE.Vector3(0.70, 0.25, 2.95);
 
 function applyPreviewMaterials(group, frame, frameColor, transparencyPct, lensType, lensStyle) {
   if (!group || !frame) return;
@@ -183,8 +183,8 @@ export default function FramePreview3D({
       controls.enableDamping = true;
       controls.dampingFactor = 0.08;
       controls.enablePan = false;
-      controls.minDistance = 0.95;
-      controls.maxDistance = 3.6;
+      controls.minDistance = 1.45;
+      controls.maxDistance = 5.6;
       controls.autoRotate = autoRotateRef.current;
       controls.autoRotateSpeed = 1.4;
       controls.target.set(0, 0, 0);
@@ -225,7 +225,6 @@ export default function FramePreview3D({
         const cur = styleRef.current;
         const styledFrame = cur.frameColor ? withFrameColor(frame, cur.frameColor) : frame;
         const group = buildGlbGroup(loaded.gltf.scene, {
-          targetWidth: 1.18,
           entry: loaded.entry,
           tint: cur.lensType || "monofocal",
           frame: styledFrame,

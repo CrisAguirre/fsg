@@ -1124,6 +1124,18 @@ python "C:\Users\USUARIO\Desktop\mcp 3D Gen\pipeline\analizar_imagen.py" `
 Cada entrega de modelo termina con el checklist de §7.5 completo y un reporte
 de entrega; sin commit: el commit y el deploy los hace el usuario.
 
+### 7.8 Pipeline de producción por lotes (Stock real GPV · Etapa actual: Lote 6 → Lote 7)
+
+- **Estado actual (2026-12-14):** **Lote 6 completado** (`385` modelos únicos calibrados en `../output/stock_catalog.json` con `0` GLBs faltantes). **Listo para iniciar Lote 7** en cuanto el usuario actualice `../Stock GPV/`.
+- **Deshabilitación del lote inicial de pruebas:** Las **23 monturas iniciales por defecto** (`F01`–`F05`, `F09`–`F10`, `F17`–`F19`, `F25`, `F27`, `F33`–`F35`, `F41`–`F45`, `F52`, `F57`–`F59`) quedaron deshabilitadas en `src/lib/frameStock.js` (`FRAMES_WITHOUT_STOCK`). La montura **n.º 1 del stock real** activo en la óptica es **`F53` (`TG 629 Pasta`)**.
+- **Flujo operativo por lote:**
+  1. El usuario reemplaza las láminas PNG en `../Stock GPV/` (grupos por PDF; la última página de descripción define el nombre de línea/colección y materiales; los precios se ignoran).
+  2. **Sin verificación de duplicados entre lotes:** Por instrucción explícita del usuario (para optimizar tokens y tiempo), se omite la comprobación cruzada de duplicados entre lotes anteriores y se pasa directo a lectura de fichas y modelado 3D.
+  3. **Generación en Blender 5.3 headless:** Se ejecuta `"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --python <script_lote>.py` sin necesidad de abrir la GUI ni el servidor MCP.
+  4. **Arquitecturas soportadas:** `acetate_full`, `tr90_metal_temples`, `tr90_metal_bridge`, `metal_full_wire`, `metal_semi_rimless` (arco superior metálico + hilo inferior continuo sin cruces), `clubmaster` (ceja TR-90 + aro metálico inferior), `rimless` (al aire) y formas `rectangular`, `cuadrado`, `redondo`, `cat-eye`, `aviador` (doble puente) y `hexagonal`.
+  5. **Salidas y calibración:** Cada montura genera `<slug>.blend` en `../mcp 3D Gen/`, `<slug>.glb` en `../output/` (material `Frame_Primary`, sin lentes horneados) y su entrada calibrada en `../output/stock_catalog.json` (`nombre: "<Línea> <Ref>"`, `A_mm`, `B_mm`, `D_mm`, `varilla_mm`, `ancho_total_mm`, `frame_pd_mm`, `forma`, `talla`, `degrade`, `pintado_parcial`, `colores_preset`, `frameMaterials`, `lensContours` `2 × 32`, `kb`).
+  6. **Verificación post-lote:** Comprobar con `node` que `stock_catalog.json` tenga slugs únicos, `0` `.glb` faltantes y `lensContours` válidos en todos los modelos nuevos.
+
 ### 7.7 Lo que Antigravity resuelve por su cuenta
 
 Estas tareas no dependen de OpenCode ni del usuario. Si no se hacen, el modelo

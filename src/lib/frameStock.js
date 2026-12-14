@@ -1,9 +1,17 @@
-// Monturas que el backend puede devolver pero que no se tienen físicamente.
-// Se ocultan en el catálogo, el probador, las recomendaciones y el informe; el
-// backend sigue siendo la fuente del catálogo.
-//
-// F27 = Oval Clásico Metal (sin stock físico en la óptica).
-export const FRAMES_WITHOUT_STOCK = new Set(["F27"]);
+// Monturas que el backend puede devolver pero que no se tienen físicamente
+// o pertenecen al lote inicial de pruebas (23 monturas por defecto) ya
+// deshabilitadas para dar paso al inventario real de la óptica, cuya montura
+// n.º 1 es F53 (TG 629 Pasta).
+export const FRAMES_WITHOUT_STOCK = new Set([
+  "F01", "F02", "F03", "F04", "F05",
+  "F09", "F10",
+  "F17", "F18", "F19",
+  "F25", "F27",
+  "F33", "F34", "F35",
+  "F41", "F42", "F43", "F44", "F45",
+  "F52",
+  "F57", "F58", "F59",
+]);
 
 /** true si el id de montura se puede mostrar al cliente. */
 export function isFrameIdAvailable(id) {

@@ -149,7 +149,7 @@ npm run test:e2e      # playwright (14; `npx playwright install chromium` la pri
 npm run build         # 0 errores y ningún chunk > 500 kB
 npm run test:pose     # 16/16 verificaciones numéricas
 npm run test:alignment # 19/19 anclas 2D/3D (iris + fallback)
-npm run validate:glb  # 7/7 formas + 22 modelos GLB (avisos de licencia pendientes)
+npm run validate:glb  # 8/8 formas + 24 modelos del manifest (no valida los 709 de ../output)
 npm run validate:pwa  # manifest, iconos y service worker
 npm run test:pwa      # build + SW registrado + shell offline (vite preview)
 
@@ -817,7 +817,7 @@ Definición de terminado:
    de volver a entrenar. No presentar accuracy no validada en la UI.
 3. Recalibrar scoring solo con `n≥30` feedback real (`../RECALIBRACION.md`).
 4. Decidir alcance del rebranding Grupo Prisma Visión (empresa vs. producto).
-5. Validar los 22 GLB (cuantización incluida) en móvil real
+5. Validar los 24 GLB del manifest (cuantización incluida) en móvil real
    (iOS Safari / Android) antes del piloto.
 6. Validar en hardware real la cámara en vivo: escala inicial del armazón,
    permisos HTTPS y seguimiento con MediaPipe/WebGL (el E2E los mockea).
@@ -833,6 +833,12 @@ Definición de terminado:
     `pytest`; hoy el gate es manual.
 12. Cambiar la contraseña por defecto del login con `AUTH_ADMIN_PASSWORD` en
     Render (hoy `admin / gpv26*` está activo en producción).
+13. **Integrar el stock real al catálogo:** hoy `../output/stock_catalog.json`
+    tiene 709 modelos y la app solo muestra `F53` (`tg-629-pasta`). Falta
+    asignar `Fxx`, forma y medidas a los 708 restantes, mapearlos en
+    `src/lib/canonicalFrames.js` y decidir el backend (los frames viven en
+    `../Glassescanner-backend/app/data/frames_seed.json`). No se hace durante
+    la producción por lotes.
 
 ## 6. Riesgos que no se deben reintroducir
 
@@ -893,18 +899,20 @@ Definición de terminado:
   toda la app. Si el GLB no está disponible, `render()` devuelve `null` y la UI
   avisa; no dibujar un sustituto. El informe espera al GLB real antes de componer
   cada montaje.
-- Mostrar una montura que no esté en los 22 GLB del inventario (`manifest.models`)
+- Mostrar una montura que no esté en los 24 GLB del manifest (`manifest.models`)
   o que no se tenga físicamente: el probador/informe solo deben usar los modelos
   declarados y `lib/frameStock.js` excluye las monturas sin stock (F27). No
-  reintroducir `oval.glb` ni modelos fuera de `models`.
+  reintroducir `oval.glb` ni modelos fuera de `models`; los 709 del stock viven
+  en `../output` y no se muestran hasta que exista su mapeo canónico.
 - Clonar GLB con `scene.clone`: los `SkinnedMesh` (p. ej. `rectangular-cam2`)
   conservan el esqueleto original y se renderizan vacíos. Usar
   `SkeletonUtils.clone` en `buildGlbGroup`.
 - Añadir un modelo con `rot` sin validar: `redondo-small` necesitaba `-90°` en Y
   y salía de perfil. Revisar el GLB en el probador antes de sumarlo al pool.
-- Volver a hornear el lente en el GLB: los 22 modelos son solo marco; el cristal
-  lo genera `GlassesGLB` y lo controla `setLensStyle`. `buildGlbGroup` retira
-  cualquier malla de lente residual antes de medir.
+- Volver a hornear el lente en el GLB: los 24 modelos del manifest (y los 709
+  del stock) son solo marco; el cristal lo genera `GlassesGLB` y lo controla
+  `setLensStyle`. `buildGlbGroup` retira cualquier malla de lente residual antes
+  de medir.
 - Pasar la matriz facial de MediaPipe a `Matrix4.fromArray` sin transponer:
   llega en orden fila y Three.js la lee en columna, así que yaw/pitch/roll salen
   invertidos y la montura gira al revés (hasta ~20°). `poseFromMatrix` transpone
@@ -949,7 +957,7 @@ Definición de terminado:
   `addStudioLights`). Una key cálida o un `environmentIntensity` alto lavan el
   carey y lo vuelven anaranjado.
 
-## 7. Modelado de marcos desde imagen (handoff a Antigravity + Blender MCP)
+## 7. Modelado de marcos (stock por lotes + handoff a Antigravity con Blender MCP)
 
 > **Cambio de responsable.** El modelado de marcos nuevos ya **no lo dirige
 > OpenCode**. A partir de esta entrega lo conduce **Antigravity** (Opus y
@@ -957,6 +965,23 @@ Definición de terminado:
 > el contrato y los criterios de aceptación; no ejecuta la escena ni genera
 > modelos. Los tokens diarios del agente anterior están por expirar: este
 > apartado es la fuente de verdad para continuar sin contexto previo.
+
+**Estado vigente (2026-12-14).** En §7 conviven dos vías y **no son
+intercambiables**:
+
+- **Vía A · Stock por lotes (activa, §7.8).** La producción real del cliente se
+  hace en Blender 5.3 headless, un lote por tanda de láminas, y sale a
+  `..\output\` + `..\output\stock_catalog.json`. No toca `fsg`, no usa el MCP y
+  no registra `Fxx`. **Es la vía del agente de stock.**
+- **Vía B · Montura individual (referencia, §7.3–7.7).** Solo se usa cuando el
+  usuario pide integrar una montura concreta al catálogo de la app (manifest,
+  backend, `canonicalFrames`, previews y gate completo). El MCP interactivo y
+  el análisis de una sola imagen aplican aquí.
+
+Regla de lectura: si la tarea es «lote», «stock», «700+ modelos» o «láminas», ir
+directo a §7.8 e ignorar el gate por modelo de §7.3 fase 4. Si la tarea es
+«integrar esta montura al probador», usar §7.3–7.7. Ante duda, preguntar antes
+de mezclar ambas.
 
 ### 7.1 Objetivo
 
@@ -972,7 +997,7 @@ recomendador, probador 3D e informe.
 | MCP de Blender | `C:\Users\USUARIO\Desktop\mcp 3D Gen\blender_mcp` |
 | Add-on (zip) | `...\mcp 3D Gen\addon_build\mcp-1.0.0.zip` |
 | Puente Blender ↔ MCP | TCP `localhost:9876` (host/puerto en preferencias del add-on) |
-| Blender | 5.1+ con el add-on activo |
+| Blender | 5.3 en `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`; el add-on interactivo solo hace falta para la vía B |
 | Pipeline de análisis | `...\mcp 3D Gen\pipeline` |
 | Modelos de trabajo | `...\mcp 3D Gen\*.blend` (fuera del repo) |
 
@@ -993,11 +1018,14 @@ reutiliza para gafas: un marco exige aros, puente, patillas, plaquetas y
 contornos reales.
 
 **Bootstrap del workspace 3D:** `C:\Users\USUARIO\Desktop\mcp 3D Gen\AGENTS.md`
-resume para Antigravity los prerrequisitos (registro del MCP con `uv`,
-add-on activo, puerto 9876, primer paso) y remite aquí como contrato. Si el
-agente abre esa carpeta en lugar del repo, ese es el archivo que debe leer.
+resume las dos vías (stock headless y montura individual con MCP), los
+prerrequisitos y el primer paso, y remite aquí como contrato. Si el agente abre
+esa carpeta en lugar del repo, ese es el archivo que debe leer.
 
-### 7.3 Flujo obligatorio (4 fases con checkpoint)
+### 7.3 Flujo obligatorio de la vía B (4 fases con checkpoint)
+
+> Solo para integrar una montura a `fsg`. Un lote de stock **no** pasa por este
+> flujo: su cierre está en §7.8 punto 6.
 
 **Fase 0 · Ficha técnica antes de modelar**
 
@@ -1103,7 +1131,10 @@ python "C:\Users\USUARIO\Desktop\mcp 3D Gen\pipeline\analizar_imagen.py" `
   escala (A/B/D coherentes con el GLB) fallan, aunque el render se vea bien.
 - No usar imágenes de terceros sin licencia comercial verificable.
 
-### 7.5 Checklist de aceptación
+### 7.5 Checklist de aceptación (vía B)
+
+> Un lote de stock no se firma con este checklist: se firma con las
+> comprobaciones de §7.8 punto 6.
 
 - [ ] A/B/D y ancho total registrados (reales o marcados como estimados).
 - [ ] Contorno por lente extraído de la abertura y normalizado.
@@ -1123,21 +1154,6 @@ python "C:\Users\USUARIO\Desktop\mcp 3D Gen\pipeline\analizar_imagen.py" `
 
 Cada entrega de modelo termina con el checklist de §7.5 completo y un reporte
 de entrega; sin commit: el commit y el deploy los hace el usuario.
-
-### 7.8 Pipeline de producción por lotes (Stock real GPV · Etapa actual: Lote 7 → Lote 8)
-
-- **Estado actual (2026-12-14):**
-  - **Lotes 1 a 7 completados.** El último lote (**Lote 7**) generó **157 modelos** across **24 colecciones únicas** (de 27 grupos PDF en `../Stock GPV/`, omitiendo 3 duplicados exactos dentro del mismo lote: Dixis, Mint y variantes cristal TH).
-  - **Catálogo acumulado:** **`526` modelos únicos** calibrados en `../output/stock_catalog.json` (`uniqueSlugs: 526`, `missingGlbs: 0`; `badContours: 1` correspondiente únicamente al legado pre-Lote-1 `tg-629-pasta`). En disco hay `538` archivos `.glb` en `../output/` y `530` archivos `.blend` en `../mcp 3D Gen/`.
-  - **Siguiente etapa:** **Listo para iniciar Lote 8** en cuanto el usuario actualice las láminas en `../Stock GPV/` (de ~300 PDFs totales).
-- **Deshabilitación del lote inicial de pruebas:** Las **23 monturas iniciales por defecto** (`F01`–`F05`, `F09`–`F10`, `F17`–`F19`, `F25`, `F27`, `F33`–`F35`, `F41`–`F45`, `F52`, `F57`–`F59`) quedaron deshabilitadas en `src/lib/frameStock.js` (`FRAMES_WITHOUT_STOCK`). La montura **n.º 1 del stock real** activo en la óptica es **`F53` (`TG 629 Pasta`)**. Durante la producción por lotes no se modifica código de `fsg` salvo petición expresa.
-- **Flujo operativo para retomar desde Lote 8 (handoff a nuevo modelo de IA):**
-  1. **Lectura de láminas en `../Stock GPV/`:** Los archivos vienen como PNGs agrupados por prefijo de PDF (`<prefijo>_001.png`, ..., `_NNN.png`). La última página de cada grupo trae la descripción con el nombre de colección/línea y materiales (**ignorar precios**). Nombrar cada modelo como `<Línea> <Ref>` (ej. `TH TH-23101`, `Dluxo DL-21001`, `Vintage Diamond 35049`).
-  2. **Regla de deduplicación:** Por instrucción explícita del usuario, **omitir la comprobación cruzada de duplicados contra lotes anteriores** (ahorra tokens y tiempo). Solo deduplicar colecciones repetidas *dentro del mismo lote* y modelos que únicamente cambian de color (modelar una vez, listar variantes en `colores_preset`, y marcar `degrade: true` / `pintado_parcial: true` cuando corresponda).
-  3. **Generación en Blender 5.3 headless:** Ejecutar `"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --python <script_lote>.py` sin abrir la GUI ni el servidor MCP. Se puede reutilizar la plantilla probada de `build_batch7.py` (en `scratch/`) cambiando únicamente `MODELS`, `batch7_slugs` → `batch8_slugs` y `BATCH7_DONE` → `BATCH8_DONE`. *(Nota Windows: `python` del sistema no está accesible en el sandbox; usar `node` para scripts auxiliares y Blender headless para Python/bpy).*
-  4. **Arquitecturas y formas soportadas en el generador:** `acetate_full`, `tr90_metal_temples`, `tr90_metal_bridge`, `metal_full_wire`, `metal_semi_rimless` (arco superior metálico + hilo inferior continuo sin cruces), `clubmaster` (ceja TR-90 + aro metálico inferior), `rimless` (al aire) y formas `rectangular`, `cuadrado`, `redondo`, `cat-eye`, `aviador` (doble puente) y `hexagonal`.
-  5. **Salidas y calibración:** Cada montura genera `<slug>.blend` en `../mcp 3D Gen/`, `<slug>.glb` en `../output/` (material `Frame_Primary`, sin lentes horneados) y su entrada calibrada en `../output/stock_catalog.json` (`nombre`, `A_mm`, `B_mm`, `D_mm`, `varilla_mm`, `ancho_total_mm`, `frame_pd_mm`, `forma`, `talla`, `degrade`, `pintado_parcial`, `colores_preset`, `frameMaterials`, `lensContours` `2 × 32`, `kb`).
-  6. **Verificación post-lote (obligatoria):** Comprobar con `node` sobre `../output/stock_catalog.json` que `total === uniqueSlugs`, `missingGlbs === 0` y que ningún modelo del lote tenga `lensContours` inválidos (solo `tg-629-pasta` es legado).
 
 ### 7.7 Lo que Antigravity resuelve por su cuenta
 
@@ -1202,6 +1218,23 @@ no sale aunque el contrato esté claro.
 licencia dudosa): no inventar datos; detenerse y reportar el bloqueo con la
 evidencia de la herramienta o del error.
 
+### 7.8 Pipeline de producción por lotes (Stock real GPV · Etapa actual: Lote 8 cerrado)
+
+- **Estado actual (2026-12-14):**
+  - **Lotes 1 a 8 completados.** El **Lote 8** generó **209 modelos** en **30 colecciones únicas** a partir de **314 PNG en 39 grupos** de `../Stock GPV/`. Se omitieron 9 grupos duplicados exactos dentro del lote (G35→G01, G33→G05, G31→G07, G18 y G22→G10, G19→G16, G21→G17, G23→G20, G36→G04) y 3 láminas que solo cambiaban de color en GRAZIE (p02 y p03 → `GR124004`, p06 → `GR124008`; variantes plegadas a `colores_preset`, no modeladas).
+  - **Catálogo acumulado:** **`709` modelos únicos** calibrados en `../output/stock_catalog.json` (0 slugs duplicados, 0 GLB faltantes). En disco hay `721` archivos `.glb` en `../output/` (12 son demos antiguos, fuera de catálogo) y `713` archivos `.blend` en `../mcp 3D Gen/` (4 legado sin entrada en catálogo).
+  - **Calidad medida tras el Lote 8:** `lensContours` `2 × 32` en 708 registros (el único legado sin contornos sigue siendo `tg-629-pasta`), `ancho_total_mm − (2·A_mm + D_mm)` entre 12,7 y 15,1 mm, ningún GLB supera 1 MB (máx. 767 KB) y todo el lote usa `frameMaterials: ["Frame_Primary"]`. `talla`: S 55, M 556, L 98.
+  - **Plantilla del generador:** `build_batch7.py` se recuperó del scratch del agente anterior (`C:\Users\USUARIO\.gemini\antigravity\brain\2c53428a-0ac6-4017-9ba4-de67347c9d3c\scratch\`; el Lote 8 usó `build_batch8.py`, guardado en la misma carpeta) con la misma maquinaria, `MODELS` de 209 tuplas, `batch8_slugs` y `BATCH8_DONE`.
+- **Deshabilitación del lote inicial de pruebas:** Las **23 monturas iniciales por defecto** (`F01`–`F05`, `F09`–`F10`, `F17`–`F19`, `F25`, `F27`, `F33`–`F35`, `F41`–`F45`, `F52`, `F57`–`F59`) quedaron deshabilitadas en `src/lib/frameStock.js` (`FRAMES_WITHOUT_STOCK`). La montura **n.º 1 del stock real** activo en la óptica es **`F53` (`TG 629 Pasta`)**. Durante la producción por lotes no se modifica código de `fsg` salvo petición expresa.
+- **Flujo operativo de un lote de stock (handoff a nuevo modelo de IA):**
+  1. **Lectura de láminas en `../Stock GPV/`:** Los archivos vienen como PNGs agrupados por prefijo de PDF (`<prefijo>_001.png`, ..., `_NNN.png`). La última página de cada grupo trae la descripción con el nombre de colección/línea y materiales (**ignorar precios**). Nombrar cada modelo como `<Línea> <Ref>` (ej. `TH TH-23101`, `Dluxo DL-21001`, `Vintage Diamond 35049`).
+  2. **Regla de deduplicación:** Por instrucción explícita del usuario, **omitir la comprobación cruzada de duplicados contra lotes anteriores** (ahorra tokens y tiempo). Solo deduplicar colecciones repetidas *dentro del mismo lote* y modelos que únicamente cambian de color (modelar una vez, listar variantes en `colores_preset`, y marcar `degrade: true` / `pintado_parcial: true` cuando corresponda).
+  3. **Generación en Blender 5.3 headless:** Ejecutar `"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --python <script_lote>.py` sin abrir la GUI ni el servidor MCP. **La plantilla `build_batch7.py` está en el scratch de Antigravity** (`...\brain\2c53428a-0ac6-4017-9ba4-de67347c9d3c\scratch\build_batch7.py`); el Lote 8 usó una copia `build_batch8.py` con la misma maquinaria. Conservar ese generador: las arquitecturas del punto 4 son el contrato y los 709 registros del catálogo, la referencia de calibración. No improvisar un generador nuevo sin validar contra una muestra ya aprobada. *(Nota Windows: `python` del sistema no está accesible en el sandbox; usar `node` para scripts auxiliares y Blender headless para Python/bpy).*
+  4. **Arquitecturas y formas soportadas en el generador:** `acetate_full`, `tr90_metal_temples`, `tr90_metal_bridge`, `metal_full_wire`, `metal_semi_rimless` (arco superior metálico + hilo inferior continuo sin cruces), `clubmaster` (ceja TR-90 + aro metálico inferior), `rimless` (al aire) y formas `rectangular`, `cuadrado`, `redondo`, `cat-eye`, `aviador` (doble puente) y `hexagonal`.
+  5. **Salidas y calibración:** Cada montura genera `<slug>.blend` en `../mcp 3D Gen/`, `<slug>.glb` en `../output/` (material `Frame_Primary`, sin lentes horneados) y su entrada calibrada en `../output/stock_catalog.json` (`nombre`, `A_mm`, `B_mm`, `D_mm`, `varilla_mm`, `ancho_total_mm`, `frame_pd_mm`, `forma`, `talla`, `degrade`, `pintado_parcial`, `colores_preset`, `frameMaterials`, `lensContours` `2 × 32`, `kb`).
+  6. **Verificación post-lote (obligatoria):** Comprobar con `node` sobre `../output/stock_catalog.json` que `total === uniqueSlugs`, `missingGlbs === 0` y que ningún modelo del lote tenga `lensContours` inválidos (solo `tg-629-pasta` es legado). Referencia medida tras el Lote 8: 709 slugs únicos, 721 GLB en disco (12 demos), contornos `2 × 32` en 708 registros, `ancho_total_mm − (2·A_mm + D_mm)` entre 12,7 y 15,1 mm, GLB < 1 MB y `frameMaterials: ["Frame_Primary"]`.
+  7. **Frontera con `fsg`:** el lote **no** se registra en `public/glasses/manifest.json`, `src/lib/canonicalFrames.js` ni `public/glasses/LICENSES.md`. Eso es la vía B y se hace solo cuando el usuario pida integrar modelos al catálogo. El stock vive en `../output/` y se publica cuando exista el mapeo canónico.
+
 ## 8. Contexto funcional del producto
 
 Absorbe el antiguo `agent.md` (eliminado el 2026-12-08 para tener una sola
@@ -1223,8 +1256,12 @@ fuente). El historial de cambios vive en §4; la hoja de ruta, en §5.
 - **Rutas:** `/` (escáner con `StepGallery` de 6 pasos), `/informacion`
   (landing), `/catalogo`, `/piloto`, `/login` (acceso opcional) y
   `/creditos-3d`.
-- **Alcance del catálogo:** 22 monturas canónicas, una por GLB; los lentes los
-  genera la app (no vienen horneados).
+- **Alcance del catálogo de la app:** 24 monturas en `manifest.json` (8 formas),
+  con 23 deshabilitadas en `lib/frameStock.js`; la única activa hoy es `F53`
+  (`tg-629-pasta`). Los lentes los genera la app (no vienen horneados).
+- **Stock real del cliente:** 709 modelos en `../output/stock_catalog.json`
+  (fuera del repo y aún sin mapeo `Fxx`); se integrarán cuando el usuario lo
+  pida (§5.13).
 
 ### 8.2 Identidad y design system
 

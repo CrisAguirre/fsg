@@ -8,9 +8,13 @@ import { LENS_COLORS, lensPreset, normalizeLensStyle } from '../components/tryon
 import { listFrames } from '../lib/api';
 import { filterAvailableFrames } from '../lib/frameStock.js';
 import { canonicalizeFrames } from '../lib/canonicalFrames.js';
+import { loadStockCatalog, mergeCatalogFrames, stockFramesFromCatalog } from '../lib/stockCatalog.js';
 import './Catalogo.css';
 
 const FramePreview3D = lazy(() => import('../components/catalog/FramePreview3D.jsx'));
+
+// Monturas que se pintan por tanda; el resto se carga con «Ver más».
+const PAGE_SIZE = 48;
 
 const FORMAS = [
   { id: 'todas', label: 'Todas' },
@@ -111,16 +115,18 @@ export default function Catalogo() {
 
   useEffect(() => {
     let active = true;
-    listFrames()
-      .then((data) => {
-        if (active) {
-          setFrames(canonicalizeFrames(filterAvailableFrames(data || [])));
-          setLoading(false);
-        }
-      })
-      .catch(() => {
-        if (active) { setLoading(false); setLoadError("Sin conexión al catálogo. Revisa el backend."); }
-      });
+    const officialReq = listFrames()
+      .then((data) => canonicalizeFrames(filterAvailableFrames(data || [])))
+      .catch(() => null);
+    const stockReq = loadStockCatalog().then((data) => stockFramesFromCatalog(data));
+    Promise.all([officialReq, stockReq]).then(([official, stock]) => {
+      if (!active) return;
+      if (official === null && stock.length === 0) {
+        setLoadError("Sin conexión al catálogo. Revisa el backend.");
+      }
+      setFrames(mergeCatalogFrames(official || [], stock));
+      setLoading(false);
+    });
     return () => { active = false; };
   }, []);
 
@@ -140,13 +146,29 @@ export default function Catalogo() {
         const matchesForma = f.forma?.toLowerCase().includes(q);
         const matchesColor = f.color?.toLowerCase().includes(q);
         const matchesMat = f.material?.toLowerCase().includes(q);
-        if (!matchesNombre && !matchesMarca && !matchesForma && !matchesColor && !matchesMat) {
+        const matchesDetalle = f.material_detalle?.toLowerCase().includes(q);
+        const matchesRef = f.stock && f.referencia?.toLowerCase().includes(q);
+        if (!matchesNombre && !matchesMarca && !matchesForma && !matchesColor && !matchesMat && !matchesDetalle && !matchesRef) {
           return false;
         }
       }
       return true;
     });
   }, [frames, forma, genero, estilo, talla, precio, tipoLente, search]);
+
+  // El límite de tarjetas visibles se reinicia al cambiar cualquier filtro sin
+  // necesidad de un efecto: si la clave del filtro cambia, se usa PAGE_SIZE.
+  const filterKey = `${search}|${forma}|${genero}|${estilo}|${talla}|${precio}|${tipoLente}`;
+  const [pageState, setPageState] = useState({ key: filterKey, count: PAGE_SIZE });
+  const visibleCount = pageState.key === filterKey ? pageState.count : PAGE_SIZE;
+  const visibleFrames = useMemo(
+    () => filteredFrames.slice(0, visibleCount),
+    [filteredFrames, visibleCount],
+  );
+
+  const showMoreFrames = () => {
+    setPageState({ key: filterKey, count: visibleCount + PAGE_SIZE });
+  };
 
   const resetFilters = () => {
     setSearch('');
@@ -291,16 +313,20 @@ export default function Catalogo() {
           </div>
         ) : (
           <section className="catalogo-grid">
-            {filteredFrames.map((f) => (
+            {visibleFrames.map((f) => (
               <article key={f.id} className="catalogo-card glass">
                 <div className="catalogo-card__header">
                   <div className="card-badge-row">
                     <span className="badge-shape">{f.forma}</span>
                     <span className="badge-brand">{f.marca || 'OptiVision'}</span>
                   </div>
-                  <span className={`badge-tier tier--${f.precio_rango || 'medio'}`}>
-                    {f.precio_rango === 'premium' ? '$$$ Premium' : f.precio_rango === 'economico' ? '$ Económico' : '$$ Medio'}
-                  </span>
+                  {f.stock ? (
+                    <span className="badge-tier tier--medio">Stock GPV</span>
+                  ) : (
+                    <span className={`badge-tier tier--${f.precio_rango || 'medio'}`}>
+                      {f.precio_rango === 'premium' ? '$$$ Premium' : f.precio_rango === 'economico' ? '$ Económico' : '$$ Medio'}
+                    </span>
+                  )}
                 </div>
 
                 <div className="catalogo-card__visual">
@@ -312,7 +338,7 @@ export default function Catalogo() {
                       loading="lazy"
                       onError={(e) => { e.currentTarget.style.display = "none"; }}
                     />
-                    <span className="frame-id-tag">{f.id}</span>
+                    <span className="frame-id-tag">{f.stock ? f.referencia : f.id}</span>
                   </div>
                 </div>
 
@@ -361,22 +387,45 @@ export default function Catalogo() {
                 </div>
 
                 <div className="catalogo-card__footer">
-                  <button
-                    className="btn btn--glass btn--sm"
-                    onClick={() => openFrameModal(f)}
-                  >
-                    Detalles
-                  </button>
-                  <button
-                    className="btn btn--primary btn--sm"
-                    onClick={() => handleProbar(f.id)}
-                  >
-                    Probar con Escáner ⚡
-                  </button>
+                  {f.stock ? (
+                    <button
+                      className="btn btn--primary btn--sm"
+                      onClick={() => openFrameModal(f)}
+                    >
+                      Ver en 3D ⚡
+                    </button>
+                  ) : (
+                    <>
+                      <button
+                        className="btn btn--glass btn--sm"
+                        onClick={() => openFrameModal(f)}
+                      >
+                        Detalles
+                      </button>
+                      <button
+                        className="btn btn--primary btn--sm"
+                        onClick={() => handleProbar(f.id)}
+                      >
+                        Probar con Escáner ⚡
+                      </button>
+                    </>
+                  )}
                 </div>
               </article>
             ))}
           </section>
+        )}
+
+        {!loading && filteredFrames.length > visibleFrames.length && (
+          <div className="catalogo-more">
+            <button
+              type="button"
+              className="btn btn--glass"
+              onClick={showMoreFrames}
+            >
+              Ver más monturas ({filteredFrames.length - visibleFrames.length} restantes)
+            </button>
+          </div>
         )}
 
         {/* ── Modal de Detalle de Montura ──────────────────────── */}
@@ -397,7 +446,10 @@ export default function Catalogo() {
               <div className="modal-header">
                 <span className="badge-shape">{selectedFrame.forma}</span>
                 <h2 id="catalogo-modal-title">{selectedFrame.nombre}</h2>
-                <p className="modal-sub">Código: <b>{selectedFrame.id}</b> · Marca: <b>{selectedFrame.marca}</b></p>
+                <p className="modal-sub">
+                  Código: <b>{selectedFrame.stock ? selectedFrame.referencia : selectedFrame.id}</b>
+                  {' · '}Marca: <b>{selectedFrame.marca}</b>
+                </p>
               </div>
 
               <div className="modal-view-tabs" role="tablist" aria-label="Modo de vista previa">

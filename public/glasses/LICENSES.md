@@ -38,3 +38,17 @@ materiales); la geometría original no se edita en disco.
 | Rimless | `rimless-titanium` | `models/rimless-titanium.glb` | `titanium_plain_frame_glass (1).glb` | Pendiente de atribución | PENDIENTE | 4.38 MB |
 
 La página `/creditos-3d` de la aplicación muestra la atribución al usuario final.
+
+## Stock GPV (catálogo externo en Cloudflare R2)
+
+Los modelos de stock GPV (Lotes 1 a 8: 709 monturas) **no** viven en
+`public/glasses/models/` ni en `manifest.json`. Se publican en el bucket R2
+`gpv26` (`https://pub-9fd7d31949dc4d839bbb290539c36b49.r2.dev`) y se listan en
+`stock_catalog.json` (fichas) y `stock_manifest.json` (visor 3D).
+
+- **Origen:** modelado procedural propio (Blender 5.3 headless) a partir de las
+  láminas del cliente en `Stock GPV/`.
+- **Autor:** Grupo Prisma Visión.
+- **Licencia:** stock propietario del cliente (GPV Stock); exhibición y prueba
+  virtual dentro de la app. No es un banco de modelos abierto.
+- **Miniaturas:** `previews/<slug>.jpg` renderizadas del mismo GLB.

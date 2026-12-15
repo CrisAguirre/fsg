@@ -10,6 +10,7 @@ import { lensPreset, mixLensColor } from "./lensStyle.js";
 import { applySurfaceDetail } from "./surfaceTextures.js";
 import { setupStudioEnvironment, disposeStudioEnvironment, addStudioLights } from "./studioEnvironment.js";
 import { loadGlbManifest } from "../../lib/glbModels.js";
+import { loadStockManifest } from "../../lib/stockCatalog.js";
 
 const DEFAULT_WIDTH = 2.1; // ancho total de montura en unidades IPD
 
@@ -50,11 +51,16 @@ function normalizeEntry(modelId, raw) {
   if (!raw) return null;
   const forma = raw.forma || modelId;
   const file = String(raw.file || `${forma}.glb`);
-  const baseUrl = file.startsWith("/") ? file : `/glasses/${file}`;
+  // `file` puede ser relativo a /glasses/, una ruta absoluta del sitio o una
+  // URL completa (stock GPV en Cloudflare R2).
+  const baseUrl = /^https?:\/\//i.test(file)
+    ? file
+    : (file.startsWith("/") ? file : `/glasses/${file}`);
   // Los GLB conservan el nombre al cambiar geometría; la query evita que el
   // service worker o la caché HTTP sigan sirviendo el modelo anterior.
   const version = String(raw.version || raw.modified || "");
-  const url = version ? `${baseUrl}?v=${encodeURIComponent(version)}` : baseUrl;
+  const sep = baseUrl.includes("?") ? "&" : "?";
+  const url = version ? `${baseUrl}${sep}v=${encodeURIComponent(version)}` : baseUrl;
   return {
     id: modelId,
     forma,
@@ -86,6 +92,10 @@ export async function getGlbEntry(forma) {
   // `forma` puede ser el id de un modelo del catálogo (`models`) o una forma.
   const raw = manifest?.models?.[forma] || manifest?.[forma];
   if (raw) return normalizeEntry(forma, raw);
+  // Stock GPV (R2): solo se descarga su manifiesto si el id no está en el local.
+  const stock = await loadStockManifest();
+  const stockRaw = stock?.models?.[forma];
+  if (stockRaw) return normalizeEntry(forma, stockRaw);
   // Compatibilidad con la convención anterior: public/glasses/<forma>.glb.
   // Solo se prueba si el manifest no tiene ninguna forma declarada.
   const forms = Object.keys(manifest || {}).filter(

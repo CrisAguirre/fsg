@@ -1,5 +1,12 @@
 # Modelos 3D GLB (`public/glasses/`)
 
+> **Stock GPV (remoto, Cloudflare R2).** Los 709 modelos del stock no están en
+> esta carpeta ni en `manifest.json`. Se sirven desde el bucket R2 `gpv26`:
+> `stock_catalog.json` (fichas ligeras para `/catalogo`), `stock_manifest.json`
+> (manifiesto 3D con `lensContours`; `GlassesGLB` lo consulta solo si el id no
+> está en `/glasses/manifest.json`) y `previews/<slug>.jpg` (miniaturas).
+> Constantes y carga: `src/lib/stockCatalog.js`. Atribución en `LICENSES.md`.
+
 El probador (cámara en vivo y foto), la vista previa del catálogo y los montajes
 del informe usan **solo** estos GLB. No hay armazón procedural ni recortes 2D de
 respaldo: si un modelo no carga, la UI avisa y no dibuja un sustituto.

@@ -96,6 +96,18 @@ describe("applyFrameModels", () => {
     expect(frames[0].modelo).toBeUndefined();
   });
 
+  it("conserva las monturas del stock con su slug de modelo en R2", () => {
+    const frames = [
+      { id: "F01", forma: "rectangular", modelo: "rectangular-metal" },
+      { id: "dluxo-dl21001", forma: "cat-eye", modelo: "dluxo-dl21001", stock: true },
+    ];
+    const out = applyFrameModels(frames, MANIFEST);
+    expect(out.map((f) => f.id)).toEqual(["F01", "dluxo-dl21001"]);
+    expect(out[1]).toBe(frames[1]);
+    expect(out[1].modelo).toBe("dluxo-dl21001");
+    expect(out[0].modelo).toBe("rectangular-metal");
+  });
+
   it("devuelve la misma lista si no hay manifest o catálogo", () => {
     const frames = [{ id: "F01", forma: "rectangular" }];
     expect(applyFrameModels(frames, null)).toBe(frames);

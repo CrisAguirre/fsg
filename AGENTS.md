@@ -833,12 +833,16 @@ Definición de terminado:
     `pytest`; hoy el gate es manual.
 12. Cambiar la contraseña por defecto del login con `AUTH_ADMIN_PASSWORD` en
     Render (hoy `admin / gpv26*` está activo en producción).
-13. **Integrar el probador del escáner con el stock:** el stock ya se muestra
-    en `/catalogo` (709 modelos desde R2, con visor 3D), pero el escáner y las
-    recomendaciones siguen usando solo las monturas oficiales con `Fxx`
-    (`canonicalFrames.js` + `frames_seed.json`). Para «Probar con Escáner» con
-    monturas del stock falta mapearlas al backend, a `canonicalFrames.js` y a
-    las recomendaciones. No se hace durante la producción por lotes.
+13. ~~Integrar el probador del escáner con el stock~~: **hecho 2026-12-14**.
+    El backend sirve 708 monturas del stock (`app/data/stock_frames.json`,
+    generado por `../stock_publish/build_backend_stock.cjs`) junto al seed
+    oficial en `GET /frames` (772 en total) y en el pool de `POST /recommend`;
+    `Frame` añade `stock`, `modelo`, `referencia` y la forma `hexagonal`.
+    `canonicalFrames.js` conserva las monturas con `stock: true`,
+    `applyFrameModels` respeta su slug de modelo en R2, y `/catalogo` recupera
+    «Probar con Escáner» también para el stock. Verificado con backend local +
+    Playwright: `/scanner?frameId=dluxo-dl21001` y probador con el GLB del stock
+    (0 errores).
 
 ## 6. Riesgos que no se deben reintroducir
 
@@ -1225,7 +1229,7 @@ evidencia de la herramienta o del error.
   - **Catálogo acumulado:** **`709` modelos únicos** calibrados en `../output/stock_catalog.json` (0 slugs duplicados, 0 GLB faltantes). En disco hay `721` archivos `.glb` en `../output/` (12 son demos antiguos, fuera de catálogo) y `713` archivos `.blend` en `../mcp 3D Gen/` (4 legado sin entrada en catálogo).
   - **Calidad medida tras el Lote 8:** `lensContours` `2 × 32` en 708 registros (el único legado sin contornos sigue siendo `tg-629-pasta`), `ancho_total_mm − (2·A_mm + D_mm)` entre 12,7 y 15,1 mm, ningún GLB supera 1 MB (máx. 767 KB) y todo el lote usa `frameMaterials: ["Frame_Primary"]`. `talla`: S 55, M 556, L 98.
   - **Plantilla del generador:** `build_batch7.py` se recuperó del scratch del agente anterior (`C:\Users\USUARIO\.gemini\antigravity\brain\2c53428a-0ac6-4017-9ba4-de67347c9d3c\scratch\`; el Lote 8 usó `build_batch8.py`, guardado en la misma carpeta) con la misma maquinaria, `MODELS` de 209 tuplas, `batch8_slugs` y `BATCH8_DONE`.
-  - **Integración al catálogo (vía B, 2026-12-14):** por petición expresa del usuario, los 709 modelos del stock se publicaron en Cloudflare R2 (bucket `gpv26`, URL pública `https://pub-9fd7d31949dc4d839bbb290539c36b49.r2.dev`) con el script `../stock_publish/upload_r2.cjs`: 709 GLB + `stock_manifest.json` (contornos) + `stock_catalog.json` (fichas ligeras) + `previews/<slug>.jpg` (miniaturas 600×400). En `fsg`: `src/lib/stockCatalog.js` carga los JSON remotos; `GlassesGLB.js` acepta URLs absolutas y consulta el manifiesto de stock solo si el id no está en `/glasses/manifest.json`; `/catalogo` mezcla las monturas oficiales con las del stock (paginado de 48, búsqueda/filtros), abre el visor 3D (`FramePreview3D`) y muestra «Ver en 3D». El manifest local de 24 modelos y `validate:glb` no cambiaron; `LICENSES.md` documenta la licencia GPV Stock. Pendiente opcional: llevar el stock al probador del escáner (`Probar con Escáner`), lo que exige backend/recomendación.
+  - **Integración al catálogo y al escáner (vía B, 2026-12-14):** por petición expresa del usuario, los 709 modelos del stock se publicaron en Cloudflare R2 (bucket `gpv26`, URL pública `https://pub-9fd7d31949dc4d839bbb290539c36b49.r2.dev`) con el script `../stock_publish/upload_r2.cjs`: 709 GLB + `stock_manifest.json` (contornos) + `stock_catalog.json` (fichas ligeras) + `previews/<slug>.jpg` (miniaturas 600×400). En `fsg`: `src/lib/stockCatalog.js` carga los JSON remotos; `GlassesGLB.js` acepta URLs absolutas y consulta el manifiesto de stock solo si el id no está en `/glasses/manifest.json`; `/catalogo` mezcla las monturas oficiales con las del stock (paginado de 48, búsqueda/filtros), abre el visor 3D (`FramePreview3D`) y ofrece «Probar con Escáner» también para el stock. **Backend:** `../Glassescanner-backend/app/data/stock_frames.json` (708 monturas, sin `tg-629-pasta` que ya es F53) se genera con `../stock_publish/build_backend_stock.cjs`; `Frame` añade `stock`, `modelo`, `referencia` y `forma: hexagonal`; `GET /frames` devuelve seed + stock (772) y `POST /recommend` puntúa ambos; `canonicalFrames.js` conserva las monturas `stock: true` y `applyFrameModels` no les pisa el `modelo` (slug del GLB en R2). El manifest local de 24 modelos y `validate:glb` no cambiaron; `LICENSES.md` documenta la licencia GPV Stock. Verificado con backend local + Playwright: `/scanner?frameId=dluxo-dl21001`, selector del probador con 709 opciones, montaje de foto con Dluxo DL-21001, 0 errores; pytest backend 68/68 y frontend 150/150. Nota: `npm run test:e2e` conserva 7 fallos previos (fixtures con F01/F17/F27 que `frameStock.js` oculta desde antes de esta integración).
 - **Deshabilitación del lote inicial de pruebas:** Las **23 monturas iniciales por defecto** (`F01`–`F05`, `F09`–`F10`, `F17`–`F19`, `F25`, `F27`, `F33`–`F35`, `F41`–`F45`, `F52`, `F57`–`F59`) quedaron deshabilitadas en `src/lib/frameStock.js` (`FRAMES_WITHOUT_STOCK`). La montura **n.º 1 del stock real** activo en la óptica es **`F53` (`TG 629 Pasta`)**. Durante la producción por lotes no se modifica código de `fsg` salvo petición expresa.
 - **Flujo operativo de un lote de stock (handoff a nuevo modelo de IA):**
   1. **Lectura de láminas en `../Stock GPV/`:** Los archivos vienen como PNGs agrupados por prefijo de PDF (`<prefijo>_001.png`, ..., `_NNN.png`). La última página de cada grupo trae la descripción con el nombre de colección/línea y materiales (**ignorar precios**). Nombrar cada modelo como `<Línea> <Ref>` (ej. `TH TH-23101`, `Dluxo DL-21001`, `Vintage Diamond 35049`).
@@ -1263,7 +1267,9 @@ fuente). El historial de cambios vive en §4; la hoja de ruta, en §5.
 - **Stock real del cliente:** 709 modelos en `../output/stock_catalog.json`
   (fuera del repo y sin mapeo `Fxx`). Desde 2026-12-14 se publican en Cloudflare
   R2 y se muestran en `/catalogo` con visor 3D mediante `src/lib/stockCatalog.js`;
-  el probador del escáner sigue usando solo las monturas oficiales.
+  el backend sirve 708 de ellos (todos menos `tg-629-pasta`, que ya es F53) en
+  `GET /frames` y `POST /recommend`, por lo que el probador del escáner y las
+  recomendaciones también los usan.
 
 ### 8.2 Identidad y design system
 

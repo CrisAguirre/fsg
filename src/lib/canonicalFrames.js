@@ -4,6 +4,8 @@
 // solo muestra y recomienda las 24 monturas que tienen modelo 3D propio. El
 // mapeo es explícito para garantizar que cada GLB aparezca exactamente una vez
 // y que ningún frame de otras fuentes se cuele en catálogo, escáner o informe.
+import { STOCK_PREVIEWS_BASE } from "./stockCatalog.js";
+
 export const CANONICAL_MODEL_BY_FRAME = Object.freeze({
   // Rectangular (5 modelos)
   F01: "rectangular",
@@ -62,15 +64,16 @@ export function isCanonicalFrameId(id) {
 }
 
 /**
- * Filtra y ordena el catálogo a las 22 monturas canónicas, fijando el `modelo`
- * 3D que le corresponde. Las monturas ausentes en el backend simplemente no se
- * muestran; nunca se inventa una equivalencia con otro GLB.
+ * Filtra y ordena el catálogo a las monturas canónicas oficiales (24 GLB) y
+ * conserva las monturas del stock GPV (`stock: true`, con su propio `modelo`
+ * slug servido desde R2). Las monturas ajenas sin flag de stock se descartan;
+ * nunca se inventa una equivalencia con otro GLB.
  * @param {Array<Record<string, any>>} frames
  */
 export function canonicalizeFrames(frames) {
   if (!Array.isArray(frames)) return [];
   const byId = new Map(frames.map((frame) => [String(frame?.id || "").toUpperCase(), frame]));
-  return CANONICAL_FRAME_IDS.flatMap((id) => {
+  const official = CANONICAL_FRAME_IDS.flatMap((id) => {
     const frame = byId.get(id);
     if (!frame) return [];
     const model = CANONICAL_MODEL_BY_FRAME[id];
@@ -86,6 +89,25 @@ export function canonicalizeFrames(frames) {
       imagen_url: preview,
     }];
   });
+  const seen = new Set();
+  const stock = [];
+  for (const frame of frames) {
+    if (!frame || frame.stock !== true) continue;
+    const id = String(frame.id || "").trim();
+    const upper = id.toUpperCase();
+    if (!id || CANONICAL_ID_SET.has(upper) || seen.has(upper)) continue;
+    seen.add(upper);
+    const model = String(frame.modelo || id);
+    const preview = frame.imagen_url || `${STOCK_PREVIEWS_BASE}/${model}.jpg`;
+    stock.push({
+      ...frame,
+      stock: true,
+      modelo: model,
+      preview_url: preview,
+      imagen_url: preview,
+    });
+  }
+  return [...official, ...stock];
 }
 
 /** Recomendaciones limitadas a las 22 monturas canónicas. */

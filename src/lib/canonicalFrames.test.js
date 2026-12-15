@@ -34,6 +34,30 @@ describe("catálogo canónico de 24 GLB", () => {
     expect(out[0].imagen_url).toContain("/frames/previews/rectangular.jpg");
   });
 
+  it("conserva las monturas del stock GPV con su propio modelo", () => {
+    const raw = [
+      { id: "F53", nombre: "TG 629 Pasta" },
+      {
+        id: "dluxo-dl21001",
+        nombre: "Dluxo DL-21001",
+        stock: true,
+        modelo: "dluxo-dl21001",
+        imagen_url: "https://cdn.example/previews/dluxo-dl21001.jpg?v=abc",
+      },
+      { id: "sinstock", nombre: "Ajena sin flag de stock" },
+      { id: "grazie-gr124004", nombre: "GRAZIE GR124004", stock: true },
+    ];
+    const out = /** @type {any[]} */ (canonicalizeFrames(raw));
+    expect(out.map((f) => f.id)).toEqual(["F53", "dluxo-dl21001", "grazie-gr124004"]);
+    const stock = out.find((f) => f.id === "dluxo-dl21001");
+    expect(stock.stock).toBe(true);
+    expect(stock.modelo).toBe("dluxo-dl21001");
+    expect(stock.imagen_url).toBe("https://cdn.example/previews/dluxo-dl21001.jpg?v=abc");
+    const stockSinPreview = out.find((f) => f.id === "grazie-gr124004");
+    expect(stockSinPreview.modelo).toBe("grazie-gr124004");
+    expect(stockSinPreview.imagen_url).toContain("/previews/grazie-gr124004.jpg");
+  });
+
   it("filtra recomendaciones a las 22 monturas canónicas", () => {
     const recs = [
       { frame_id: "F01", score: 88 },

@@ -387,29 +387,18 @@ export default function Catalogo() {
                 </div>
 
                 <div className="catalogo-card__footer">
-                  {f.stock ? (
-                    <button
-                      className="btn btn--primary btn--sm"
-                      onClick={() => openFrameModal(f)}
-                    >
-                      Ver en 3D ⚡
-                    </button>
-                  ) : (
-                    <>
-                      <button
-                        className="btn btn--glass btn--sm"
-                        onClick={() => openFrameModal(f)}
-                      >
-                        Detalles
-                      </button>
-                      <button
-                        className="btn btn--primary btn--sm"
-                        onClick={() => handleProbar(f.id)}
-                      >
-                        Probar con Escáner ⚡
-                      </button>
-                    </>
-                  )}
+                  <button
+                    className="btn btn--glass btn--sm"
+                    onClick={() => openFrameModal(f)}
+                  >
+                    Detalles
+                  </button>
+                  <button
+                    className="btn btn--primary btn--sm"
+                    onClick={() => handleProbar(f.id)}
+                  >
+                    Probar con Escáner ⚡
+                  </button>
                 </div>
               </article>
             ))}

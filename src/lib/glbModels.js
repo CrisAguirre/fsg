@@ -100,6 +100,12 @@ export function applyFrameModels(frames, manifest) {
   const out = [];
   for (const frame of frames) {
     if (!frame) continue;
+    // Las monturas del stock GPV traen su propio slug de modelo (GLB en R2) y
+    // no se sustituyen por un modelo local del manifest.
+    if (frame.stock === true && frame.modelo) {
+      out.push(frame);
+      continue;
+    }
     if (frame.modelo && validIds.has(frame.modelo)) {
       out.push(frame);
       continue;

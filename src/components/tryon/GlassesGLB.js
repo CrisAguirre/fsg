@@ -222,9 +222,17 @@ function lensLayout(frame, targetWidth, forma) {
   return { lensW, lensH: lensW * ratio, cx: targetWidth * 0.25, cy: forma === "wayfarer" ? targetWidth * 0.01 : 0 };
 }
 
-/** Recolecta vértices del frente óptico de `outer` (excluye patillas traseras). */
+/**
+ * Recolecta vértices del frente óptico de `outer` (excluye patillas traseras).
+ *
+ * Devuelve `{ all, rim }`: `all` es cualquier malla frontal (para encajar el
+ * plano Z del cristal) y `rim` solo las mallas de aro cuando el modelo las
+ * nombra (`Rim_L`, `Rim_Left_1`, `FrontRim_Right`, `Rims`, …), de modo que ni
+ * el puente ni las plaquetas de nariz contaminan la medida de la abertura.
+ */
 function collectFrontRimVertices(outer, box) {
-  const verts = [];
+  const all = [];
+  const rim = [];
   const size = box.getSize(new THREE.Vector3());
   const zMin = box.max.z - Math.max(size.z * 0.22, 0.03);
   const v = new THREE.Vector3();
@@ -232,15 +240,19 @@ function collectFrontRimVertices(outer, box) {
   outer.traverse((o) => {
     if (!(o instanceof THREE.Mesh) || !o.visible || !o.geometry?.attributes?.position) return;
     if (o.userData?.isLens) return;
+    const isRim = /rim/i.test(String(o.name || ""));
     const pos = o.geometry.attributes.position;
     // Muestras densas (toda la malla en modelos ligeros o paso corto en pesados)
     const step = pos.count > 12000 ? Math.ceil(pos.count / 6000) : 1;
     for (let i = 0; i < pos.count; i += step) {
       v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
-      if (v.z >= zMin) verts.push([v.x, v.y, v.z]);
+      if (v.z < zMin) continue;
+      const p = [v.x, v.y, v.z];
+      all.push(p);
+      if (isRim) rim.push(p);
     }
   });
-  return verts;
+  return { all, rim };
 }
 
 /**
@@ -296,6 +308,215 @@ function fitContourRimPlane(points, frontVerts, targetWidth) {
   return (x, y) => meanZ + slopeX * (x - cx) + slopeY * (y - cy);
 }
 
+/** Sectores angulares de la envolvente del aro (resolución ≈ 5°). */
+const RIM_SECTORS = 72;
+
+const rimSector = (angle) =>
+  Math.min(RIM_SECTORS - 1, Math.max(0, Math.floor(((angle + Math.PI) / (Math.PI * 2)) * RIM_SECTORS)));
+
+const rimAngle = (s) => -Math.PI + ((s + 0.5) / RIM_SECTORS) * Math.PI * 2;
+
+/** Interpola los sectores sin vértices a partir de sus vecinos. */
+function fillRimSectors(arr, seen) {
+  for (let i = 0; i < RIM_SECTORS; i++) {
+    if (seen[i]) continue;
+    let prev = -1;
+    let next = -1;
+    for (let d = 1; d < RIM_SECTORS; d++) {
+      if (prev < 0 && seen[(i - d + RIM_SECTORS) % RIM_SECTORS]) prev = (i - d + RIM_SECTORS) % RIM_SECTORS;
+      if (next < 0 && seen[(i + d) % RIM_SECTORS]) next = (i + d) % RIM_SECTORS;
+      if (prev >= 0 && next >= 0) break;
+    }
+    if (prev < 0 || next < 0) return false;
+    const span = (next - prev + RIM_SECTORS) % RIM_SECTORS || 1;
+    const at = (i - prev + RIM_SECTORS) % RIM_SECTORS;
+    arr[i] = arr[prev] + (arr[next] - arr[prev]) * (at / span);
+  }
+  return true;
+}
+
+/** Mediana circular de 3: quita vértices sueltos (remaches, bisagras) sin
+ *  redondear las esquinas de la abertura. */
+function smoothRimSectors(arr) {
+  const out = arr.slice();
+  for (let i = 0; i < RIM_SECTORS; i++) {
+    const a = arr[(i - 1 + RIM_SECTORS) % RIM_SECTORS];
+    const b = arr[i];
+    const c = arr[(i + 1) % RIM_SECTORS];
+    out[i] = Math.max(Math.min(a, b), Math.min(Math.max(a, b), c));
+  }
+  return out;
+}
+
+/**
+ * Descarta los sectores que solo traen el canto exterior del tubo: ahí
+ * `rimIn` es en realidad el borde exterior y no la abertura, lo que haría
+ * sobresalir el lente. Se detecta porque el tubo mide casi cero.
+ */
+function dropOuterOnlySectors(rimIn, rimOut, seen, minTube) {
+  const tubes = [];
+  for (let s = 0; s < RIM_SECTORS; s++) {
+    if (seen[s] && rimOut[s] > 0) tubes.push(rimOut[s] - rimIn[s]);
+  }
+  if (tubes.length < RIM_SECTORS * 0.3) return seen;
+  tubes.sort((a, b) => a - b);
+  const median = tubes[Math.floor(tubes.length / 2)];
+  if (!(median > minTube)) return seen;
+  const refined = seen.slice();
+  for (let s = 0; s < RIM_SECTORS; s++) {
+    if (refined[s] && rimOut[s] > 0 && rimOut[s] - rimIn[s] < median * 0.3) refined[s] = false;
+  }
+  return refined;
+}
+
+/**
+ * Reubica un contorno de lente sobre la abertura real del aro medida en el GLB.
+ *
+ * El manifiesto normaliza el contorno por el ancho total del frente, pero el
+ * modelo se escala contra su caja frontal (tubo del aro y bisagras incluidos),
+ * así que el cristal salía ~12 % mayor que la abertura y sobresalía por las
+ * esquinas en el visor 3D, el probador y el informe. Aquí se mide el borde
+ * interior del aro del propio modelo y cada punto del contorno se proyecta
+ * radialmente sobre esa medida: el lente llena la abertura sin holgura ni
+ * protrusión, sin depender de la normalización del catálogo.
+ *
+ * Devuelve `null` cuando el aro no se puede medir con fiabilidad (muy pocos
+ * vértices, sectores vacíos o una abertura inverosímil); en ese caso el
+ * llamador conserva el ajuste anterior.
+ *
+ * @param {[number, number][]} pts contorno ya escalado a unidades del modelo
+ * @param {[number, number, number][]} frontVerts vértices frontales del marco
+ * @returns {[number, number][] | null}
+ */
+function fitContourToRimOpening(pts, frontVerts) {
+  const n = pts?.length || 0;
+  if (n < 3 || !Array.isArray(frontVerts) || frontVerts.length < 64) return null;
+
+  let lx = 0;
+  let ly = 0;
+  for (const p of pts) {
+    lx += p[0];
+    ly += p[1];
+  }
+  lx /= n;
+  ly /= n;
+  let rLens = 0;
+  for (const p of pts) rLens = Math.max(rLens, Math.hypot(p[0] - lx, p[1] - ly));
+  if (!(rLens > 1e-6)) return null;
+  // El contorno de un ojo queda a un lado del eje de simetría de la montura.
+  const side = lx < 0 ? -1 : 1;
+
+  /** Envolvente interior/exterior del aro visto desde (ox, oy). */
+  const measure = (ox, oy) => {
+    const rimIn = new Array(RIM_SECTORS).fill(Infinity);
+    const rimOut = new Array(RIM_SECTORS).fill(0);
+    const seen = new Array(RIM_SECTORS).fill(false);
+    let used = 0;
+    for (let i = 0; i < frontVerts.length; i++) {
+      const dx = frontVerts[i][0] - ox;
+      const dy = frontVerts[i][1] - oy;
+      // Fuera de este ojo: el puente y el aro opuesto solo ensucian la medida.
+      if (dx * -side > rLens) continue;
+      const r = Math.hypot(dx, dy);
+      if (r < rLens * 0.35 || r > rLens * 1.6) continue;
+      const s = rimSector(Math.atan2(dy, dx));
+      used++;
+      seen[s] = true;
+      if (r < rimIn[s]) rimIn[s] = r;
+      if (r > rimOut[s]) rimOut[s] = r;
+    }
+    return { rimIn, rimOut, seen: dropOuterOnlySectors(rimIn, rimOut, seen, rLens * 0.012), used };
+  };
+
+  let env = measure(lx, ly);
+  if (env.used < 64) return null;
+
+  // Primer paso desde el centro del contorno; el centro real del bucle del aro
+  // se estima con los puntos del borde interior y se vuelve a medir desde ahí.
+  const innerCenter = (e, ox, oy) => {
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (let s = 0; s < RIM_SECTORS; s++) {
+      if (!e.seen[s]) continue;
+      const a = rimAngle(s);
+      const x = ox + e.rimIn[s] * Math.cos(a);
+      const y = oy + e.rimIn[s] * Math.sin(a);
+      minX = Math.min(minX, x);
+      maxX = Math.max(maxX, x);
+      minY = Math.min(minY, y);
+      maxY = Math.max(maxY, y);
+    }
+    return Number.isFinite(minX) ? [(minX + maxX) / 2, (minY + maxY) / 2] : null;
+  };
+
+  const first = innerCenter(env, lx, ly);
+  if (!first) return null;
+  env = measure(first[0], first[1]);
+  const measured = env.seen.filter(Boolean).length;
+  if (env.used < 64 || measured < RIM_SECTORS * 0.6) return null;
+  if (!fillRimSectors(env.rimIn, env.seen) || !fillRimSectors(env.rimOut, env.seen)) return null;
+  const rimIn = smoothRimSectors(env.rimIn);
+  const rimOut = smoothRimSectors(env.rimOut);
+
+  // Abertura y tubo: una medida sin tubo o demasiado gruesa no es un aro.
+  let openW = 0;
+  let openH = 0;
+  let openMinX = Infinity;
+  let openMaxX = -Infinity;
+  let openMinY = Infinity;
+  let openMaxY = -Infinity;
+  const tubes = [];
+  for (let s = 0; s < RIM_SECTORS; s++) {
+    const a = rimAngle(s);
+    const x = first[0] + rimIn[s] * Math.cos(a);
+    const y = first[1] + rimIn[s] * Math.sin(a);
+    openMinX = Math.min(openMinX, x);
+    openMaxX = Math.max(openMaxX, x);
+    openMinY = Math.min(openMinY, y);
+    openMaxY = Math.max(openMaxY, y);
+    tubes.push(rimOut[s] - rimIn[s]);
+  }
+  openW = openMaxX - openMinX;
+  openH = openMaxY - openMinY;
+  if (!(openW > 0) || !(openH > 0)) return null;
+  tubes.sort((a, b) => a - b);
+  const tube = tubes[Math.floor(tubes.length / 2)];
+  if (!(tube > 0) || tube > Math.min(openW, openH) * 0.45) return null;
+
+  // El lente y la abertura deben tener un tamaño comparable: si no, la medida
+  // apunta a otra geometría y conviene conservar el ajuste anterior.
+  let lensMinX = Infinity;
+  let lensMaxX = -Infinity;
+  let lensMinY = Infinity;
+  let lensMaxY = -Infinity;
+  for (const p of pts) {
+    lensMinX = Math.min(lensMinX, p[0]);
+    lensMaxX = Math.max(lensMaxX, p[0]);
+    lensMinY = Math.min(lensMinY, p[1]);
+    lensMaxY = Math.max(lensMaxY, p[1]);
+  }
+  const areaRatio = (openW * openH) / Math.max((lensMaxX - lensMinX) * (lensMaxY - lensMinY), 1e-9);
+  if (areaRatio < 0.45 || areaRatio > 1.5) return null;
+
+  const fitted = [];
+  let ok = 0;
+  for (const p of pts) {
+    const dx = p[0] - first[0];
+    const dy = p[1] - first[1];
+    const r = Math.hypot(dx, dy);
+    const target = rimIn[rimSector(Math.atan2(dy, dx))];
+    if (!(r > 1e-9) || !(target > 0)) return null;
+    // Un punto muy alejado de su destino indica geometría ajena al aro.
+    const ratio = target / r;
+    if (ratio < 0.6 || ratio > 1.6) return null;
+    if (ratio >= 0.65 && ratio <= 1.35) ok++;
+    fitted.push([first[0] + (dx * target) / r, first[1] + (dy * target) / r]);
+  }
+  return ok >= pts.length * 0.9 ? fitted : null;
+}
+
 /**
  * Lente recreado por la app: el GLB ya no trae cristal. Dos mallas ajustadas al
  * aro y curvatura frontal real del modelo con el color/intensidad/opacidad que
@@ -320,7 +541,11 @@ function buildGeneratedLenses(outer, box, frame, entry, targetWidth, tint, forma
     depthWrite: false,
   });
   const group = new THREE.Group();
-  const frontVerts = outer && !box.isEmpty() ? collectFrontRimVertices(outer, box) : [];
+  const collected = outer && !box.isEmpty() ? collectFrontRimVertices(outer, box) : { all: [], rim: [] };
+  const frontVerts = collected.all;
+  // Para medir la abertura manda el aro nombrado; si el modelo no lo declara,
+  // se usa cualquier malla frontal (los GLB antiguos solo tienen nombres genéricos).
+  const rimVerts = collected.rim.length >= 64 ? collected.rim : collected.all;
 
   // Contornos extraídos de la abertura real del marco (manifest). Son la
   // opción exacta: el lente sigue el aro, no una forma genérica.
@@ -328,20 +553,25 @@ function buildGeneratedLenses(outer, box, frame, entry, targetWidth, tint, forma
   if (Array.isArray(contours) && contours.length === 2) {
     for (const contour of contours) {
       if (!Array.isArray(contour) || contour.length < 3) continue;
-      // Ajuste fino (~1.2 % sobre la abertura interna): encaja en el bisel del
-      // aro sin sobresalir en monturas metálicas de hilo fino.
+      // Ajuste fino sobre el contorno normalizado (~1.2 % en bisel de aro). Si
+      // el aro del modelo se puede medir, `fitContourToRimOpening` manda y este
+      // `expand` solo queda como base del ajuste de respaldo.
       const cx = contour.reduce((sum, p) => sum + Number(p[0]), 0) / contour.length;
       const cy = contour.reduce((sum, p) => sum + Number(p[1]), 0) / contour.length;
       const isAcetateRim = /acetat|pasta|carey/i.test(String(entry?.frameMaterial || frame?.material || ""))
         && forma !== "wayfarer";
       const expand = isAcetateRim ? 1.032 : 1.02;
+      /** @type {[number, number][]} */
       const scaledPts = contour.map(([x, y]) => [
         (cx + (Number(x) - cx) * expand) * targetWidth,
         (cy + (Number(y) - cy) * expand) * targetWidth,
       ]);
-      const zAt = fitContourRimPlane(scaledPts, frontVerts, targetWidth);
+      // Ajuste al aro medido: corrige a la vez la escala y el descentrado del
+      // contorno normalizado. Si el aro no se puede medir, se usa `scaledPts`.
+      const fittedPts = fitContourToRimOpening(scaledPts, rimVerts) || scaledPts;
+      const zAt = fitContourRimPlane(fittedPts, frontVerts, targetWidth);
       const shape = new THREE.Shape();
-      scaledPts.forEach(([px, py], index) => {
+      fittedPts.forEach(([px, py], index) => {
         if (index === 0) shape.moveTo(px, py);
         else shape.lineTo(px, py);
       });

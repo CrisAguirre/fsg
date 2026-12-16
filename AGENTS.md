@@ -186,6 +186,39 @@ Definición de terminado:
 
 ## 4. Estado verificado (2026-12-09)
 
+- **Empalme lente–aro en 3D de todos los escenarios (2026-12-16):**
+  - **Diagnóstico:** el lente generado salía ~12 % mayor que la abertura real
+    del aro (`kMedian ≈ 0.88`, protrusión en ~30 de 72 sectores). Causa: el
+    `lensContours` del manifiesto está normalizado por el ancho frontal completo
+    (`targetWidth`), pero el modelo se escala contra su caja frontal (tubo del
+    aro y bisagras incluidos), y el `expand` previo (1.032 acetato / 1.02 metal)
+    añadía otro ~3 % sobre un contorno ya sobredimensionado.
+  - **Fix (`src/components/tryon/GlassesGLB.js`):** nuevo
+    `fitContourToRimOpening(pts, rimVerts)` reubica cada punto del contorno
+    radialmente sobre la **abertura medida del aro** en tiempo de ejecución
+    (72 sectores angulares, envolvente interior/exterior por sector, relleno
+    interpolado de sectores vacíos, mediana circular de 3 que descarta remaches
+    y descarte de sectores que solo traen el canto exterior del tubo). Sustituye
+    al `expand`, que queda solo como base del respaldo. Incluye validaciones
+    (tubo plausible, área comparable, ratios 0.6–1.6) y **fallback** al ajuste
+    anterior si la medición no es fiable (muy pocos vértices, sectores vacíos,
+    abertura inverosímil).
+  - **`collectFrontRimVertices`** ahora devuelve `{ all, rim }`: `all` sigue
+    alimentando `fitContourRimPlane` (plano Z) y `rim` (solo mallas nombradas
+    `Rim_*` / `FrontRim_*`, excluye puente y plaquetas) alimenta la medición de
+    la abertura; si el modelo no nombra sus aros (GLB antiguos del manifest) se
+    usa `all` como respaldo.
+  - **Verificación:** `fit_sector.mjs` sobre el visor real → `kMedian` 1.00–1.01,
+    `maxOver ≤ 0` (sin protrusión) y `maxGap ≤ 0.01` en Dluxo, GRAZIE, Retro,
+    Join Kids y TG 629. Renders frontales con **fondo azul** (8 modelos stock y
+    locales) sin píxeles de fondo entre lente y aro: el fino filo blanco que se
+    veía era el canto interior del aro iluminado, no un hueco.
+  - **Gate:** `oxlint` 0, `eslint` 0, `stylelint` 0, `tsc --checkJs` 0,
+    `vitest` **150/150**, `vite build` OK, `validate:glb` 8/24 con atribución,
+    `validate:pwa` OK, `test:pose` 16/16, `test:alignment` 19/19;
+    `test:e2e` **7 failed / 7 passed** (los mismos 7 preexistentes: fixtures
+    que solo mockean F01/F17/F27 y no `**/stock_catalog.json`).
+
 - **Calibración de fotos difíciles (`testbadpics`), encaje 3D de lentes y posición/escala inicial en probador (2026-12-09):**
   - **Posición y escala inicial en Pasos 3, 4 y 6 (`src/components/tryon/Frame3D.js`):**
     - Se fijó `BASE_TRYON_SCALE = 1.1` (+10% neto tras probar +15% y reducir −5%) y `BASE_TRYON_OFFSET_Y = -0.14` proporcional a `ipdPx` para bajar las gafas desde la línea de las cejas hacia el puente nasal, manteniendo `Tamaño` (`100%`) y `Altura` (`0%`) centrados en la UI.
@@ -195,7 +228,7 @@ Definición de terminado:
     - `src/lib/faceLandmarker.js` (`detectImageLandmarks`) conectado a `usePhotoTryOn.js` y `tryOnSnapshot.js`: umbral de detección/presencia en `0.3`, más reintentos automáticos con margen blanco (`+22%`) para selfies cerrados y recorte central (`76%`) para capturas con bordes/banners, remapeando landmarks a `[0, 1]`.
     - `src/lib/selfieCalibration.js` (`calibrateSelfieMetrics` + `selectCompatibleRecs`, probado en `src/lib/selfieCalibration.test.js`): compensa el sub-cálculo del ancho temporal en selfies cercanos (`temporal_est < 130 mm`) antes de consultar `POST /recommend`, y asegura un mínimo de 4 opciones viables (`≥ 58%`) si menos de 4 superan `70%`. En `2.jpeg`, el conteo recomendado pasó de `1/24` a `13/24 ≥ 70%` (`18` en tira de prueba). Mejoras equivalentes añadidas en `../Glassescanner-backend/app/face/geometry.py` y `../Glassescanner-backend/app/expert/rules.py`.
   - **Encaje exacto de lentes al aro en visor 3D (`GlassesGLB.js` + `FramePreview3D.jsx`):**
-    - `collectFrontRimVertices` + `fitContourRimPlane` ajustan un plano óptico suave `Z(x, y)` por ojo usando la mediana de vértices frontales del 22% delantero del aro (con expansión `1.032` en acetato y `1.02` en metal), eliminando holguras en ángulos 3/4. `FramePreview3D.jsx` unificó escala a `DEFAULT_WIDTH = 1.85` con cámara `(0.70, 0.25, 2.95)`.
+    - `collectFrontRimVertices` + `fitContourRimPlane` ajustan un plano óptico suave `Z(x, y)` por ojo usando la mediana de vértices frontales del 22% delantero del aro. `FramePreview3D.jsx` unificó escala a `DEFAULT_WIDTH = 1.85` con cámara `(0.70, 0.25, 2.95)`. *(El ajuste de escala/forma del contorno ya no lo hace el `expand` 1.032/1.02: desde 2026-12-16 lo hace `fitContourToRimOpening` sobre la abertura medida del aro — ver entrada superior.)*
   - **Catálogo (`canonicalFrames.js`, `sw.js`, `Catalogo.css`):**
     - `CANONICAL_OVERRIDES_BY_FRAME` asigna `nombre: "TG 629 Pasta"` y `referencia: "TG 629 Pasta"` a `F53` (`tg-629-pasta`) para su búsqueda por nombre.
     - Cache-busting `?v=2026-12-09-white`, Service Worker subido a `v11` y `.catalogo-card__visual { background: #ffffff; }` para garantizar fondo blanco en las 24 tarjetas sin cachés azules previas.

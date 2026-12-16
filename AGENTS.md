@@ -155,7 +155,7 @@ npm run test:pwa      # build + SW registrado + shell offline (vite preview)
 
 # Backend
 cd ..\Glassescanner-backend
-.\.venv\Scripts\python.exe -m pytest -q   # 68/68 (si .venv no trae pytest/ruff, usar uv run --offline --with-requirements requirements.txt --with-requirements requirements-dev.txt)
+.\.venv\Scripts\python.exe -m pytest -q   # 69/69 (si .venv no trae pytest/ruff, usar uv run --offline --with-requirements requirements.txt --with-requirements requirements-dev.txt)
 ```
 
 Auditoría ampliada (Fase 4 cerrada; ejecutarla al tocar backend):
@@ -180,11 +180,19 @@ Definición de terminado:
 - [ ] `build` sin warnings de tamaño (Three.js queda en chunks diferidos).
 - [ ] `test:pose`, `test:alignment`, `validate:glb` y `validate:pwa` en verde.
 - [ ] `npm run test:pwa` en verde si se tocó el service worker o el manifiesto.
-- [ ] `pytest` en verde si se tocó backend (68/68, cobertura ≥90 %).
+- [ ] `pytest` en verde si se tocó backend (69/69, cobertura ≥90 %).
 - [ ] Documentación actualizada.
 - [ ] Sin fotos ni claves reales en el diff.
 
 ## 4. Estado verificado (2026-12-16)
+
+- **Pipeline 3D V2 (estándar `TG 629 Pasta`) ejecutado sobre los 708 modelos de Lotes 1–8 + publicación R2 + actualización backend (2026-12-16):**
+  - **Generador oficial versionado (`../stock_publish/build_stock_v2.py`):** sustituye a los scripts temporales `build_batch7/8.py`. Construye marcos en metros (`1 mm = 0.001 m`) con aros BMesh de perfil plano-biselado y mayor volumen en ceja, silueta `cat-eye` alada continua, unión exacta `Endpiece`↔`Rim`↔`Hinge`↔`Temple` (0 mm de separación), varillas esculpidas con pala anatómica y `CoreWire` metálico visible en cristal, plaquetas moldeadas (acetato) o de silicona con brazo metálico (`metal_full_wire`, `metal_semi_rimless`, `clubmaster`, `rimless`), material/color/transparencia base derivados de la ficha (`Frame_Primary`, **171 cristal translúcido**, **538 sólido/metal**) y `lensContours` `2 × 32` normalizados de la abertura interior real. `tg-629-pasta` queda protegida intacta y sus contornos `2 × 26` + preview `900×600` oficial quedaron sincronizados en `../output/stock_catalog.json` / `stock_manifest.json`.
+  - **Regeneración completa Lotes 1–8:** **708/708** GLB y `.blend` regenerados en `1m 19s` (`0` errores). Peso total de los 709 GLB bajó de **465 MB a 46.5 MB** (`24.2–78.5 KB` por modelo, ~10× más livianos). Arquitecturas preservadas: `acetate_full` 444, `metal_full_wire` 103, `tr90_metal_temples` 67, `metal_semi_rimless` 52, `tr90_metal_bridge` 29, `clubmaster` 13, `rimless` 1.
+  - **Previews V2 (`../stock_publish/render_previews_v2.mjs`) y empalme 3D 1 a 1:** renderizadas **708/708** previews **`900×600` PBR** sobre fondo blanco `#ffffff` con el mismo motor Three.js (`studioEnvironment.js` + `GlassesGLB.js`) respetando color/acabado/transparencia reales (y lentes sutiles en `rimless`). En la verificación de empalme sobre los 708 modelos: **`FIT_SUMMARY total=708 con_protrusion=0`** (`kMedian` 1.000–1.005). Con `tg-629-pasta`, `../output/previews/` suma **709/709 en `900×600`**.
+  - **Publicación en Cloudflare R2 (`../stock_publish/upload_r2.cjs`):** `1418/1418` archivos (`709` GLB + `709` previews `900×600`) + `stock_manifest.json` (`frameColor: "cristal"` propagado, 0 contornos faltantes) + `stock_catalog.json` subidos en `75.9 s` con **0 fallos** (`https://pub-9fd7d31949dc4d839bbb290539c36b49.r2.dev`).
+  - **Backend (`../Glassescanner-backend`):** `app/data/stock_frames.json` regenerado (`708` monturas, `352.5 KB`, con `color` base real, `material: "mixto"` para `clubmaster`/`tr90_metal_*` y hashes `?v=` actualizados de previews `900×600`); `app/expert/rules.py` añade `"hexagonal"` a `CONTRASTE`/`EVITAR` con test `test_hexagonal_contrast_scoring`. `pytest` **69/69**, `ruff check .` **0 errores**.
+  - **Frontend (`fsg`) gate 100 % en verde:** `oxlint` 0, `eslint` 0, `stylelint` 0, `tsc --checkJs` 0, `vitest` **150/150**, `vite build` OK, `validate:glb` 8/24 (16 `PENDIENTE`), `validate:pwa` OK, `test:pose` 16/16, `test:alignment` 19/19, `test:e2e` **14/14**.
 
 - **Auditoría técnica completa — publicación R2/Render/Vercel, gate y barrido de empalme por arquitectura (2026-12-16):**
   - **Repos y producción verificados:** `fsg` en `HEAD 0080aec` (sincronizado con `origin/main`) y `Glassescanner-backend` en `HEAD aa956e1` (sincronizado con `origin/main`). Producción en vivo: `https://glassescanner-backend.onrender.com/health` (`200 ok`, `v0.2.1`, `db: true`), `GET /frames` devuelve **772 monturas** (**708 stock** + 64 seed; `tg-629-pasta` vive solo como `F53`, 0 stock sin `imagen_url`), y `https://grupoprismavision.vercel.app/catalogo` responde `200` con CSP habilitada para `r2.dev` (`img-src` y `connect-src`).
@@ -892,8 +900,8 @@ Definición de terminado:
 
 14. ~~Corregir empalme lente–aro en los 52 modelos semi al aire (`BrowRim_*` + `Nylon_*`) y 13 `clubmaster`~~: **hecho 2026-12-16** (`GlassesGLB.js`).
 15. ~~Reparar fixtures de `test:e2e`~~: **hecho 2026-12-16** (`e2e/fixtures.js` + `e2e/scanner.spec.js`, **14/14**).
-16. Poblar `lensContours` de `tg-629-pasta` en `../output/stock_manifest.json` (R2) en la próxima republicación (`"hexagonal"` en `stockCatalog.js` ya resuelto).
-17. **Pipeline V2 estilo `TG 629 Pasta` para Lotes 1–8 y Lote 9+:** migrar el generador a `../stock_publish/build_stock_v2.py` (perfil biselado de pasta/acetato, `cat-eye` alado real, unión limpia de `Endpiece`↔`Rim` sin hueco en codo, pala anatómica en varillas, color/acabado/transparencia base desde la ficha, 6–10k tris / < 250 KB) + previews PBR `900×600` sobre fondo blanco que conserven el color/material/transparencia real (sin pintar todo a negro mate), regenerando los 708 modelos de Lotes 1–8 y aplicándolo de base a partir del Lote 9.
+16. ~~Poblar `lensContours` de `tg-629-pasta` en `../output/stock_manifest.json` (R2) y `"hexagonal"` en `stockCatalog.js` / `rules.py`~~: **hecho 2026-12-16**.
+17. ~~Pipeline V2 estilo `TG 629 Pasta` para Lotes 1–8~~: **hecho 2026-12-16** (`../stock_publish/build_stock_v2.py` + `render_previews_v2.mjs`, 709/709 publicados en R2, 0/708 protrusión, `46.5 MB` totales). Listo como estándar base para **Lote 9 en adelante**.
 
 ## 6. Riesgos que no se deben reintroducir
 
@@ -1285,7 +1293,7 @@ evidencia de la herramienta o del error.
 - **Flujo operativo de un lote de stock (handoff a nuevo modelo de IA):**
   1. **Lectura de láminas en `../Stock GPV/`:** Los archivos vienen como PNGs agrupados por prefijo de PDF (`<prefijo>_001.png`, ..., `_NNN.png`). La última página de cada grupo trae la descripción con el nombre de colección/línea y materiales (**ignorar precios**). Nombrar cada modelo como `<Línea> <Ref>` (ej. `TH TH-23101`, `Dluxo DL-21001`, `Vintage Diamond 35049`).
   2. **Regla de deduplicación:** Por instrucción explícita del usuario, **omitir la comprobación cruzada de duplicados contra lotes anteriores** (ahorra tokens y tiempo). Solo deduplicar colecciones repetidas *dentro del mismo lote* y modelos que únicamente cambian de color (modelar una vez, listar variantes en `colores_preset`, y marcar `degrade: true` / `pintado_parcial: true` cuando corresponda).
-  3. **Generación en Blender 5.3 headless:** Ejecutar `"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --python <script_lote>.py` sin abrir la GUI ni el servidor MCP. **La plantilla `build_batch7.py` está en el scratch de Antigravity** (`...\brain\2c53428a-0ac6-4017-9ba4-de67347c9d3c\scratch\build_batch7.py`); el Lote 8 usó una copia `build_batch8.py` con la misma maquinaria. Conservar ese generador: las arquitecturas del punto 4 son el contrato y los 709 registros del catálogo, la referencia de calibración. No improvisar un generador nuevo sin validar contra una muestra ya aprobada. *(Nota Windows: `python` del sistema no está accesible en el sandbox; usar `node` para scripts auxiliares y Blender headless para Python/bpy).*
+  3. **Generación en Blender 5.3 headless (Pipeline V2 vigente desde 2026-12-16):** Usar `../stock_publish/build_stock_v2.py` (estándar constructivo `TG 629 Pasta`, perfil biselado BMesh, `24–78 KB`/GLB, color/acabado/transparencia desde la ficha, 0 hueco en codo) y renderizar previews `900×600` PBR con `../stock_publish/render_previews_v2.mjs --verify-fit`. Luego publicar con `../stock_publish/upload_r2.cjs` y actualizar backend con `../stock_publish/build_backend_stock.cjs`. *(No volver a los scripts temporales `build_batch7/8.py` ni a `render_previews.py` en Workbench negro mate).*
   4. **Arquitecturas y formas soportadas en el generador:** `acetate_full`, `tr90_metal_temples`, `tr90_metal_bridge`, `metal_full_wire`, `metal_semi_rimless` (arco superior metálico + hilo inferior continuo sin cruces), `clubmaster` (ceja TR-90 + aro metálico inferior), `rimless` (al aire) y formas `rectangular`, `cuadrado`, `redondo`, `cat-eye`, `aviador` (doble puente) y `hexagonal`.
   5. **Salidas y calibración:** Cada montura genera `<slug>.blend` en `../mcp 3D Gen/`, `<slug>.glb` en `../output/` (material `Frame_Primary`, sin lentes horneados) y su entrada calibrada en `../output/stock_catalog.json` (`nombre`, `A_mm`, `B_mm`, `D_mm`, `varilla_mm`, `ancho_total_mm`, `frame_pd_mm`, `forma`, `talla`, `degrade`, `pintado_parcial`, `colores_preset`, `frameMaterials`, `lensContours` `2 × 32`, `kb`).
   6. **Verificación post-lote (obligatoria):** Comprobar con `node` sobre `../output/stock_catalog.json` que `total === uniqueSlugs`, `missingGlbs === 0` y que ningún modelo del lote tenga `lensContours` inválidos (solo `tg-629-pasta` es legado). Referencia medida tras el Lote 8: 709 slugs únicos, 721 GLB en disco (12 demos), contornos `2 × 32` en 708 registros, `ancho_total_mm − (2·A_mm + D_mm)` entre 12,7 y 15,1 mm, GLB < 1 MB y `frameMaterials: ["Frame_Primary"]`.

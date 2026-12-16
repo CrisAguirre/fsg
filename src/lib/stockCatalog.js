@@ -80,7 +80,7 @@ export function stockFrameFromEntry(entry) {
     ancho_total_mm: Number(entry.ancho_total_mm) || 0,
     frame_pd_mm: Number(entry.frame_pd_mm) || 0,
     talla: ["S", "M", "L"].includes(entry.talla) ? entry.talla : "M",
-    material: entry.material === "metal" ? "metal" : "acetato",
+    material: ["metal", "mixto", "acetato"].includes(entry.material) ? entry.material : "acetato",
     material_detalle: String(entry.material_detalle || ""),
     acabado: String(entry.acabado || ""),
     color: String(entry.color || "Negro"),

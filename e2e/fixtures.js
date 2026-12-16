@@ -1,7 +1,9 @@
 // Monturas de prueba: cubren todos los campos que pinta el catálogo y el modal.
 export const FRAMES = [
   {
-    id: "F01",
+    id: "stock-aurora",
+    stock: true,
+    modelo: "rectangular",
     nombre: "Aurora Rectangular",
     forma: "rectangular",
     marca: "OptiVision",
@@ -20,7 +22,9 @@ export const FRAMES = [
     imagen_url: "",
   },
   {
-    id: "F17",
+    id: "stock-solar",
+    stock: true,
+    modelo: "redondo",
     nombre: "Solar Redondo",
     forma: "redondo",
     marca: "Prisma",
@@ -65,6 +69,7 @@ export async function mockApi(page) {
   await page.route("**/api/frames", (route) => route.fulfill({ json: FRAMES }));
   await page.route("**/api/analyze", (route) => route.fulfill({ json: METRICS }));
   await page.route("**/api/recommend", (route) => route.fulfill({ json: RECS }));
+  await page.route("**/stock_catalog.json", (route) => route.fulfill({ json: { count: 0, models: [] } }));
 }
 
 /** Respuesta mínima de `POST /analyze` para el flujo foto → recomendación. */
@@ -89,15 +94,15 @@ export const RECS = [
     reasons: ["Montura sin stock físico en la óptica"],
   },
   {
-    frame_id: "F01",
+    frame_id: "stock-aurora",
     score: 88,
     verdict: "compatible",
     reasons: ["Proporción compatible", "Centrado óptico correcto", "Apoyo nasal adecuado"],
   },
   {
-    frame_id: "F17",
-    score: 61,
-    verdict: "parcial",
+    frame_id: "stock-solar",
+    score: 52,
+    verdict: "incompatible",
     reasons: ["Forma parcialmente compatible", "Revisar altura del lente", "Apoyo nasal ajustado"],
   },
 ];

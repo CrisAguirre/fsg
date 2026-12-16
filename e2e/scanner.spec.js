@@ -101,7 +101,7 @@ test("el probador independiente monta una foto con GLB", async ({ page }) => {
   await expect(page.locator(".scanner__trydetail")).toContainText("Aurora Rectangular");
   await expect(page.locator(".tryon .tag--price").first()).toContainText("3D real");
 
-  await page.getByLabel("Montura para el probador").selectOption("F17");
+  await page.getByLabel("Montura para el probador").selectOption("stock-solar");
   await expect(page.locator(".scanner__trydetail")).toContainText("Solar Redondo");
 });
 
@@ -157,7 +157,7 @@ test("monturas, prueba física y escaneo con montura cierran el flujo", async ({
 
   const strip = page.getByRole("group", { name: "Monturas recomendadas para probar" });
   await expect(strip).toBeVisible();
-  // Solo se ofrecen monturas con compatibilidad >= 70 % (F01 = 88; F17 = 61).
+  // Solo se ofrecen monturas viables (stock-aurora = 88; stock-solar = 52 < 58 %).
   await expect(strip.getByRole("button")).toHaveCount(1);
   await expect(strip).toContainText("Aurora Rectangular");
   await expect(strip).not.toContainText("Solar Redondo");

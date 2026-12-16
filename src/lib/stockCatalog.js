@@ -22,6 +22,7 @@ const SHAPES = new Set([
   "wayfarer",
   "cat-eye",
   "rimless",
+  "hexagonal",
 ]);
 
 let stockManifestPromise = null;

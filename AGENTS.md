@@ -144,8 +144,8 @@ npm run lint          # 0 warnings
 npm run lint:eslint   # accesibilidad + hooks (0)
 npm run lint:css      # stylelint (0)
 npm run typecheck     # tsc --checkJs (0)
-npm test              # vitest (137)
-npm run test:e2e      # playwright (14; `npx playwright install chromium` la primera vez)
+npm test              # vitest (150)
+npm run test:e2e      # playwright (14/14; `npx playwright install chromium` la primera vez)
 npm run build         # 0 errores y ningún chunk > 500 kB
 npm run test:pose     # 16/16 verificaciones numéricas
 npm run test:alignment # 19/19 anclas 2D/3D (iris + fallback)
@@ -155,7 +155,7 @@ npm run test:pwa      # build + SW registrado + shell offline (vite preview)
 
 # Backend
 cd ..\Glassescanner-backend
-.\.venv\Scripts\python.exe -m pytest -q   # 65/65
+.\.venv\Scripts\python.exe -m pytest -q   # 68/68 (si .venv no trae pytest/ruff, usar uv run --offline --with-requirements requirements.txt --with-requirements requirements-dev.txt)
 ```
 
 Auditoría ampliada (Fase 4 cerrada; ejecutarla al tocar backend):
@@ -180,11 +180,24 @@ Definición de terminado:
 - [ ] `build` sin warnings de tamaño (Three.js queda en chunks diferidos).
 - [ ] `test:pose`, `test:alignment`, `validate:glb` y `validate:pwa` en verde.
 - [ ] `npm run test:pwa` en verde si se tocó el service worker o el manifiesto.
-- [ ] `pytest` en verde si se tocó backend (65/65, cobertura ≥90 %).
+- [ ] `pytest` en verde si se tocó backend (68/68, cobertura ≥90 %).
 - [ ] Documentación actualizada.
 - [ ] Sin fotos ni claves reales en el diff.
 
-## 4. Estado verificado (2026-12-09)
+## 4. Estado verificado (2026-12-16)
+
+- **Auditoría técnica completa — publicación R2/Render/Vercel, gate y barrido de empalme por arquitectura (2026-12-16):**
+  - **Repos y producción verificados:** `fsg` en `HEAD 0080aec` (sincronizado con `origin/main`) y `Glassescanner-backend` en `HEAD aa956e1` (sincronizado con `origin/main`). Producción en vivo: `https://glassescanner-backend.onrender.com/health` (`200 ok`, `v0.2.1`, `db: true`), `GET /frames` devuelve **772 monturas** (**708 stock** + 64 seed; `tg-629-pasta` vive solo como `F53`, 0 stock sin `imagen_url`), y `https://grupoprismavision.vercel.app/catalogo` responde `200` con CSP habilitada para `r2.dev` (`img-src` y `connect-src`).
+  - **Publicación en Cloudflare R2 (`gpv26`, `https://pub-9fd7d31949dc4d839bbb290539c36b49.r2.dev`):** auditoría HTTP HEAD 1 a 1 sobre los 709 modelos → **709/709 GLB** (`200`, `model/gltf-binary`, 0 discrepancias de tamaño frente a `../output/`, máx. `768 KB`), **709/709 previews** (`200`, `600×400`, fondo blanco `#ffffff`, 0 discrepancias frente a `../output/previews/`), `stock_manifest.json` (`200`, 709 entradas, idéntico a local) y `stock_catalog.json` (`200`, 709 entradas, idéntico a `../output/stock_catalog_web.json`), con CORS para `https://grupoprismavision.vercel.app`.
+  - **Gate completo re-verificado (100 % en verde tras fixes del 2026-12-16):** front `oxlint` 0, `eslint` 0, `stylelint` 0, `tsc --checkJs` 0, `vitest` **150/150** (23 archivos), `vite build` OK (`783 ms`), `validate:glb` 8 formas / 24 modelos (16 `PENDIENTE`), `validate:pwa` OK, `test:pose` 16/16, `test:alignment` 19/19, `test:e2e` **14/14**; backend `pytest` **68/68** y `ruff check .` 0 errores.
+  - **Cierre del empalme lente–aro en TODAS las arquitecturas del stock (45 muestras sobre los 16 layouts de nodos):**
+    - `collectFrontRimVertices` en `src/components/tryon/GlassesGLB.js` se amplió a `/(rim|nylon|browbar)/i` y `dropOuterOnlySectors` usa `Math.min(median * 0.3, minTube * 1.5)` para no descartar hilos finos `Nylon_*` ni alambres inferiores `WireRim_*`.
+    - Resultado verificado: **708/708** modelos con aro (aro completo `Rim_*` 643, semi al aire `BrowRim_*`+`Nylon_*` 52, `clubmaster` `BrowBar_*`+`WireRim_*` 13, y `Join Kids`/`Priss Kids`) pasan a `kMedian` **0.999–1.008** y **0 sectores con protrusión** (ej. `host-hs100002` `k=1.006`, `dixis-di126002` `k=1.008`, `ocean-oc23005` `k=1.004`, `american-am001` `k=1.004`, `master-mt8602` `k=1.003`). El único `rimless` (`diamond-dm020`) usa su contorno del manifiesto.
+    - También se añadió `"hexagonal"` a `SHAPES` en `src/lib/stockCatalog.js` y se actualizaron `e2e/fixtures.js` + `e2e/scanner.spec.js` (monturas con `stock: true`, mock de `**/stock_catalog.json` y umbral `< 58 %` acorde a `selectCompatibleRecs`).
+  - **Diferencias verificadas entre Vía A (708 modelos de lotes 1–8) y Vía B (`tg-629-pasta` / `F53`):**
+    - **Modelado:** `tg-629-pasta` fue esculpida a mano sobre la silueta real de su foto (Catmull-Rom 52 pts, bisel alado `lift 0.138`, cristal humo translúcido con alma metálica visible, `78.5 KB` / `4 348` tris). Los 708 modelos por lotes son paramétricos (`build_batch7/8.py`, ~32k tris, `483` geometrías únicas por bbox de piezas y `328` modelos compartiendo geometría exacta en `102` grupos; `cat-eye` con ala muy suave `lift 0.036`; pequeña separación visual en el codo `Endpiece`↔`Rim`).
+    - **Previews:** las 709 previews de R2 (`../stock_publish/render_previews.py`, Blender Workbench `600×400`, fondo blanco) pintan todos los aros en negro mate oscuro (incluso cristal/carey/pastel y la copia R2 de `tg-629-pasta`; en la app `F53` usa la preview local translúcida `900×600`).
+    - **Inconsistencias menores:** `tg-629-pasta` en `output/stock_manifest.json` (R2) tiene `lensContours` vacíos (no afecta a `F53`, que usa `/glasses/manifest.json` local con 2×26 pts); `src/lib/stockCatalog.js` no incluye `"hexagonal"` en `SHAPES` (solo afecta al fallback sin backend).
 
 - **Empalme lente–aro en 3D de todos los escenarios (2026-12-16):**
   - **Diagnóstico:** el lente generado salía ~12 % mayor que la abertura real
@@ -876,6 +889,11 @@ Definición de terminado:
     «Probar con Escáner» también para el stock. Verificado con backend local +
     Playwright: `/scanner?frameId=dluxo-dl21001` y probador con el GLB del stock
     (0 errores).
+
+14. ~~Corregir empalme lente–aro en los 52 modelos semi al aire (`BrowRim_*` + `Nylon_*`) y 13 `clubmaster`~~: **hecho 2026-12-16** (`GlassesGLB.js`).
+15. ~~Reparar fixtures de `test:e2e`~~: **hecho 2026-12-16** (`e2e/fixtures.js` + `e2e/scanner.spec.js`, **14/14**).
+16. Poblar `lensContours` de `tg-629-pasta` en `../output/stock_manifest.json` (R2) en la próxima republicación (`"hexagonal"` en `stockCatalog.js` ya resuelto).
+17. **Pipeline V2 estilo `TG 629 Pasta` para Lotes 1–8 y Lote 9+:** migrar el generador a `../stock_publish/build_stock_v2.py` (perfil biselado de pasta/acetato, `cat-eye` alado real, unión limpia de `Endpiece`↔`Rim` sin hueco en codo, pala anatómica en varillas, color/acabado/transparencia base desde la ficha, 6–10k tris / < 250 KB) + previews PBR `900×600` sobre fondo blanco que conserven el color/material/transparencia real (sin pintar todo a negro mate), regenerando los 708 modelos de Lotes 1–8 y aplicándolo de base a partir del Lote 9.
 
 ## 6. Riesgos que no se deben reintroducir
 

@@ -227,8 +227,9 @@ function lensLayout(frame, targetWidth, forma) {
  *
  * Devuelve `{ all, rim }`: `all` es cualquier malla frontal (para encajar el
  * plano Z del cristal) y `rim` solo las mallas de aro cuando el modelo las
- * nombra (`Rim_L`, `Rim_Left_1`, `FrontRim_Right`, `Rims`, …), de modo que ni
- * el puente ni las plaquetas de nariz contaminan la medida de la abertura.
+ * nombra (`Rim_L`, `Rim_Left_1`, `FrontRim_Right`, `BrowRim_L`, `BrowBar_L`,
+ * `WireRim_L`, `Nylon_L`, `Rims`, …), de modo que ni el puente ni las plaquetas
+ * de nariz contaminan la medida de la abertura.
  */
 function collectFrontRimVertices(outer, box) {
   const all = [];
@@ -240,7 +241,7 @@ function collectFrontRimVertices(outer, box) {
   outer.traverse((o) => {
     if (!(o instanceof THREE.Mesh) || !o.visible || !o.geometry?.attributes?.position) return;
     if (o.userData?.isLens) return;
-    const isRim = /rim/i.test(String(o.name || ""));
+    const isRim = /(rim|nylon|browbar)/i.test(String(o.name || ""));
     const pos = o.geometry.attributes.position;
     // Muestras densas (toda la malla en modelos ligeros o paso corto en pesados)
     const step = pos.count > 12000 ? Math.ceil(pos.count / 6000) : 1;
@@ -363,8 +364,9 @@ function dropOuterOnlySectors(rimIn, rimOut, seen, minTube) {
   const median = tubes[Math.floor(tubes.length / 2)];
   if (!(median > minTube)) return seen;
   const refined = seen.slice();
+  const cut = Math.min(median * 0.3, minTube * 1.5);
   for (let s = 0; s < RIM_SECTORS; s++) {
-    if (refined[s] && rimOut[s] > 0 && rimOut[s] - rimIn[s] < median * 0.3) refined[s] = false;
+    if (refined[s] && rimOut[s] > 0 && rimOut[s] - rimIn[s] < cut) refined[s] = false;
   }
   return refined;
 }

@@ -9,63 +9,27 @@ import { listFrames } from '../lib/api';
 import { filterAvailableFrames } from '../lib/frameStock.js';
 import { canonicalizeFrames } from '../lib/canonicalFrames.js';
 import { loadStockCatalog, mergeCatalogFrames, stockFramesFromCatalog } from '../lib/stockCatalog.js';
+import {
+  COLOR_FAMILIES,
+  FORMAS_CATALOGO,
+  MATERIALES_CATALOGO,
+  PRODUCT_LINES,
+  PUBLICOS_CATALOGO,
+  TALLAS_CATALOGO,
+  buildCollectionOptions,
+  countByProductLine,
+  countByShape,
+  filterCatalogFrames,
+  getArchLabel,
+  isKidsFrame,
+  normalizeCollectionName,
+} from '../lib/catalogFilters.js';
 import './Catalogo.css';
 
 const FramePreview3D = lazy(() => import('../components/catalog/FramePreview3D.jsx'));
 
 // Monturas que se pintan por tanda; el resto se carga con «Ver más».
 const PAGE_SIZE = 48;
-
-const FORMAS = [
-  { id: 'todas', label: 'Todas' },
-  { id: 'rectangular', label: 'Rectangular' },
-  { id: 'cuadrado', label: 'Cuadrado' },
-  { id: 'redondo', label: 'Redondo' },
-  { id: 'oval', label: 'Oval' },
-  { id: 'aviador', label: 'Aviador' },
-  { id: 'wayfarer', label: 'Wayfarer' },
-  { id: 'cat-eye', label: 'Cat-Eye' },
-  { id: 'rimless', label: 'Rimless' },
-];
-
-const GENEROS = [
-  { id: 'todos', label: 'Todos los géneros' },
-  { id: 'unisex', label: 'Unisex' },
-  { id: 'hombre', label: 'Hombre' },
-  { id: 'mujer', label: 'Mujer' },
-];
-
-const ESTILOS = [
-  { id: 'todos', label: 'Todos los estilos' },
-  { id: 'casual', label: 'Casual' },
-  { id: 'formal', label: 'Formal' },
-  { id: 'vintage', label: 'Vintage' },
-  { id: 'sport', label: 'Sport' },
-];
-
-const TALLAS = [
-  { id: 'todas', label: 'Todas las tallas' },
-  { id: 'S', label: 'S (Pequeña)' },
-  { id: 'M', label: 'M (Mediana)' },
-  { id: 'L', label: 'L (Grande)' },
-];
-
-const PRECIOS = [
-  { id: 'todos', label: 'Todos los precios' },
-  { id: 'economico', label: '$ Económico' },
-  { id: 'medio', label: '$$ Medio' },
-  { id: 'premium', label: '$$$ Premium' },
-];
-
-const LENTES = [
-  { id: 'todos', label: 'Cualquier tipo de lente' },
-  { id: 'monofocal', label: 'Monofocal' },
-  { id: 'bifocal', label: 'Bifocal' },
-  { id: 'progresivo', label: 'Progresivo' },
-  { id: 'blue-cut', label: 'Filtro Luz Azul (Blue-Cut)' },
-  { id: 'fotocromático', label: 'Fotocromático' },
-  { id: 'polarizado', label: 'Polarizado' },
-];
 
 export default function Catalogo() {
   const navigate = useNavigate();
@@ -74,15 +38,21 @@ export default function Catalogo() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [search, setSearch] = useState('');
+  const [linea, setLinea] = useState(() => {
+    const f = (searchParams.get("forma") || "").toLowerCase();
+    if (f === 'rimless') return 'al_aire';
+    const l = (searchParams.get("linea") || "").toLowerCase();
+    return l && PRODUCT_LINES.some((x) => x.id === l) ? l : 'todas';
+  });
   const [forma, setForma] = useState(() => {
     const f = (searchParams.get("forma") || "").toLowerCase();
-    return f && FORMAS.some((x) => x.id === f) ? f : 'todas';
+    return f && FORMAS_CATALOGO.some((x) => x.id === f) ? f : 'todas';
   });
-  const [genero, setGenero] = useState('todos');
-  const [estilo, setEstilo] = useState('todos');
+  const [coleccion, setColeccion] = useState('todas');
+  const [material, setMaterial] = useState('todos');
+  const [color, setColor] = useState('todos');
   const [talla, setTalla] = useState('todas');
-  const [precio, setPrecio] = useState('todos');
-  const [tipoLente, setTipoLente] = useState('todos');
+  const [publico, setPublico] = useState('todos');
   const [selectedFrame, setSelectedFrame] = useState(null);
   const [previewMode, setPreviewMode] = useState('3d');
   const [viewerColor, setViewerColor] = useState(DEFAULT_FRAME_COLOR);
@@ -130,35 +100,32 @@ export default function Catalogo() {
     return () => { active = false; };
   }, []);
 
-  const filteredFrames = useMemo(() => {
-    return frames.filter((f) => {
-      if (forma !== 'todas' && f.forma !== forma) return false;
-      if (genero !== 'todos' && f.genero !== genero && f.genero !== 'unisex') return false;
-      if (estilo !== 'todos' && f.estilo !== estilo) return false;
-      if (talla !== 'todas' && f.talla !== talla) return false;
-      if (precio !== 'todos' && f.precio_rango !== precio) return false;
-      if (tipoLente !== 'todos' && (!f.tipo_lente || !f.tipo_lente.includes(tipoLente))) return false;
+  const lineCounts = useMemo(() => countByProductLine(frames), [frames]);
+  const shapeCounts = useMemo(() => countByShape(frames), [frames]);
+  const collectionOptions = useMemo(() => buildCollectionOptions(frames), [frames]);
+  const availableShapes = useMemo(
+    () => FORMAS_CATALOGO.filter((s) => s.id === 'todas' || (shapeCounts[s.id] || 0) > 0),
+    [shapeCounts],
+  );
 
-      if (search.trim()) {
-        const q = search.toLowerCase();
-        const matchesNombre = f.nombre?.toLowerCase().includes(q);
-        const matchesMarca = f.marca?.toLowerCase().includes(q);
-        const matchesForma = f.forma?.toLowerCase().includes(q);
-        const matchesColor = f.color?.toLowerCase().includes(q);
-        const matchesMat = f.material?.toLowerCase().includes(q);
-        const matchesDetalle = f.material_detalle?.toLowerCase().includes(q);
-        const matchesRef = f.stock && f.referencia?.toLowerCase().includes(q);
-        if (!matchesNombre && !matchesMarca && !matchesForma && !matchesColor && !matchesMat && !matchesDetalle && !matchesRef) {
-          return false;
-        }
-      }
-      return true;
-    });
-  }, [frames, forma, genero, estilo, talla, precio, tipoLente, search]);
+  const filteredFrames = useMemo(
+    () =>
+      filterCatalogFrames(frames, {
+        linea,
+        forma,
+        coleccion,
+        material,
+        color,
+        talla,
+        publico,
+        search,
+      }),
+    [frames, linea, forma, coleccion, material, color, talla, publico, search],
+  );
 
   // El límite de tarjetas visibles se reinicia al cambiar cualquier filtro sin
   // necesidad de un efecto: si la clave del filtro cambia, se usa PAGE_SIZE.
-  const filterKey = `${search}|${forma}|${genero}|${estilo}|${talla}|${precio}|${tipoLente}`;
+  const filterKey = `${search}|${linea}|${forma}|${coleccion}|${material}|${color}|${talla}|${publico}`;
   const [pageState, setPageState] = useState({ key: filterKey, count: PAGE_SIZE });
   const visibleCount = pageState.key === filterKey ? pageState.count : PAGE_SIZE;
   const visibleFrames = useMemo(
@@ -172,13 +139,24 @@ export default function Catalogo() {
 
   const resetFilters = () => {
     setSearch('');
+    setLinea('todas');
     setForma('todas');
-    setGenero('todos');
-    setEstilo('todos');
+    setColeccion('todas');
+    setMaterial('todos');
+    setColor('todos');
     setTalla('todas');
-    setPrecio('todos');
-    setTipoLente('todos');
+    setPublico('todos');
   };
+
+  const hasActiveFilters =
+    linea !== 'todas' ||
+    forma !== 'todas' ||
+    coleccion !== 'todas' ||
+    material !== 'todos' ||
+    color !== 'todos' ||
+    talla !== 'todas' ||
+    publico !== 'todos' ||
+    Boolean(search);
 
   const handleProbar = (frameId) => {
     navigate(`/scanner?frameId=${frameId}`);
@@ -212,12 +190,12 @@ export default function Catalogo() {
               <input
                 type="text"
                 className="catalogo-search-input"
-                placeholder="Buscar por modelo, marca (OptiVision, Lumen, Vertex), color o material..."
+                placeholder="Buscar por referencia, línea (DYD Retro, Diamond, Atena, Alfil, Ferrat...), color o material..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
               {search && (
-                <button className="search-clear-btn" onClick={() => setSearch('')}>✕</button>
+                <button type="button" className="search-clear-btn" onClick={() => setSearch('')} aria-label="Limpiar búsqueda">✕</button>
               )}
             </div>
 
@@ -226,62 +204,90 @@ export default function Catalogo() {
             </div>
           </div>
 
-          {/* Formas Tabs */}
-          <div className="catalogo-shapes-tabs" role="tablist" aria-label="Filtro por forma de montura">
-            {FORMAS.map((item) => (
-              <button
-                key={item.id}
-                role="tab"
-                aria-selected={forma === item.id}
-                className={`shape-tab-btn ${forma === item.id ? 'active' : ''}`}
-                onClick={() => setForma(item.id)}
-              >
-                {item.label}
-              </button>
-            ))}
+          {/* Líneas de producto basadas en el inventario real */}
+          <div className="catalogo-filter-block">
+            <span className="catalogo-filter-heading">Línea de producto</span>
+            <div className="catalogo-lines-tabs" role="tablist" aria-label="Filtro por línea de producto">
+              {PRODUCT_LINES.filter((item) => item.id === 'todas' || (lineCounts[item.id] || 0) > 0).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={linea === item.id}
+                  className={`line-tab-btn ${linea === item.id ? 'active' : ''}`}
+                  onClick={() => setLinea(item.id)}
+                >
+                  <span>{item.label}</span>
+                  <span className="tab-count">{lineCounts[item.id] || 0}</span>
+                </button>
+              ))}
+            </div>
           </div>
 
-          {/* Dropdowns secundarios */}
+          {/* Formas Tabs (solo formas presentes en inventario, incluye Hexagonal) */}
+          <div className="catalogo-filter-block">
+            <span className="catalogo-filter-heading">Forma del aro</span>
+            <div className="catalogo-shapes-tabs" role="tablist" aria-label="Filtro por forma de montura">
+              {availableShapes.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={forma === item.id}
+                  className={`shape-tab-btn ${forma === item.id ? 'active' : ''}`}
+                  onClick={() => setForma(item.id)}
+                >
+                  <span>{item.label}</span>
+                  <span className="tab-count">{shapeCounts[item.id] || 0}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Dropdowns basados en el inventario actual */}
           <div className="catalogo-dropdowns-grid">
             <div className="filter-group">
-              <label htmlFor="filtro-genero">Género</label>
-              <select id="filtro-genero" value={genero} onChange={(e) => setGenero(e.target.value)}>
-                {GENEROS.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
+              <label htmlFor="filtro-coleccion">Colección / Marca</label>
+              <select id="filtro-coleccion" value={coleccion} onChange={(e) => setColeccion(e.target.value)}>
+                <option value="todas">Todas las colecciones ({collectionOptions.length})</option>
+                {collectionOptions.map((c) => (
+                  <option key={c.id} value={c.id}>{c.label}</option>
+                ))}
               </select>
             </div>
 
             <div className="filter-group">
-              <label htmlFor="filtro-estilo">Estilo</label>
-              <select id="filtro-estilo" value={estilo} onChange={(e) => setEstilo(e.target.value)}>
-                {ESTILOS.map((e) => <option key={e.id} value={e.id}>{e.label}</option>)}
+              <label htmlFor="filtro-material">Material</label>
+              <select id="filtro-material" value={material} onChange={(e) => setMaterial(e.target.value)}>
+                {MATERIALES_CATALOGO.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+              </select>
+            </div>
+
+            <div className="filter-group">
+              <label htmlFor="filtro-color">Color / Acabado</label>
+              <select id="filtro-color" value={color} onChange={(e) => setColor(e.target.value)}>
+                {COLOR_FAMILIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
               </select>
             </div>
 
             <div className="filter-group">
               <label htmlFor="filtro-talla">Talla</label>
               <select id="filtro-talla" value={talla} onChange={(e) => setTalla(e.target.value)}>
-                {TALLAS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+                {TALLAS_CATALOGO.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
               </select>
             </div>
 
             <div className="filter-group">
-              <label htmlFor="filtro-precio">Rango de Precio</label>
-              <select id="filtro-precio" value={precio} onChange={(e) => setPrecio(e.target.value)}>
-                {PRECIOS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-              </select>
-            </div>
-
-            <div className="filter-group">
-              <label htmlFor="filtro-lente">Lente Compatible</label>
-              <select id="filtro-lente" value={tipoLente} onChange={(e) => setTipoLente(e.target.value)}>
-                {LENTES.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
+              <label htmlFor="filtro-publico">Público</label>
+              <select id="filtro-publico" value={publico} onChange={(e) => setPublico(e.target.value)}>
+                {PUBLICOS_CATALOGO.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
               </select>
             </div>
           </div>
 
-          {(forma !== 'todas' || genero !== 'todos' || estilo !== 'todos' || talla !== 'todas' || precio !== 'todos' || tipoLente !== 'todos' || search) && (
+          {hasActiveFilters && (
             <div className="catalogo-reset-row">
-              <button className="btn btn--glass btn--sm" onClick={resetFilters}>
+              <button type="button" className="btn btn--glass btn--sm" onClick={resetFilters}>
                 ↺ Restablecer todos los filtros
               </button>
             </div>
@@ -318,15 +324,11 @@ export default function Catalogo() {
                 <div className="catalogo-card__header">
                   <div className="card-badge-row">
                     <span className="badge-shape">{f.forma}</span>
-                    <span className="badge-brand">{f.marca || 'OptiVision'}</span>
+                    <span className="badge-brand">{normalizeCollectionName(f)}</span>
                   </div>
-                  {f.stock ? (
-                    <span className="badge-tier tier--medio">Stock GPV</span>
-                  ) : (
-                    <span className={`badge-tier tier--${f.precio_rango || 'medio'}`}>
-                      {f.precio_rango === 'premium' ? '$$$ Premium' : f.precio_rango === 'economico' ? '$ Económico' : '$$ Medio'}
-                    </span>
-                  )}
+                  <span className="badge-tier tier--medio">
+                    {isKidsFrame(f) ? 'Infantil' : getArchLabel(f)}
+                  </span>
                 </div>
 
                 <div className="catalogo-card__visual">
@@ -346,11 +348,11 @@ export default function Catalogo() {
                   <h3 className="card-frame-title">{f.nombre}</h3>
 
                   <div className="card-meta-tags">
-                    <span className="meta-tag">{f.estilo || 'casual'}</span>
+                    <span className="meta-tag">{getArchLabel(f)}</span>
                     <span className="meta-tag">Talla {f.talla || 'M'}</span>
-                    <span className="meta-tag">{f.genero || 'unisex'}</span>
                     <span className="meta-tag">{f.material || 'acetato'}</span>
-                    <span className="meta-tag meta-color">{f.color || 'negro'}</span>
+                    <span className="meta-tag meta-color">{f.color || 'Negro'}</span>
+                    {isKidsFrame(f) && <span className="meta-tag">Infantil / Juvenil</span>}
                   </div>
 
                   {/* Medidas Técnicas Ópticas */}
@@ -437,7 +439,8 @@ export default function Catalogo() {
                 <h2 id="catalogo-modal-title">{selectedFrame.nombre}</h2>
                 <p className="modal-sub">
                   Código: <b>{selectedFrame.stock ? selectedFrame.referencia : selectedFrame.id}</b>
-                  {' · '}Marca: <b>{selectedFrame.marca}</b>
+                  {' · '}Colección: <b>{normalizeCollectionName(selectedFrame)}</b>
+                  {' · '}Diseño: <b>{getArchLabel(selectedFrame)}</b>
                 </p>
               </div>
 

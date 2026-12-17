@@ -14,9 +14,27 @@ test("el catálogo pinta las monturas y asocia los filtros con su label", async 
   await expect(page.getByRole("heading", { name: /Oval Clásico Metal/i })).toHaveCount(0);
 
   // getByLabel solo resuelve si el <label> apunta al <select>.
-  for (const label of ["Género", "Estilo", "Talla", "Rango de Precio", "Lente Compatible"]) {
+  for (const label of ["Colección / Marca", "Material", "Color / Acabado", "Talla", "Público"]) {
     await expect(page.getByLabel(label, { exact: true })).toBeVisible();
   }
+});
+
+test("el menú desplegable de navegación funciona en móvil y tablet", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.goto("/catalogo");
+
+  const toggle = page.getByRole("button", { name: "Abrir menú de navegación" });
+  await expect(toggle).toBeVisible();
+  await toggle.click();
+
+  const menu = page.locator("#navbar-mobile-menu");
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole("link", { name: /Catálogo/i })).toBeVisible();
+  await expect(menu.getByRole("link", { name: /Información/i })).toBeVisible();
+
+  await menu.getByRole("link", { name: /Información/i }).click();
+  await expect(page).toHaveURL(/\/informacion$/);
+  await expect(menu).toBeHidden();
 });
 
 test("el modal es un diálogo y se cierra con Escape", async ({ page }) => {

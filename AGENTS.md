@@ -186,6 +186,15 @@ Definición de terminado:
 
 ## 4. Estado verificado (2026-12-17)
 
+- **Sincronización 3D V2.1 contra `done/`, menú desplegable tablet/móvil y filtros reales de `/catalogo` (2026-12-17):**
+  - **Menú desplegable en `Navbar` (`src/components/layout/Navbar.jsx`, `Navbar.css`):** en vista tablet y móvil (`≤ 1024px`) aparece el botón `.navbar__menu-btn` (`aria-expanded`, `aria-controls="navbar-mobile-menu"`) que despliega `#navbar-mobile-menu` con fondo sólido (`var(--bg-surface)`), estado activo por ruta (`useLocation`) y cierre automático al navegar, pulsar `Escape` o hacer clic fuera. Verificado en Playwright (`320`, `390`, `768`, `1024`, `1440 px`, `scrollWidth === innerWidth`, `0` errores).
+  - **Reclasificación y filtros de `/catalogo` (`src/lib/catalogFilters.js`, `src/lib/stockCatalog.js`, `src/pages/Catalogo.jsx`, `Catalogo.css`):** se retiraron los filtros heredados del catálogo demo (`Género`, `Estilo`, `Rango de Precio`, `Lente Compatible`, marcas ficticias y pestaña `Rimless` vacía) y se sustituyeron por clasificación 100 % basada en el inventario real: **Línea de producto** (`Todo el inventario 1 329`, `Acetato y TR-90 632`, `Cristal translúcido 308`, `Acero y Metal 362`, `Mixtas 171`, `Semi al aire 92`, `Clubmaster 34`, `Al aire 3 piezas 38`, `Infantil y Juvenil 19`), **Forma del aro** con conteos reales (incluyendo `Hexagonal`), **Colección / Marca** dinámica (`174` colecciones reales con conteo), **Material**, **Color / Acabado**, **Talla** y **Público**. `mergeCatalogFrames` ahora enriquece las monturas devueltas por el backend con `arch`, `frameColor`, `acabado`, `publico` y `colores_preset` de R2 (`upload_r2.cjs` exporta `arch` y `frameColor` y corrige `materialToken` para titanio/aluminio/rimless).
+  - **Auditoría 3D V2.1 contra `whatsapp-media_chat_2026-12-13-14-39/done` (`2 410` archivos / `1 700` únicos / `200` colecciones):**
+    - **Curvas esculpidas en `../stock_publish/build_stock_v2.py`:** `cat-eye` (`535` modelos) redefinida a 10 puntos uniformes estilo `TG 629 Pasta` (ceja monotónica limpia, sin ondulación superior ni estrangulamiento lateral); `wayfarer` sin hundimiento central; `aviador` con lágrima piloto real; `rectangular`/`cuadrado` suavizados y paleta metálica ampliada (`rosa` pastel, `plateado`, `lila`/`morado`, `carey`).
+    - **Limpieza y sincronización del catálogo (`1 359 → 1 329` modelos únicos, `0` duplicados por referencia):** se eliminaron `30` duplicados obsoletos bajo prefijo alterno (`19` `retro-dyd-*`, `6` `batoq-*`, `vintage-monaco-tr90-556`, `vintage-g95-g95-148`, `3` `vintage-diamond-*`) y se corrigieron `20` desajustes verificados contra foto (`Priss Kids PK-8801..08` a `acetate_full` cristal; `Bell TR3001..29` a `clubmaster` cat-eye y `TR3043` a `metal_full_wire` redondo; `Fashion Crishell CH-16101..09` a `cat-eye` y `CH-16104` a `metal_semi_rimless`), más normalización de nombres (`Retro DYD` → `DYD Retro`, `Fasion` → `Fashion`).
+    - **Regeneración y publicación R2 + Backend:** `1 328/1 328` GLB + `.blend` regenerados en `1m 27s` (`tg-629-pasta` intacta), `1 328/1 328` previews `900×600` PBR con **`0` protrusiones** (`render_previews_v2.mjs --workers 4 --stale --verify-fit`), `2658/2658` archivos + manifiestos enriquecidos subidos a R2 en `123.1 s` (`0` fallos) y `Glassescanner-backend/app/data/stock_frames.json` sincronizado a **`1 328` monturas** (`663.0 KB`, `1 392` totales en `GET /frames`).
+  - **Gate completo en verde:** `oxlint` 0, `eslint` 0, `stylelint` 0, `tsc --checkJs` 0, `vitest` **153/153** (24 archivos, nuevos tests en `catalogFilters.test.js`), `vite build` OK (`650 ms`), `validate:pwa` OK, `test:pose` 16/16, `test:alignment` 19/19, `test:e2e` **15/15** (nuevo test del menú móvil/tablet y etiquetas reales de catálogo); backend `pytest` **69/69**, `ruff` 0.
+
 - **Lote 13 (cierre final del stock GPV) publicado con Pipeline 3D V2 (2026-12-17):**
   - **Entrada (`../Stock GPV/`):** `23` JPG individuales → **6 colecciones** (`Atena` 8, `DYD Sobre Lentes` 5, `DYD Retro` 1, `SG Vintage` 1, `Perseo` 1, `Stay` 1), **17 modelos únicos** (`5` nuevos `DYDSL-20501..20505` + `12` actualizados sobre lotes previos sin duplicados). Se omitieron 2 duplicados exactos (`#21→#18` `97728` y `#23→#07` `AT-22806`) y 4 láminas de variantes de color en `DYD Sobre Lentes` (`DYDSL-20502/03/05`, plegadas a `colores_preset`).
   - **Producción V2 (`build_stock_v2.py` + `render_previews_v2.mjs`):** `17/17` GLB + `.blend` generados en `4 s` (`0` errores) y `17/17` previews **`900×600` PBR** en `20 s` con **`FIT_SUMMARY total=17 con_protrusion=0`** (`kMedian` 1.000–1.004).
@@ -1311,10 +1320,11 @@ no sale aunque el contrato esté claro.
 licencia dudosa): no inventar datos; detenerse y reportar el bloqueo con la
 evidencia de la herramienta o del error.
 
-### 7.8 Pipeline de producción por lotes (Stock real GPV · Etapa actual: Lotes 1–13 completos)
+### 7.8 Pipeline de producción por lotes (Stock real GPV · Etapa actual: Lotes 1–13 sincronizados V2.1)
 
 - **Estado actual (2026-12-17):**
-  - **Lotes 1 a 13 completados con Pipeline V2 (estándar `TG 629 Pasta`).** El **Lote 13** (cierre final) generó **17 modelos únicos** en **6 colecciones** a partir de **23 JPG** (`5` nuevos `DYD Sobre Lentes` + `12` actualizados; omitidos 2 duplicados exactos `#21→#18` `97728`, `#23→#07` `AT-22806` y 4 variantes de color en `DYD Sobre Lentes`). El catálogo final acumulado suma **`1 359` modelos únicos** en `../output/stock_catalog.json` (`0` duplicados, `0` GLB/previews/contornos faltantes, `1 359/1 359` previews `900×600` PBR, `88.0 MB` totales, máx. `78.5 KB`, `0` protrusión en la verificación 1 a 1), publicados en R2 (`2718/2718`, 0 fallos) y sincronizados en `../Glassescanner-backend/app/data/stock_frames.json` (`1 358` monturas + `F53` = `1 359`).
+  - **Sincronización integral V2.1 (Lotes 1–13 auditados contra `done/`):** tras eliminar `30` duplicados bajo prefijo alterno, corregir `20` desajustes de arquitectura/forma (`Priss Kids`, `Bell`, `Fashion Crishell`) y refinar las curvas `cat-eye`/`wayfarer`/`aviador` en `../stock_publish/build_stock_v2.py`, el catálogo final consolidado suma **`1 329` modelos únicos** (`0` duplicados por slug ni por referencia, `1 329/1 329` GLB `24–78.5 KB` y `88.2 MB` totales, `1 329/1 329` previews `900×600` PBR, `0` protrusiones), publicados en R2 (`2658/2658`, `0` fallos, con `arch` y `frameColor` en `stock_catalog.json`) y sincronizados en `../Glassescanner-backend/app/data/stock_frames.json` (`1 328` monturas + `F53` = `1 329`).
+  - **Lote 13 (2026-12-17):** **17 modelos únicos** en **6 colecciones** a partir de **23 JPG** (`5` nuevos `DYD Sobre Lentes` + `12` actualizados).
   - **Lote 12 (2026-12-17):** **176 modelos únicos** en **3 colecciones / 4 grupos únicos** a partir de **206 PNG en 6 grupos** (`124` nuevos + `52` actualizados; acumulado `1 354`).
   - **Lote 11 (2026-12-16):** **236 modelos únicos** en **11 colecciones únicas** a partir de **366 PNG en 16 grupos** (`209` nuevos + `27` actualizados; acumulado `1 230`).
   - **Lote 10 (2026-12-16):** **180 modelos únicos** en **21 colecciones únicas** a partir de **322 PNG en 28 grupos** (`141` nuevos + `39` actualizados; acumulado `1 021`).
@@ -1359,10 +1369,10 @@ fuente). El historial de cambios vive en §4; la hoja de ruta, en §5.
 - **Alcance del catálogo de la app:** 24 monturas en `manifest.json` (8 formas),
   con 23 deshabilitadas en `lib/frameStock.js`; la única activa hoy es `F53`
   (`tg-629-pasta`). Los lentes los genera la app (no vienen horneados).
-- **Stock real del cliente:** 1 359 modelos en `../output/stock_catalog.json`
-  (fuera del repo y sin mapeo `Fxx`, Lotes 1–13 completos en Pipeline V2). Se publican en Cloudflare
-  R2 (`1 359` GLB `24–78 KB` + `1 359` previews `900×600` PBR) y se muestran en `/catalogo` con visor 3D mediante `src/lib/stockCatalog.js`;
-  el backend sirve 1 358 de ellos (todos menos `tg-629-pasta`, que ya es F53) en
+- **Stock real del cliente:** 1 329 modelos únicos en `../output/stock_catalog.json`
+  (fuera del repo y sin mapeo `Fxx`, Lotes 1–13 consolidados en Pipeline V2.1 sin duplicados). Se publican en Cloudflare
+  R2 (`1 329` GLB `24–78.5 KB` + `1 329` previews `900×600` PBR + `stock_catalog.json` con `arch` y `frameColor`) y se muestran en `/catalogo` con filtros reales por línea de producto, forma, colección, material, color, talla y público mediante `src/lib/stockCatalog.js` y `src/lib/catalogFilters.js`;
+  el backend sirve 1 328 de ellos (todos menos `tg-629-pasta`, que ya es F53) en
   `GET /frames` y `POST /recommend`, por lo que el probador del escáner y las
   recomendaciones también los usan.
 

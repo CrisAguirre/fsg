@@ -72,6 +72,8 @@ export function stockFrameFromEntry(entry) {
     referencia: String(entry.referencia || slug),
     marca: String(entry.marca || ""),
     forma,
+    arch: String(entry.arch || (forma === "rimless" ? "rimless" : "acetate_full")),
+    frameColor: String(entry.frameColor || ""),
     A_mm: Number(entry.A_mm) || 0,
     B_mm: Number(entry.B_mm) || 0,
     D_mm: Number(entry.D_mm) || 0,
@@ -106,12 +108,38 @@ export function stockFramesFromCatalog(data) {
 
 /**
  * Combina las monturas oficiales con las del stock sin duplicar modelos que ya
- * estén representados por una montura oficial (mismo `modelo`).
+ * estén representados por una montura oficial (mismo `modelo`), enriqueciendo
+ * las coincidencias con los metadatos completos del catálogo de stock (`arch`,
+ * `frameColor`, `publico`, `acabado`, `colores_preset`, `material_detalle`).
  */
 export function mergeCatalogFrames(officialFrames, stockFrames) {
   const official = Array.isArray(officialFrames) ? officialFrames : [];
   const stock = Array.isArray(stockFrames) ? stockFrames : [];
-  const usedModels = new Set(official.map((f) => f?.modelo).filter(Boolean));
+  const stockByModel = new Map();
+  for (const s of stock) {
+    if (s && s.modelo) stockByModel.set(s.modelo, s);
+  }
+  const usedModels = new Set();
+  const merged = official.map((f) => {
+    if (!f || !f.modelo) return f;
+    usedModels.add(f.modelo);
+    const s = stockByModel.get(f.modelo);
+    if (!s) return f;
+    return {
+      ...s,
+      ...f,
+      arch: f.arch || s.arch,
+      frameColor: f.frameColor || s.frameColor,
+      material_detalle: f.material_detalle || s.material_detalle,
+      acabado: f.acabado || s.acabado,
+      publico: f.publico || s.publico,
+      colores_preset:
+        Array.isArray(f.colores_preset) && f.colores_preset.length > 0
+          ? f.colores_preset
+          : s.colores_preset,
+      imagen_url: f.imagen_url || s.imagen_url,
+    };
+  });
   const extra = stock.filter((f) => f && !usedModels.has(f.modelo));
-  return [...official, ...extra];
+  return [...merged, ...extra];
 }

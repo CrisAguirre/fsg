@@ -186,6 +186,12 @@ Definición de terminado:
 
 ## 4. Estado verificado (2026-12-16)
 
+- **Lote 10 cerrado y publicado con Pipeline 3D V2 (2026-12-16):**
+  - **Entrada (`../Stock GPV/`):** `322` PNG en `28` grupos → **21 colecciones únicas**, **180 modelos únicos** (`141` nuevos + `39` actualizados sobre lotes previos sin duplicados). Se omitieron 8 grupos subconjunto exacto (`G14/G17→G09`, `G15/G18→G11`, `G22→G06`, `G25→G04`, `G16/G19→G12`), `G23` (duplicado de `G01` `Vintage Louvre`), 35 láminas de variantes de color en `G13` (plegadas a `colores_preset`) y 2 duplicados internos (`EV-16301`, `91777`).
+  - **Producción V2 (`build_stock_v2.py` + `render_previews_v2.mjs`):** `180/180` GLB + `.blend` generados en `34 s` (`0` errores) y `180/180` previews **`900×600` PBR** en `1m 58s` con **`FIT_SUMMARY total=180 con_protrusion=0`** (`kMedian` 1.001–1.005).
+  - **Catálogo acumulado:** **`1 021` modelos únicos** (`0` duplicados, `0` GLB faltantes, `0` previews faltantes, `0` contornos inválidos, `1 021/1 021` previews en `900×600`, peso total `67.1 MB`, máx. `78.5 KB`). Formas: `rectangular` 400, `cat-eye` 380, `cuadrado` 127, `redondo` 84, `aviador` 15, `hexagonal` 12, `wayfarer` 2, `oval` 1. Arquitecturas: `acetate_full` 601, `metal_full_wire` 212, `tr90_metal_temples` 87, `metal_semi_rimless` 71, `tr90_metal_bridge` 29, `clubmaster` 20, `rimless` 1. Tallas: S 18, M 435, L 568.
+  - **Publicación Cloudflare R2 + Backend:** `2042/2042` archivos (`1 021` GLB + `1 021` previews) + `stock_manifest.json` (`1 021`) + `stock_catalog.json` (`1 021`) subidos a `gpv26` en `103.9 s` (`0` fallos), verificados en vivo; `Glassescanner-backend/app/data/stock_frames.json` actualizado a **`1 020` monturas** (`508.5 KB`; `1 084` totales en `GET /frames` con las 64 seed), `pytest` **69/69**, `ruff` 0.
+
 - **Lote 9 cerrado y publicado con Pipeline 3D V2 (2026-12-16):**
   - **Entrada (`../Stock GPV/`):** `277` PNG en `30` grupos → **24 colecciones únicas**, **201 modelos únicos** (`171` nuevos + `30` actualizados sobre lotes previos sin duplicados). Se omitieron 5 grupos duplicados exactos (`G18→G16`, `G20→G17`, `G21→G19`, `G23→G05`, `G30→G02`), 1 subconjunto exacto (`G19→G11`, `Esports`) y 1 página de texto repetida (`G14-p04`, `Ruleta Flex`).
   - **Producción V2 (`build_stock_v2.py` + `render_previews_v2.mjs`):** `201/201` GLB + `.blend` generados en `41 s` (`0` errores) y `201/201` previews **`900×600` PBR** en `2m 46s` con **`FIT_SUMMARY total=201 con_protrusion=0`** (`kMedian` 1.001–1.005).
@@ -1287,10 +1293,11 @@ no sale aunque el contrato esté claro.
 licencia dudosa): no inventar datos; detenerse y reportar el bloqueo con la
 evidencia de la herramienta o del error.
 
-### 7.8 Pipeline de producción por lotes (Stock real GPV · Etapa actual: Lote 9 cerrado)
+### 7.8 Pipeline de producción por lotes (Stock real GPV · Etapa actual: Lote 10 cerrado)
 
 - **Estado actual (2026-12-16):**
-  - **Lotes 1 a 9 completados con Pipeline V2 (estándar `TG 629 Pasta`).** El **Lote 9** generó **201 modelos únicos** en **24 colecciones únicas** a partir de **277 PNG en 30 grupos** (`171` nuevos + `30` actualizados; omitidos 5 grupos duplicados exactos `G18/G20/G21/G23/G30`, el subconjunto `G19→G11` y `G14-p04`). El catálogo acumulado suma **`880` modelos únicos** en `../output/stock_catalog.json` (`0` duplicados, `0` GLB/previews/contornos faltantes, `880/880` previews `900×600` PBR, `57.8 MB` totales, máx. `78.5 KB`, `0` protrusión en la verificación 1 a 1), publicados en R2 (`1760/1760`, 0 fallos) y sincronizados en `../Glassescanner-backend/app/data/stock_frames.json` (`879` monturas + `F53` = `880`).
+  - **Lotes 1 a 10 completados con Pipeline V2 (estándar `TG 629 Pasta`).** El **Lote 10** generó **180 modelos únicos** en **21 colecciones únicas** a partir de **322 PNG en 28 grupos** (`141` nuevos + `39` actualizados; omitidos 8 grupos subconjunto exacto `G14/G17→G09`, `G15/G18→G11`, `G22→G06`, `G25→G04`, `G16/G19→G12`, `G23→G01`, 35 variantes de color en `G13` y 2 duplicados internos). El catálogo acumulado suma **`1 021` modelos únicos** en `../output/stock_catalog.json` (`0` duplicados, `0` GLB/previews/contornos faltantes, `1 021/1 021` previews `900×600` PBR, `67.1 MB` totales, máx. `78.5 KB`, `0` protrusión en la verificación 1 a 1), publicados en R2 (`2042/2042`, 0 fallos) y sincronizados en `../Glassescanner-backend/app/data/stock_frames.json` (`1 020` monturas + `F53` = `1 021`).
+  - **Lote 9 (2026-12-16):** **201 modelos únicos** en **24 colecciones únicas** a partir de **277 PNG en 30 grupos** (`171` nuevos + `30` actualizados; acumulado `880`).
 - **Histórico Lote 8 (2026-12-14):**
   - **Lotes 1 a 8 completados.** El **Lote 8** generó **209 modelos** en **30 colecciones únicas** a partir de **314 PNG en 39 grupos** de `../Stock GPV/`. Se omitieron 9 grupos duplicados exactos dentro del lote (G35→G01, G33→G05, G31→G07, G18 y G22→G10, G19→G16, G21→G17, G23→G20, G36→G04) y 3 láminas que solo cambiaban de color en GRAZIE (p02 y p03 → `GR124004`, p06 → `GR124008`; variantes plegadas a `colores_preset`, no modeladas).
   - **Catálogo acumulado:** **`709` modelos únicos** calibrados en `../output/stock_catalog.json` (0 slugs duplicados, 0 GLB faltantes). En disco hay `721` archivos `.glb` en `../output/` (12 son demos antiguos, fuera de catálogo) y `713` archivos `.blend` en `../mcp 3D Gen/` (4 legado sin entrada en catálogo).
@@ -1331,10 +1338,10 @@ fuente). El historial de cambios vive en §4; la hoja de ruta, en §5.
 - **Alcance del catálogo de la app:** 24 monturas en `manifest.json` (8 formas),
   con 23 deshabilitadas en `lib/frameStock.js`; la única activa hoy es `F53`
   (`tg-629-pasta`). Los lentes los genera la app (no vienen horneados).
-- **Stock real del cliente:** 880 modelos en `../output/stock_catalog.json`
-  (fuera del repo y sin mapeo `Fxx`, Lotes 1–9 en Pipeline V2). Se publican en Cloudflare
-  R2 (`880` GLB `24–78 KB` + `880` previews `900×600` PBR) y se muestran en `/catalogo` con visor 3D mediante `src/lib/stockCatalog.js`;
-  el backend sirve 879 de ellos (todos menos `tg-629-pasta`, que ya es F53) en
+- **Stock real del cliente:** 1 021 modelos en `../output/stock_catalog.json`
+  (fuera del repo y sin mapeo `Fxx`, Lotes 1–10 en Pipeline V2). Se publican en Cloudflare
+  R2 (`1 021` GLB `24–78 KB` + `1 021` previews `900×600` PBR) y se muestran en `/catalogo` con visor 3D mediante `src/lib/stockCatalog.js`;
+  el backend sirve 1 020 de ellos (todos menos `tg-629-pasta`, que ya es F53) en
   `GET /frames` y `POST /recommend`, por lo que el probador del escáner y las
   recomendaciones también los usan.
 

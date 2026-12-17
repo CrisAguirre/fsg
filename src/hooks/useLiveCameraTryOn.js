@@ -59,16 +59,23 @@ export function useLiveCameraTryOn({ tryRef, onError, lightweight = false }) {
     blockMediapipeTelemetry();
     const { FaceLandmarker, FilesetResolver } = await import("@mediapipe/tasks-vision");
     const fileset = await FilesetResolver.forVisionTasks(MEDIAPIPE_WASM_URL);
-    const landmarker = await FaceLandmarker.createFromOptions(fileset, {
-      baseOptions: {
-        modelAssetPath: MEDIAPIPE_MODEL_URL,
-        delegate: "GPU",
-      },
-      outputFaceBlendshapes: false,
-      outputFacialTransformationMatrixes: true,
-      runningMode: "VIDEO",
-      numFaces: 1,
-    });
+    const createLive = (delegate) =>
+      FaceLandmarker.createFromOptions(fileset, {
+        baseOptions: {
+          modelAssetPath: MEDIAPIPE_MODEL_URL,
+          delegate,
+        },
+        outputFaceBlendshapes: false,
+        outputFacialTransformationMatrixes: true,
+        runningMode: "VIDEO",
+        numFaces: 1,
+      });
+    let landmarker;
+    try {
+      landmarker = await createLive("GPU");
+    } catch {
+      landmarker = await createLive("CPU");
+    }
     // Si se detuvo la cámara o se inició otra sesión mientras cargaba el CDN,
     // cerrar este modelo y no arrancar un loop huérfano.
     if (session !== liveSessionRef.current || !streamRef.current) {

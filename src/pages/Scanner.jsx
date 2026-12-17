@@ -374,6 +374,15 @@ export default function Scanner() {
     }
   }, [phase, tab, startCamera]);
 
+  useEffect(() => {
+    if (phase !== "catalog") return;
+    if (liveOn) {
+      startCamera();
+    } else {
+      stopCamera();
+    }
+  }, [phase, liveOn, startCamera, stopCamera]);
+
   // Al desbloquear un panel, el foco visual vuelve al inicio de la galería.
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -647,6 +656,9 @@ export default function Scanner() {
         setDetectedShape(m.face_shape);
         setScanMeta({ at: new Date().toISOString(), source: sourceLabel(tab) });
         setRecs(sorted);
+        if (!initialFrameRef.current && sorted.length > 0) {
+          setTryId(sorted[0].frame_id);
+        }
         saveLastScan(m, sorted, m.face_shape);
         setPhase("hub");
         setPanel(3);
@@ -1015,7 +1027,11 @@ export default function Scanner() {
                   </div>
                   <div className={`scanner__live ${livePts > 0 ? "scanner__live--ok" : ""}`} role="status" aria-live="polite">
                     <span className="scanner__live-dot" aria-hidden="true" />
-                    {livePts > 0 ? `Escaneo en vivo · ${livePts} puntos faciales detectados` : "Escaneo en vivo · buscando tu rostro"}
+                    {!cameraOn
+                      ? "Cámara apagada · pulsa «Activar cámara»"
+                      : livePts > 0
+                        ? `Escaneo en vivo · ${livePts} puntos faciales detectados`
+                        : "Escaneo en vivo · buscando tu rostro"}
                   </div>
                   <div className="scanner__row">
                     <button type="button" className="btn btn--glass" onClick={startCamera}>Activar cámara</button>

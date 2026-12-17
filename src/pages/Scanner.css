@@ -30,7 +30,7 @@
 .scanner__tabs button { flex: 1; padding: .7rem; border-radius: 12px; background: transparent; color: var(--text-secondary); cursor: pointer; border: none; font-weight: 500; font-family: var(--font-sans); transition: all .2s ease; }
 .scanner__tabs button:hover { color: var(--text-heading); background: var(--bg-glass-hover); }
 .scanner__tabs button.active { background: var(--text-heading); color: var(--bg-deep); font-weight: 700; box-shadow: var(--shadow-sm); }
-.scanner__panel { padding: 1rem; display: grid; gap: .7rem; }
+.scanner__panel { padding: 1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; min-width: 0; }
 .scanner__video, .scanner__preview { width: 100%; max-height: 420px; object-fit: contain; border-radius: 12px; background: #000; }
 .scanner__camwrap { position: relative; }
 /* El video manda el alto (sin recorte): los overlays calcan su caja exacta */
@@ -75,7 +75,7 @@
   border-radius: 8px; padding: .35rem .5rem; font: inherit; text-transform: capitalize;
 }
 .scanner select:focus { outline: none; border-color: var(--border-accent); }
-.scanner__select { flex: 1 1 220px; min-width: 0; }
+.scanner__select { flex: 1 1 220px; min-width: 0; width: 100%; max-width: 100%; }
 
 /* Tira de monturas recomendadas en la misma vista del probador */
 .scanner__strip-wrap { display: grid; gap: .45rem; }
@@ -97,7 +97,7 @@
 .scanner__live { display: inline-flex; align-items: center; gap: .45rem; font-size: .85rem; color: var(--text-secondary); }
 .scanner__live-dot { width: .55rem; height: .55rem; border-radius: 50%; background: #ef4444; animation: scannerBlink 1.4s ease-in-out infinite; }
 .scanner__live--ok .scanner__live-dot { background: #22c55e; }
-.scanner__live-select { display: flex; gap: .45rem; align-items: center; font-size: .85rem; color: var(--text-secondary); flex-wrap: wrap; }
+.scanner__live-select { display: flex; gap: .45rem; align-items: center; font-size: .85rem; color: var(--text-secondary); flex-wrap: wrap; min-width: 0; max-width: 100%; }
 @keyframes scannerBlink { 50% { opacity: .3; } }
 @media (prefers-reduced-motion: reduce) { .scanner__live-dot { animation: none; } }
 @media (prefers-reduced-motion: reduce) {
@@ -267,7 +267,7 @@
 .scanner__stepcard--alt { border-style: dashed; border-color: var(--border-accent); }
 
 /* ── Probador virtual independiente (4.ª card) ── */
-.tryon { display: grid; gap: 1rem; }
+.tryon { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; }
 .tryon__head { padding: 1rem 1.2rem; display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; justify-content: space-between; }
 .tryon__eyebrow { font-size: .68rem; text-transform: uppercase; letter-spacing: .12em; color: var(--text-muted); }
 .tryon__head h2 { margin: .1rem 0 .2rem; color: var(--text-heading); }
@@ -277,7 +277,7 @@
 .tryon__placeholder small { color: var(--text-secondary); max-width: 46ch; }
 .tryon__camoff { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: .4rem; padding: 1.2rem; text-align: center; background: rgba(0, 0, 0, .74); border-radius: 12px; color: #f2f7fb; }
 .tryon__camoff small { color: #c6d3e0; max-width: 42ch; }
-.tryon__picker { display: grid; gap: .5rem; }
+.tryon__picker { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; min-width: 0; }
 .tryon__model { margin-top: .2rem; }
 .tryon__strip { display: flex; gap: .5rem; overflow-x: auto; padding: .15rem .15rem .5rem; scroll-snap-type: x proximity; scrollbar-width: thin; }
 .tryon__strip-btn { flex: 0 0 124px; scroll-snap-align: start; display: grid; gap: .2rem; padding: .4rem; border-radius: 10px; border: 1px solid var(--border-glass); background: var(--bg-elevated); color: var(--text-secondary); cursor: pointer; text-align: left; font-family: var(--font-sans); transition: border-color .2s ease, transform .2s ease; }

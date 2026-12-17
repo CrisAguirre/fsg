@@ -72,7 +72,7 @@ export default function TryOnControlsOverlay({
   const rootRef = useRef(null);
   const id = useId();
 
-  // En móvil con fotos horizontales bajas (< 320 px), el panel abierto se
+  // En móvil con fotos horizontales bajas (< 280 px), el panel abierto se
   // despliega justo debajo de la foto para no tapar el rostro; medimos
   // `.scanner__zoomwrap` (aislado del HUD) para evitar bucles de redimensión y
   // nunca alterar el alto de `.scanner__camwrap` (donde los canvas calcan <video>).
@@ -85,7 +85,7 @@ export default function TryOnControlsOverlay({
     }
     const update = () => {
       const rect = stage.getBoundingClientRect();
-      setCompactStage(rect.height > 0 && rect.height < 320);
+      setCompactStage(rect.height > 0 && rect.height < 280);
     };
     update();
     const ro = new ResizeObserver(update);
@@ -124,6 +124,65 @@ export default function TryOnControlsOverlay({
       role="region"
       aria-label="Controles en tiempo real de montura y lente"
     >
+      <div className="tryon-hud__dock" role="toolbar" aria-label="Mostrar u ocultar controles">
+        <button
+          type="button"
+          className={`tryon-hud__pill${openTab === "color" ? " is-active" : ""}`}
+          aria-expanded={openTab === "color"}
+          aria-controls={`${id}-drawer`}
+          onClick={() => toggle("color")}
+          title="Desplegar u ocultar color de la montura"
+        >
+          <span
+            className="tryon-hud__dot"
+            style={{ background: activeFrameSwatch }}
+            aria-hidden="true"
+          />
+          <span className="tryon-hud__label">Montura</span>
+        </button>
+
+        <button
+          type="button"
+          className={`tryon-hud__pill${openTab === "lente" ? " is-active" : ""}`}
+          aria-expanded={openTab === "lente"}
+          aria-controls={`${id}-drawer`}
+          onClick={() => toggle("lente")}
+          title="Desplegar u ocultar color y opacidad del lente"
+        >
+          <span
+            className="tryon-hud__dot"
+            style={{ background: lensPreview, opacity: 0.45 + lens.opacity * 0.55 }}
+            aria-hidden="true"
+          />
+          <span className="tryon-hud__label">Lente</span>
+        </button>
+
+        <button
+          type="button"
+          className={`tryon-hud__pill${openTab === "ajuste" ? " is-active" : ""}`}
+          aria-expanded={openTab === "ajuste"}
+          aria-controls={`${id}-drawer`}
+          onClick={() => toggle("ajuste")}
+          title="Desplegar u ocultar ajuste de posición, tamaño e inclinación"
+        >
+          <span className="tryon-hud__icon" aria-hidden="true">sliders</span>
+          <span className="tryon-hud__label">Ajuste</span>
+          {adjusted && <span className="tryon-hud__badge" aria-label="Ajustado" />}
+        </button>
+
+        {showTryToggle && onTryOn && (
+          <button
+            type="button"
+            className={`tryon-hud__pill tryon-hud__pill--eye${tryOn ? " is-on" : ""}`}
+            aria-pressed={tryOn}
+            onClick={() => onTryOn(!tryOn)}
+            title={tryOn ? "Ocultar referencia 3D en cámara" : "Mostrar referencia 3D en cámara"}
+          >
+            <span className="tryon-hud__label">{tryOn ? "3D ON" : "3D OFF"}</span>
+          </button>
+        )}
+      </div>
+
       {openTab && (
         <div
           id={`${id}-drawer`}
@@ -181,74 +240,6 @@ export default function TryOnControlsOverlay({
           </div>
         </div>
       )}
-
-      <div className="tryon-hud__dock" role="toolbar" aria-label="Mostrar u ocultar controles">
-        <button
-          type="button"
-          className={`tryon-hud__pill${openTab === "color" ? " is-active" : ""}`}
-          aria-expanded={openTab === "color"}
-          aria-controls={`${id}-drawer`}
-          onClick={() => toggle("color")}
-          title="Desplegar u ocultar color de la montura"
-        >
-          <span
-            className="tryon-hud__dot"
-            style={{ background: activeFrameSwatch }}
-            aria-hidden="true"
-          />
-          <span>Montura</span>
-          <span className="tryon-hud__chev" aria-hidden="true">
-            {openTab === "color" ? "▾" : "▴"}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          className={`tryon-hud__pill${openTab === "lente" ? " is-active" : ""}`}
-          aria-expanded={openTab === "lente"}
-          aria-controls={`${id}-drawer`}
-          onClick={() => toggle("lente")}
-          title="Desplegar u ocultar color y opacidad del lente"
-        >
-          <span
-            className="tryon-hud__dot"
-            style={{ background: lensPreview, opacity: 0.45 + lens.opacity * 0.55 }}
-            aria-hidden="true"
-          />
-          <span>Lente</span>
-          <span className="tryon-hud__chev" aria-hidden="true">
-            {openTab === "lente" ? "▾" : "▴"}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          className={`tryon-hud__pill${openTab === "ajuste" ? " is-active" : ""}`}
-          aria-expanded={openTab === "ajuste"}
-          aria-controls={`${id}-drawer`}
-          onClick={() => toggle("ajuste")}
-          title="Desplegar u ocultar ajuste de posición, tamaño e inclinación"
-        >
-          <span className="tryon-hud__icon" aria-hidden="true">sliders</span>
-          <span>Ajuste</span>
-          {adjusted && <span className="tryon-hud__badge" aria-label="Ajustado" />}
-          <span className="tryon-hud__chev" aria-hidden="true">
-            {openTab === "ajuste" ? "▾" : "▴"}
-          </span>
-        </button>
-
-        {showTryToggle && onTryOn && (
-          <button
-            type="button"
-            className={`tryon-hud__pill tryon-hud__pill--eye${tryOn ? " is-on" : ""}`}
-            aria-pressed={tryOn}
-            onClick={() => onTryOn(!tryOn)}
-            title={tryOn ? "Ocultar referencia 3D en cámara" : "Mostrar referencia 3D en cámara"}
-          >
-            <span>{tryOn ? "3D ON" : "3D OFF"}</span>
-          </button>
-        )}
-      </div>
     </div>
   );
 }

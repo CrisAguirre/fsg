@@ -424,24 +424,26 @@ export default function TryOnStudio({
 
           {tab === "camara" ? (
             <div className="glass scanner__panel">
-              <div className={`scanner__camwrap ${cameraOn ? "scanner__camwrap--live" : ""}`}>
-                <video ref={videoRef} playsInline muted className="scanner__video" aria-label="Vista de la cámara en vivo" />
-                <canvas ref={overlayRef} className="scanner__overlay" aria-hidden="true" />
-                <canvas
-                  ref={threeLiveRef}
-                  className="scanner__overlay scanner__overlay--3d"
-                  aria-hidden="true"
-                />
-                {!cameraOn && (
-                  <div className="tryon__camoff">
-                    <span className="tryon__placeholder-icon" aria-hidden="true">🎥</span>
-                    <b>Enciende la cámara para probarte las monturas en vivo</b>
-                    <small>
-                      El armazón 3D sigue tu rostro en tiempo real. También puedes subir
-                      una foto o capturarla.
-                    </small>
-                  </div>
-                )}
+              <div className="scanner__montage">
+                <div className={`scanner__camwrap ${cameraOn ? "scanner__camwrap--live" : ""}`}>
+                  <video ref={videoRef} playsInline muted className="scanner__video" aria-label="Vista de la cámara en vivo" />
+                  <canvas ref={overlayRef} className="scanner__overlay" aria-hidden="true" />
+                  <canvas
+                    ref={threeLiveRef}
+                    className="scanner__overlay scanner__overlay--3d"
+                    aria-hidden="true"
+                  />
+                  {!cameraOn && (
+                    <div className="tryon__camoff">
+                      <span className="tryon__placeholder-icon" aria-hidden="true">🎥</span>
+                      <b>Enciende la cámara para probarte las monturas en vivo</b>
+                      <small>
+                        El armazón 3D sigue tu rostro en tiempo real. También puedes subir
+                        una foto o capturarla.
+                      </small>
+                    </div>
+                  )}
+                </div>
                 <TryOnControlsOverlay
                   frameColor={frameColor}
                   onFrameColor={onFrameColor}

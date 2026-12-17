@@ -32,7 +32,7 @@
 .scanner__tabs button.active { background: var(--text-heading); color: var(--bg-deep); font-weight: 700; box-shadow: var(--shadow-sm); }
 .scanner__panel { padding: 1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; min-width: 0; }
 .scanner__video, .scanner__preview { width: 100%; max-height: 420px; object-fit: contain; border-radius: 12px; background: #000; }
-.scanner__camwrap { position: relative; min-height: 240px; border-radius: 12px; }
+.scanner__camwrap { position: relative; min-height: 290px; border-radius: 12px; }
 .scanner__camwrap--live { min-height: 0; }
 /* El video manda el alto (sin recorte): los overlays calcan su caja exacta */
 .scanner__camwrap .scanner__video { max-height: none; display: block; }
@@ -282,7 +282,7 @@
 .tryon__placeholder { display: grid; gap: .5rem; justify-items: center; padding: 2rem 1rem; text-align: center; border: 1px dashed var(--border-glass); border-radius: 12px; background: var(--bg-elevated); }
 .tryon__placeholder-icon { font-size: 2.4rem; line-height: 1; }
 .tryon__placeholder small { color: var(--text-secondary); max-width: 46ch; }
-.tryon__camoff { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: .4rem; padding: 1.2rem 1.2rem 3.8rem; text-align: center; background: rgba(0, 0, 0, .74); border-radius: 12px; color: #f2f7fb; }
+.tryon__camoff { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: .4rem; padding: 1.2rem 1.2rem 1.2rem 5.4rem; text-align: center; background: rgba(0, 0, 0, .74); border-radius: 12px; color: #f2f7fb; }
 .tryon__camoff small { color: #c6d3e0; max-width: 42ch; }
 .tryon__picker { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; min-width: 0; }
 .tryon__model { margin-top: .2rem; }
@@ -551,6 +551,8 @@ button.lente-tag:hover { filter: brightness(1.25); }
   .scanner__tabs { padding: .4rem; gap: .35rem; }
   .scanner__tabs button { font-size: .9rem; padding: .6rem .45rem; }
   .scanner__video { max-height: 300px; }
+  .scanner__camwrap { min-height: 240px; }
+  .tryon__camoff { padding: 1.1rem 1rem 1.1rem 4.3rem; }
   .scanner__row { flex-direction: column; align-items: stretch; }
   .scanner__row .btn { width: 100%; }
   .scanner__grid { grid-template-columns: 1fr; }

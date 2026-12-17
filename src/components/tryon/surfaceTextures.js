@@ -112,7 +112,7 @@ function buildFinish(finish) {
   const color = new Uint8Array(SIZE * SIZE * 4);
   const rough = new Uint8Array(SIZE * SIZE * 4);
   const height = new Float32Array(SIZE * SIZE);
-  const isMetal = finish === "metal" || finish === "mixed";
+  const isMetal = finish === "metal";
   const isCarey = finish === "carey";
   const isMatte = finish === "matte";
   const isGlass = finish === "transparent";
@@ -164,13 +164,13 @@ function buildFinish(finish) {
         cr = c; cg = c; cb = c;
         r = 0.88 + (grain - 0.5) * 0.05;
       } else {
-        // Acetato pulido: flujo laminar sutil con micro-pulido de óptica.
+        // Acetato pulido de óptica: superficie casi espejo sin bandas ni nubosidad.
         const grain = fbm(u * 110, v * 110, seed, 2);
         const flow = smoothNoise(u * 3.5, v * 16, seed + 3);
-        h = grain * 0.28 + flow * 0.42;
-        const c = 0.96 + (grain - 0.5) * 0.035 + (flow - 0.5) * 0.045;
+        h = grain * 0.20 + flow * 0.24;
+        const c = 0.985 + (grain - 0.5) * 0.016 + (flow - 0.5) * 0.016;
         cr = c; cg = c; cb = c;
-        r = 0.91 + (flow - 0.5) * 0.08 + (grain - 0.5) * 0.04;
+        r = 0.94 + (flow - 0.5) * 0.03 + (grain - 0.5) * 0.02;
       }
 
       const i = (y * SIZE + x) * 4;
@@ -188,16 +188,16 @@ function buildFinish(finish) {
     }
   }
 
-  const strength = isMetal ? 2.8 : isCarey ? 1.1 : isMatte ? 1.3 : isGlass ? 0.6 : 0.95;
+  const strength = isMetal ? 1.8 : isCarey ? 0.65 : isMatte ? 1.0 : isGlass ? 0.22 : 0.22;
   const normal = buildNormal(height, strength);
-  const repeat = isMetal ? 2 : 2;
+  const repeat = isMetal ? 3 : isCarey ? 2 : 2;
   return {
     colorMap: makeTexture(color, { repeat, srgb: true }),
     normalMap: makeTexture(normal, { repeat }),
     roughnessMap: makeTexture(rough, { repeat }),
     clearcoatNormalMap: makeTexture(normal, { repeat: repeat * 2 }),
-    normalScale: isMetal ? 0.26 : isCarey ? 0.11 : isMatte ? 0.13 : isGlass ? 0.04 : 0.09,
-    clearcoatNormalScale: isGlass ? 0.025 : 0.05,
+    normalScale: isMetal ? 0.14 : isCarey ? 0.05 : isMatte ? 0.09 : isGlass ? 0.015 : 0.018,
+    clearcoatNormalScale: isGlass ? 0.012 : (isCarey || isMatte || isMetal ? 0.022 : 0.012),
   };
 }
 
@@ -237,13 +237,13 @@ export function applySurfaceDetail(material, profile = {}, { forceMap = false } 
     // Reflejo nítido de estudio en biseles pulidos sin quemar el acabado mate.
     material.specularIntensity = finish === "matte" ? 0.24 : 0.78;
     material.specularColor = new THREE.Color(0xffffff);
-    if (finish === "acetate" || finish === "carey") {
-      material.sheen = 0.05;
-      material.sheenRoughness = 0.7;
+    if (finish === "acetate" || finish === "carey" || finish === "mixed") {
+      material.sheen = 0.04;
+      material.sheenRoughness = 0.72;
       material.sheenColor = new THREE.Color(0xfff4e6);
     }
-    if (finish === "metal" || finish === "mixed") {
-      material.anisotropy = 0.85;
+    if (finish === "metal") {
+      material.anisotropy = 0.82;
       material.anisotropyRotation = 0;
     }
   }

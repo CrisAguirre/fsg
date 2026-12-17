@@ -98,8 +98,10 @@ const FINISH_PROFILE = {
     envMapIntensity: 1.3, tintStrength: 0.82,
   },
   [FRAME_FINISH.MIXED]: {
-    metalness: 0.65, roughness: 0.3, clearcoat: 0.45, clearcoatRoughness: 0.18,
-    envMapIntensity: 1.1, tintStrength: 0.8,
+    // En monturas mixtas (TR-90 + metal / clubmaster), Frame_Primary es el frente
+    // de acetato/TR-90; las piezas metálicas tienen su propio material Hardware_Metal.
+    metalness: 0.04, roughness: 0.34, clearcoat: 0.42, clearcoatRoughness: 0.22,
+    envMapIntensity: 0.85, tintStrength: 0.88,
   },
   [FRAME_FINISH.CAREY]: {
     metalness: 0.02, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.3,

@@ -10,10 +10,11 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { setTextureAnisotropy } from "./surfaceTextures.js";
 
-/** Escena de estudio: caja oscura + softboxes cálidos/fríos. */
+/** Escena de estudio tipo light-tent de óptica: cúpula neutra luminosa + softboxes. */
 function buildStudioScene() {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0a0d12);
+  // Fondo neutro de caja de luz (evita que los ángulos rasantes del acetato se vuelvan negros).
+  scene.background = new THREE.Color(0x6e7785);
 
   const panel = (w, h, color, intensity, pos, rot) => {
     const material = new THREE.MeshBasicMaterial({
@@ -27,23 +28,22 @@ function buildStudioScene() {
     return mesh;
   };
 
-  // Softbox cenital alargada: tira especular nítida a lo largo de puente, aros y patillas.
-  panel(8.2, 1.35, 0xffffff, 5.8, [0, 4.2, 1.4], [-Math.PI / 2 + 0.18, 0, 0]);
-  // Tira especular alta secundaria para definir el filo del bisel superior.
-  panel(7.0, 0.9, 0xeaf2ff, 3.4, [0, 2.9, 3.6], [-0.55, 0, 0]);
-  // Tira diagonal de catchlight para biseles de acetato y patillas.
-  panel(4.8, 0.75, 0xf4f8ff, 2.4, [-2.6, 3.4, 2.6], [-0.5, 0.45, 0]);
-  // Lateral frío (relleno direccional).
-  panel(2.2, 4.6, 0xbcd4ff, 2.9, [-4.5, 0.7, 1.1], [0, Math.PI / 2 - 0.18, 0]);
-  // Lateral cálido (key especular suave).
-  panel(2.2, 4.6, 0xfff1d6, 3.3, [4.5, 0.7, 1.1], [0, -Math.PI / 2 + 0.18, 0]);
-  // Acentos traseros (rim en el IBL para separar bordes oscuros).
-  panel(2.8, 1.8, 0xffffff, 2.6, [-3.0, 2.6, -3.6], [0.4, 0.55, 0]);
-  panel(2.8, 1.8, 0xffffff, 2.6, [3.0, 2.6, -3.6], [0.4, -0.55, 0]);
-  // Frontal muy tenue: evita que las caras planas queden muertas.
-  panel(4.6, 2.2, 0xffffff, 0.75, [0, 0.25, 5.2], [0, 0, 0]);
-  // Piso oscuro: mantiene alto contraste en los reflejos inferiores del bisel.
-  panel(14, 14, 0x020306, 1, [0, -3.2, 0], [-Math.PI / 2, 0, 0]);
+  // Softbox cenital amplio: reflejo continuo y natural en ceja, puente y patillas.
+  panel(10.0, 3.2, 0xffffff, 3.4, [0, 4.4, 1.4], [-Math.PI / 2 + 0.14, 0, 0]);
+  // Tira especular alta suave para definir el micro-bisel frontal sin quemar el color.
+  panel(8.2, 1.4, 0xf2f6ff, 2.2, [0, 2.8, 3.8], [-0.48, 0, 0]);
+  // Catchlight diagonal suave.
+  panel(5.4, 1.4, 0xf8fbff, 1.7, [-2.8, 3.2, 2.8], [-0.45, 0.42, 0]);
+  // Laterales amplios (luz envolvente de cabina fotográfica).
+  panel(3.8, 5.4, 0xdce7ff, 2.0, [-4.6, 0.7, 1.2], [0, Math.PI / 2 - 0.16, 0]);
+  panel(3.8, 5.4, 0xfff5e4, 2.2, [4.6, 0.7, 1.2], [0, -Math.PI / 2 + 0.16, 0]);
+  // Acentos traseros (rim limpio para perfilar bordes).
+  panel(3.6, 2.4, 0xffffff, 1.9, [-3.0, 2.4, -3.6], [0.35, 0.55, 0]);
+  panel(3.6, 2.4, 0xffffff, 1.9, [3.0, 2.4, -3.6], [0.35, -0.55, 0]);
+  // Rebote frontal suave: mantiene el color real del frente plano de acetato.
+  panel(6.5, 3.4, 0xffffff, 1.35, [0, 0.35, 5.2], [0, 0, 0]);
+  // Piso gris medio con contraste controlado (nunca negro puro).
+  panel(14, 14, 0x454d5a, 1, [0, -3.2, 0], [-Math.PI / 2, 0, 0]);
 
   return scene;
 }
@@ -85,9 +85,8 @@ export function setupStudioEnvironment(renderer, scene) {
     studio = buildStudioScene();
     const target = pmrem.fromScene(studio, 0.02);
     scene.environment = target.texture;
-    // El IBL aporta reflejos y micro-contraste, no la luz difusa principal:
-    // con ACES y piso oscuro, ~0.95 da brillos nítidos de laca/metal sin lavar el color.
-    scene.environmentIntensity = 0.95;
+    // El IBL aporta reflejos y micro-contraste equilibrados tipo cabina fotográfica.
+    scene.environmentIntensity = 0.88;
     return target;
   } catch {
     // Sin WebGL2/PMREM se intenta el entorno neutro de Three.js; si también
@@ -123,18 +122,18 @@ export function disposeStudioEnvironment(scene, target) {
  */
 export function addStudioLights(scene) {
   if (!scene) return;
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x242c38, 0.34));
-  const key = new THREE.DirectionalLight(0xffffff, 1.45);
-  key.position.set(1.8, 2.5, 4.5);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x626c7a, 0.58));
+  const key = new THREE.DirectionalLight(0xffffff, 1.35);
+  key.position.set(1.8, 2.6, 4.5);
   scene.add(key);
-  const fill = new THREE.DirectionalLight(0xc8d8ff, 0.34);
-  fill.position.set(-2.3, -0.8, 3);
+  const fill = new THREE.DirectionalLight(0xdbe7ff, 0.52);
+  fill.position.set(-2.4, -0.4, 3.4);
   scene.add(fill);
-  const rim = new THREE.DirectionalLight(0xffffff, 0.78);
+  const rim = new THREE.DirectionalLight(0xffffff, 0.65);
   rim.position.set(-2.2, 2.6, -4);
   scene.add(rim);
-  // Luz de rebote inferior: separa la montura de la mejilla sin aplanarla.
-  const bounce = new THREE.DirectionalLight(0xffe9d2, 0.14);
+  // Luz de rebote inferior: separa la montura sin aplanarla.
+  const bounce = new THREE.DirectionalLight(0xfff1e2, 0.24);
   bounce.position.set(0, -2.5, 2.5);
   scene.add(bounce);
 }

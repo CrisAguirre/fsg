@@ -679,7 +679,7 @@ function shouldDropBaseMap(material, colorHex, darkTarget, forceReplace) {
   return luma != null && luma < 0.16;
 }
 
-function cloneFrameMaterial(source, profile, colorHex, dropMap, isEntryCrystal = false) {
+function cloneFrameMaterial(source, profile, colorHex, dropMap, isEntryCrystal = false, preserveNativeFinish = false) {
   // Los armazones se construyen siempre en físico: además del clearcoat,
   // habilita ior/specular/sheen y anisotropía para el metal cepillado.
   const hadBakedMap = Boolean(source.map) && !dropMap;
@@ -694,29 +694,53 @@ function cloneFrameMaterial(source, profile, colorHex, dropMap, isEntryCrystal =
   m.side = THREE.DoubleSide;
   if (dropMap) m.map = null;
   // Micro-textura procedural (grano, veta, cepillado) cuando el GLB no la trae.
-  applySurfaceDetail(m, profile);
-  if (colorHex && m.color) {
+  applySurfaceDetail(m, profile, { forceMap: profile.finish === "carey" && !hadBakedMap });
+  if (colorHex && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(colorHex) && m.color) {
     m.color.set(colorHex);
     // El mapa de carey (horneado del GLB o procedural RGB cálido) ya aporta vetas
     // espresso y ámbar: acercar el tinte al blanco solo cuando hay mapa activo.
     if (profile.finish === "carey" && m.map) {
       m.color.lerp(new THREE.Color(0xffffff), hadBakedMap ? 0.68 : 0.72);
     }
+  } else if (preserveNativeFinish && profile.finish === "carey" && m.map && m.color) {
+    // Carey nativo sin tinte manual: dejar lucir las vetas espresso/ámbar reales.
+    m.color.lerp(new THREE.Color(0xffffff), 0.74);
   }
-  // Respeta metalnessMap / roughnessMap cuando el GLB ya los trae horneados
-  // (p. ej. monturas con bisagras metálicas sobre acetato en un mismo material).
-  if ("metalness" in m && !m.metalnessMap) m.metalness = profile.metalness;
-  if ("roughness" in m && !m.roughnessMap) m.roughness = profile.roughness;
-  if ("clearcoat" in m) {
-    m.clearcoat = profile.clearcoat;
-    m.clearcoatRoughness = profile.clearcoatRoughness;
+  // Respeta metalnessMap / roughnessMap cuando el GLB ya los trae horneados.
+  // Si preserveNativeFinish=true (vista original del GLB), respeta el metalness y
+  // la rugosidad base del GLB en lugar de sobreescribir acetato como metal o mate.
+  if (!preserveNativeFinish) {
+    if ("metalness" in m && !m.metalnessMap) m.metalness = profile.metalness;
+    if ("roughness" in m && !m.roughnessMap) m.roughness = profile.roughness;
+    if ("clearcoat" in m) {
+      m.clearcoat = profile.clearcoat;
+      m.clearcoatRoughness = profile.clearcoatRoughness;
+    }
+  } else {
+    if ("roughness" in m && profile.finish === "matte") m.roughness = Math.max(m.roughness ?? 0.5, 0.52);
+    if ("clearcoat" in m) {
+      if (profile.finish === "matte") {
+        m.clearcoat = 0.06;
+        m.clearcoatRoughness = 0.48;
+      } else if (profile.finish === "metal" || (m.metalness ?? 0) > 0.5) {
+        m.clearcoat = 0.16;
+        m.clearcoatRoughness = 0.18;
+      } else {
+        m.clearcoat = Math.max(m.clearcoat ?? 0.65, 0.68);
+        m.clearcoatRoughness = Math.min(m.clearcoatRoughness ?? 0.14, 0.14);
+      }
+    }
   }
   if ("envMapIntensity" in m) m.envMapIntensity = profile.envMapIntensity;
   if (isNativeCrystal) {
     // En WebGL sobre canvas transparente, `transmission > 0` dibuja un buffer
     // opaco; se convierte a transparencia alfa real + acabado cristal suave.
-    const nativeOp = (source.transparent && source.opacity < 0.99)
-      ? Math.min(source.opacity, 0.42)
+    // Los modelos humo/transparentes de alta transmisión (como TG 629 Pasta)
+    // mantienen opacidad 0.42; los cristales coloreados V3 (ruby, vino, azul)
+    // conservan su alfa autoral (0.58–0.84) para no lavarse a pastel sobre blanco.
+    const isHighTransSmoke = (source.transmission ?? 0) >= 0.8 && (source.opacity ?? 1) <= 0.58;
+    const nativeOp = (source.transparent && source.opacity < 0.99 && !isHighTransSmoke)
+      ? Math.max(0.42, Math.min(source.opacity, 0.86))
       : 0.42;
     if ("transmission" in m) m.transmission = 0;
     m.transparent = true;
@@ -750,13 +774,16 @@ function applyFrameTint(root, entry, frame) {
   const wanted = new Set(entry?.frameMaterials || []);
   const lenses = new Set(entry?.lensMaterials || []);
   const auto = wanted.size === 0;
-  const colorHex = frame?.color ? frameColorHex(frame.color) : (entry?.frameColor || "");
+  const rawEntryColor = String(entry?.frameColor || "").trim();
+  const isHexEntry = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(rawEntryColor);
+  const colorHex = frame?.color ? frameColorHex(frame.color) : (isHexEntry ? rawEntryColor : "");
+  const preserveNativeFinish = !frame?.color && !isHexEntry;
   if (!colorHex && !wanted.size) return;
   const profile = frameMaterialProfile(frame || {
-    color: entry?.frameColor,
+    color: rawEntryColor,
     material: entry?.frameMaterial,
   });
-  const isEntryCrystal = String(entry?.frameColor || "").toLowerCase() === "cristal";
+  const isEntryCrystal = rawEntryColor.toLowerCase() === "cristal";
   const darkTarget = colorHex ? isDarkColor(colorHex) : false;
   const forceReplace = entry?.frameTint === "replace" || frame?.forceTint === true;
   root.traverse((o) => {
@@ -770,7 +797,7 @@ function applyFrameTint(root, entry, frame) {
         // sin alterar el color propio que trae el GLB.
         if (!lenses.has(m.name) && "envMapIntensity" in m) {
           const accent = ensurePhysical(m.clone());
-          accent.envMapIntensity = Math.max(accent.envMapIntensity ?? 1, 1.3);
+          accent.envMapIntensity = Math.max(accent.envMapIntensity ?? 1, 1.15);
           accent.userData = { ...accent.userData, owned: true };
           accent.needsUpdate = true;
           changed = true;
@@ -785,7 +812,14 @@ function applyFrameTint(root, entry, frame) {
       )) return m;
       const dropMap = shouldDropBaseMap(m, colorHex, darkTarget, forceReplace);
       changed = true;
-      return cloneFrameMaterial(m, profile, colorHex, dropMap, isEntryCrystal && wanted.has(m.name));
+      return cloneFrameMaterial(
+        m,
+        profile,
+        colorHex,
+        dropMap,
+        isEntryCrystal && wanted.has(m.name),
+        preserveNativeFinish,
+      );
     });
     if (changed) o.material = Array.isArray(o.material) ? next : next[0];
   });
@@ -837,6 +871,11 @@ function ensureBoxUVs(mesh, modelBox, modelSpan) {
   const geometry = mesh?.geometry;
   const pos = geometry?.attributes?.position;
   if (!pos || geometry.userData.boxUvApplied || hasBakedTextures(mesh.material)) return;
+  // Conservar UVs limpias exportadas por los GLB V3 (continuas por arco/patilla).
+  if (geometry.attributes.uv && geometry.attributes.uv.count === pos.count) {
+    geometry.userData.boxUvApplied = true;
+    return;
+  }
   if (!geometry.attributes.normal) geometry.computeVertexNormals();
   const norm = geometry.attributes.normal;
   const uv = new Float32Array(pos.count * 2);

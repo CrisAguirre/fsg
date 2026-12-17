@@ -368,6 +368,7 @@
 
   .tryon-hud--compact.tryon-hud--open {
     position: static;
+    flex-direction: column-reverse;
     width: 100%;
     padding-top: 0.4rem;
     align-items: stretch;

@@ -73,18 +73,23 @@ export default function TryOnControlsOverlay({
   const id = useId();
 
   // En móvil con fotos horizontales bajas (< 320 px), el panel abierto se
-  // despliega justo debajo de la barra para no tapar el rostro; en retratos,
-  // cámara y escritorio flota translúcido sobre el borde inferior.
+  // despliega justo debajo de la foto para no tapar el rostro; medimos
+  // `.scanner__zoomwrap` (aislado del HUD) para evitar bucles de redimensión y
+  // nunca alterar el alto de `.scanner__camwrap` (donde los canvas calcan <video>).
   useEffect(() => {
-    const el = rootRef.current?.parentElement;
-    if (!el || typeof ResizeObserver === "undefined") return undefined;
+    const parent = rootRef.current?.parentElement;
+    const stage = parent?.querySelector(":scope > .scanner__zoomwrap");
+    if (!stage || typeof ResizeObserver === "undefined") {
+      setCompactStage(false);
+      return undefined;
+    }
     const update = () => {
-      const rect = el.getBoundingClientRect();
+      const rect = stage.getBoundingClientRect();
       setCompactStage(rect.height > 0 && rect.height < 320);
     };
     update();
     const ro = new ResizeObserver(update);
-    ro.observe(el);
+    ro.observe(stage);
     return () => ro.disconnect();
   }, []);
 

@@ -14,6 +14,7 @@ export const LENTES_ORDEN = [
 export function lensCompatibility(frame, frameScore = null) {
   if (!frame) return [];
   const B = Number(frame.B_mm ?? 0);
+  const isRimless = frame.forma === "rimless" || frame.arch === "rimless";
   const offered = new Set(frame.tipo_lente || []);
   const base = frameScore ?? 80;
   const rows = [];
@@ -42,11 +43,11 @@ export function lensCompatibility(frame, frameScore = null) {
       } else {
         motivo = `B=${B}mm admite segmento bifocal.`;
       }
-    } else if (tipo === "fotocromático" && frame.forma === "rimless") {
+    } else if (tipo === "fotocromático" && isRimless) {
       estado = "parcial";
       motivo = "En rimless exige perforado especial.";
       pen = 12;
-    } else if (tipo === "polarizado" && frame.forma === "rimless") {
+    } else if (tipo === "polarizado" && isRimless) {
       estado = "parcial";
       motivo = "En rimless, fijación delicada para polarizado.";
       pen = 10;

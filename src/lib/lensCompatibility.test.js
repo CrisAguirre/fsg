@@ -58,6 +58,20 @@ describe("lensCompatibility", () => {
     expect(rows.every((r) => r.estado === "parcial")).toBe(true);
   });
 
+  it("también detecta monturas al aire por arch='rimless' aunque su forma sea la silueta", () => {
+    const rows = lensCompatibility(
+      frame({
+        forma: "cat-eye",
+        arch: "rimless",
+        tipo_lente: ["monofocal", "fotocromático", "polarizado"],
+      }),
+    );
+    const byType = Object.fromEntries(rows.map((r) => [r.tipo, r]));
+    expect(byType["fotocromático"].estado).toBe("parcial");
+    expect(byType.polarizado.estado).toBe("parcial");
+    expect(byType.monofocal.estado).toBe("compatible");
+  });
+
   it("usa 80 como score base y acota la probabilidad a [5, 99]", () => {
     const [row] = lensCompatibility(frame({ B_mm: 20, tipo_lente: ["progresivo"] }));
     expect(row.prob).toBe(35); // 80 - 45

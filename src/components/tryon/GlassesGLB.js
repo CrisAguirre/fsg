@@ -184,6 +184,16 @@ function lensShape(forma) {
     shape.quadraticCurveTo(-0.46, -0.32, -0.5, 0.12);
     return shape;
   }
+  if (forma === "hexagonal") {
+    shape.moveTo(-0.32, 0.5);
+    shape.lineTo(0.32, 0.5);
+    shape.lineTo(0.5, 0.08);
+    shape.lineTo(0.34, -0.5);
+    shape.lineTo(-0.34, -0.5);
+    shape.lineTo(-0.5, 0.08);
+    shape.closePath();
+    return shape;
+  }
   // Rectangular y cuadrado: rectángulo redondeado.
   const r = 0.18;
   shape.moveTo(-0.5 + r, -0.5);

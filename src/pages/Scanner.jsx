@@ -46,6 +46,16 @@ const MIN_TRYON_SCORE = 70;
 
 const sourceLabel = (tab) => (tab === "camara" ? "Cámara en vivo" : "Foto subida");
 
+async function prepareCatalogFrames(list) {
+  const canonical = canonicalizeFrames(filterAvailableFrames(list));
+  const [enrichedModels, stockRaw] = await Promise.all([
+    loadFramesWithModels(canonical),
+    loadStockCatalog().catch(() => null),
+  ]);
+  const stockList = stockFramesFromCatalog(stockRaw);
+  return enrichFramesWithStock(enrichedModels, stockList);
+}
+
 export default function Scanner() {
   const [searchParams] = useSearchParams();
   const initialFrame = searchParams.get("frameId");
@@ -291,14 +301,8 @@ export default function Scanner() {
 
     const applyFrames = async (list) => {
       // Solo las monturas con stock real y GLB disponible; se enriquecen con
-      // `colores_preset` y metadatos del catálogo de R2.
-      const canonical = canonicalizeFrames(filterAvailableFrames(list));
-      const [enrichedModels, stockRaw] = await Promise.all([
-        loadFramesWithModels(canonical),
-        loadStockCatalog().catch(() => null),
-      ]);
-      const stockList = stockFramesFromCatalog(stockRaw);
-      const enriched = enrichFramesWithStock(enrichedModels, stockList);
+      // `colores_preset`, `arch` y metadatos del catálogo de R2.
+      const enriched = await prepareCatalogFrames(list);
       if (!alive) return;
       setFrames(enriched);
       const wanted = initialFrameRef.current || "F01";
@@ -435,7 +439,7 @@ export default function Scanner() {
   async function ensureCatalog() {
     if (frames.length > 0) return frames;
     try {
-      const list = filterAvailableFrames(await loadFramesWithModels(await listFrames()));
+      const list = await prepareCatalogFrames(await listFrames());
       setFrames(list);
       if (list.length > 0 && !list.some((f) => f.id === tryId)) setTryId(list[0].id);
       return list;
@@ -447,7 +451,7 @@ export default function Scanner() {
   /** Reintento manual desde el probador virtual (servicio alterno). */
   async function reloadFrames() {
     try {
-      const list = filterAvailableFrames(await loadFramesWithModels(await listFrames()));
+      const list = await prepareCatalogFrames(await listFrames());
       setFrames(list);
       if (list.length > 0 && !list.some((f) => f.id === tryId)) setTryId(list[0].id);
       setBackendOk(true);

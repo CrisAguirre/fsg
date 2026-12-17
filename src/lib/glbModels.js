@@ -20,6 +20,7 @@ export const FRAME_SHAPES = [
   "wayfarer",
   "cat-eye",
   "rimless",
+  "hexagonal",
 ];
 
 export const FRAME_SHAPE_LABEL = {
@@ -31,6 +32,7 @@ export const FRAME_SHAPE_LABEL = {
   wayfarer: "Wayfarer",
   "cat-eye": "Cat-eye",
   rimless: "Rimless",
+  hexagonal: "Hexagonal",
 };
 
 let manifestPromise = null;

@@ -11,6 +11,7 @@ const clampPct = (v) => Math.round(Math.min(1, Math.max(0, Number(v) || 0)) * 10
  *   tint?: string,
  *   onChange: (next: import("../../types").LensStyle) => void,
  *   disabled?: boolean,
+ *   inline?: boolean,
  *   className?: string,
  * }} props
  */
@@ -19,6 +20,7 @@ export default function LensControls({
   tint = "monofocal",
   onChange,
   disabled = false,
+  inline = false,
   className = "",
 }) {
   const [open, setOpen] = useState(false);
@@ -39,6 +41,80 @@ export default function LensControls({
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [open]);
+
+  const body = (
+    <>
+      <fieldset className="lensctl__group" disabled={disabled}>
+        <legend>Color del lente</legend>
+        <div className="lensctl__swatches" role="group" aria-label="Colores de lente">
+          {LENS_COLORS.map((c) => {
+            const active = c.hex.toLowerCase() === style.color.toLowerCase();
+            return (
+              <button
+                key={c.id}
+                type="button"
+                className={`lensctl__swatch ${active ? "lensctl__swatch--active" : ""}`}
+                style={{ background: c.hex }}
+                onClick={() => update({ color: c.hex })}
+                aria-label={`Color ${c.label}`}
+                aria-pressed={active}
+                title={c.label}
+              />
+            );
+          })}
+          <label className="lensctl__custom" title="Elegir otro color">
+            <input
+              type="color"
+              value={style.color}
+              onChange={(e) => update({ color: e.target.value })}
+              aria-label="Color de lente personalizado"
+            />
+            <span aria-hidden="true">＋</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <label className="lensctl__slider" htmlFor={`${id}-intensity`}>
+        <span>
+          Intensidad <b>{clampPct(style.intensity)}%</b>
+        </span>
+        <input
+          id={`${id}-intensity`}
+          type="range"
+          min="0"
+          max="1"
+          step="0.01"
+          value={style.intensity}
+          onChange={(e) => update({ intensity: Number(e.target.value) })}
+          disabled={disabled}
+        />
+      </label>
+
+      <label className="lensctl__slider" htmlFor={`${id}-opacity`}>
+        <span>
+          Opacidad <b>{clampPct(style.opacity)}%</b>
+        </span>
+        <input
+          id={`${id}-opacity`}
+          type="range"
+          min="0.02"
+          max="0.95"
+          step="0.01"
+          value={style.opacity}
+          onChange={(e) => update({ opacity: Number(e.target.value) })}
+          disabled={disabled}
+        />
+      </label>
+
+      <small className="lensctl__hint">
+        El tipo de lente fija estos valores; puedes ajustarlos a tu gusto.
+      </small>
+    </>
+  );
+
+  if (inline) {
+    return <div className={`lensctl__inline ${className}`.trim()}>{body}</div>;
+  }
 
   return (
     <div className={`lensctl ${open ? "lensctl--open" : ""} ${className}`.trim()}>
@@ -62,71 +138,7 @@ export default function LensControls({
 
       {open && (
         <div className="lensctl__panel" id={`${id}-panel`}>
-          <fieldset className="lensctl__group" disabled={disabled}>
-            <legend>Color del lente</legend>
-            <div className="lensctl__swatches" role="group" aria-label="Colores de lente">
-              {LENS_COLORS.map((c) => {
-                const active = c.hex.toLowerCase() === style.color.toLowerCase();
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    className={`lensctl__swatch ${active ? "lensctl__swatch--active" : ""}`}
-                    style={{ background: c.hex }}
-                    onClick={() => update({ color: c.hex })}
-                    aria-label={`Color ${c.label}`}
-                    aria-pressed={active}
-                    title={c.label}
-                  />
-                );
-              })}
-              <label className="lensctl__custom" title="Elegir otro color">
-                <input
-                  type="color"
-                  value={style.color}
-                  onChange={(e) => update({ color: e.target.value })}
-                  aria-label="Color de lente personalizado"
-                />
-                <span aria-hidden="true">＋</span>
-              </label>
-            </div>
-          </fieldset>
-
-          <label className="lensctl__slider" htmlFor={`${id}-intensity`}>
-            <span>
-              Intensidad <b>{clampPct(style.intensity)}%</b>
-            </span>
-            <input
-              id={`${id}-intensity`}
-              type="range"
-              min="0"
-              max="1"
-              step="0.01"
-              value={style.intensity}
-              onChange={(e) => update({ intensity: Number(e.target.value) })}
-              disabled={disabled}
-            />
-          </label>
-
-          <label className="lensctl__slider" htmlFor={`${id}-opacity`}>
-            <span>
-              Opacidad <b>{clampPct(style.opacity)}%</b>
-            </span>
-            <input
-              id={`${id}-opacity`}
-              type="range"
-              min="0.02"
-              max="0.95"
-              step="0.01"
-              value={style.opacity}
-              onChange={(e) => update({ opacity: Number(e.target.value) })}
-              disabled={disabled}
-            />
-          </label>
-
-          <small className="lensctl__hint">
-            El tipo de lente fija estos valores; puedes ajustarlos a tu gusto.
-          </small>
+          {body}
         </div>
       )}
     </div>

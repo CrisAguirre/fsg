@@ -32,7 +32,7 @@
 .scanner__tabs button.active { background: var(--text-heading); color: var(--bg-deep); font-weight: 700; box-shadow: var(--shadow-sm); }
 .scanner__panel { padding: 1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; min-width: 0; }
 .scanner__video, .scanner__preview { width: 100%; max-height: 420px; object-fit: contain; border-radius: 12px; background: #000; }
-.scanner__camwrap { position: relative; }
+.scanner__camwrap { position: relative; min-height: 240px; border-radius: 12px; }
 /* El video manda el alto (sin recorte): los overlays calcan su caja exacta */
 .scanner__camwrap .scanner__video { max-height: none; display: block; }
 .scanner__overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -167,17 +167,21 @@
 
 @media (max-width: 1024px) {
   .scanner__montage {
-    display: grid;
-    gap: .65rem;
+    position: relative;
+    width: 100%;
   }
   .scanner__zoomwrap {
-    width: 100%;
-    max-height: none;
+    width: fit-content;
+    max-width: 100%;
+    max-height: min(68svh, 560px);
+    margin-inline: auto;
   }
   .scanner__zoomwrap .scanner__preview {
-    width: 100%;
-    height: auto;
-    max-height: none;
+    display: block;
+    width: auto;
+    max-width: 100%;
+    max-height: min(68svh, 560px);
+    margin-inline: auto;
   }
   .lensctl {
     position: static;
@@ -275,7 +279,7 @@
 .tryon__placeholder { display: grid; gap: .5rem; justify-items: center; padding: 2rem 1rem; text-align: center; border: 1px dashed var(--border-glass); border-radius: 12px; background: var(--bg-elevated); }
 .tryon__placeholder-icon { font-size: 2.4rem; line-height: 1; }
 .tryon__placeholder small { color: var(--text-secondary); max-width: 46ch; }
-.tryon__camoff { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: .4rem; padding: 1.2rem; text-align: center; background: rgba(0, 0, 0, .74); border-radius: 12px; color: #f2f7fb; }
+.tryon__camoff { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: .4rem; padding: 1.2rem 1.2rem 3.8rem; text-align: center; background: rgba(0, 0, 0, .74); border-radius: 12px; color: #f2f7fb; }
 .tryon__camoff small { color: #c6d3e0; max-width: 42ch; }
 .tryon__picker { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; min-width: 0; }
 .tryon__model { margin-top: .2rem; }

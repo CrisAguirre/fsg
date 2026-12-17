@@ -163,9 +163,15 @@ test("monturas, prueba física y escaneo con montura cierran el flujo", async ({
   await expect(strip).not.toContainText("Solar Redondo");
   await expect(page.locator(".scanner__trydetail")).toContainText("Aurora Rectangular");
 
+  // Los controles flotan sobrepuestos sobre la imagen con botones toggle (sin scroll).
+  const hud = page.getByRole("region", { name: "Controles en tiempo real de montura y lente" });
+  await expect(hud).toBeVisible();
+  const colorToggle = hud.getByRole("button", { name: /Montura/ });
+  await colorToggle.click();
+
   // Las monturas arrancan en su color principal real del catálogo (nativo V3);
   // «Colores del catálogo» muestra sus variaciones reales aparte de «Otros colores».
-  const colors = page.getByRole("group", { name: "Color de la montura" });
+  const colors = hud.getByRole("group", { name: "Color de la montura" });
   const catalogColors = colors.getByRole("group", { name: "Colores del catálogo" });
   await expect(catalogColors).toBeVisible();
   await expect(catalogColors.getByRole("button", { name: "Negro/Cristal" })).toHaveAttribute("aria-pressed", "true");
@@ -173,6 +179,14 @@ test("monturas, prueba física y escaneo con montura cierran el flujo", async ({
   await colors.getByRole("button", { name: "Color Negro" }).click();
   await expect(colors.getByRole("button", { name: "Color Negro" })).toHaveAttribute("aria-pressed", "true");
   await expect(colors.getByRole("button", { name: "Auto" })).toHaveAttribute("aria-pressed", "false");
+
+  // Los toggles de Lente y Ajuste se despliegan y se ocultan sin scroll.
+  await hud.getByRole("button", { name: /Lente/ }).click();
+  await expect(hud.getByRole("group", { name: "Colores de lente" })).toBeVisible();
+  await hud.getByRole("button", { name: /Ajuste/ }).click();
+  await expect(hud.getByRole("group", { name: "Ajuste manual de la montura" })).toBeVisible();
+  await hud.getByRole("button", { name: "Ocultar controles" }).click();
+  await expect(hud.getByRole("group", { name: "Ajuste manual de la montura" })).toHaveCount(0);
 
   await page.getByRole("button", { name: /Me la probé/ }).click();
   await expect(page.locator(".scanner__fitbar")).toContainText("Aurora Rectangular");

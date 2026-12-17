@@ -23,9 +23,7 @@ import { useReportTryOn } from "../hooks/useReportTryOn.js";
 import TryOnDetail from "../components/scanner/TryOnDetail.jsx";
 import RecommendationCard from "../components/scanner/RecommendationCard.jsx";
 import FrameStrip from "../components/scanner/FrameStrip.jsx";
-import LensControls from "../components/scanner/LensControls.jsx";
-import FrameAdjust from "../components/scanner/FrameAdjust.jsx";
-import FrameColorControls from "../components/scanner/FrameColorControls.jsx";
+import TryOnControlsOverlay from "../components/scanner/TryOnControlsOverlay.jsx";
 import ModelPicker from "../components/scanner/ModelPicker.jsx";
 import ScanCapture from "../components/scanner/ScanCapture.jsx";
 import PhotoTips from "../components/scanner/PhotoTips.jsx";
@@ -222,11 +220,11 @@ export default function Scanner() {
   /** @type {import("../types").TryState} */
   const initialTryRef = { on: true, forma: "rectangular", frame: null, metrics: null, alpha: 1, tint: "monofocal", lensStyle: lensPreset("monofocal"), scale: 1, rotate: 0, offsetX: 0, offsetY: 0, tilt: 0, yaw: 0 };
   const tryRef = useRef(initialTryRef);
-  // El escaneo facial (y el escaneo con montura) solo captura la foto: no debe
-  // superponer una montura virtual. El armazón 3D se enciende únicamente en el
-  // probador del paso 2 y en la opción 4 (TryOnStudio).
+  // El primer escaneo facial (paso 2) solo captura la foto sin montura.
+  // El armazón 3D y los controles flotantes se activan en paso 4 (monturas),
+  // paso 5 (escaneo con montura, como guía opcional) y paso 6 (TryOnStudio).
   const liveTryOn = tryOn && !showOriginal
-    && (phase === "catalog" || phase === "tryon")
+    && (phase === "catalog" || phase === "captureFit" || phase === "tryon")
     && (phase !== "catalog" || compatibleRecs.length > 0);
   const tryState = { on: liveTryOn, forma: tryFrame?.forma ?? "rectangular", frame: tryFrameColored ?? null, metrics, alpha: tryOpacity, tint: tryLens, lensStyle, scale: tryScale, rotate: tryRotate, offsetX: tryOffsetX, offsetY: tryOffsetY, tilt: tryTilt, yaw: tryYaw };
   useEffect(() => {
@@ -863,19 +861,6 @@ export default function Scanner() {
                 >
                   Abrir probador 3D
                 </button>
-                <label className="scanner__opacity" title="Transparencia cristal de la montura (0 a 100 %)">
-                  Transparencia
-                  <input
-                    type="range"
-                    min="0"
-                    max="100"
-                    step="5"
-                    value={tryTransparency}
-                    onChange={(e) => setTryTransparency(Number(e.target.value))}
-                    aria-label="Transparencia de la montura"
-                  />
-                  {tryTransparency}%
-                </label>
               </div>
             </div>
             <ScanCapture
@@ -892,6 +877,35 @@ export default function Scanner() {
               onUpload={(e) => onUpload(e, "fit")}
               hint="Con la montura puesta, de frente: el sistema medirá centrado, apoyo y compatibilidad."
               captureLabel="Escanear con montura"
+              camOverlay={(
+                <TryOnControlsOverlay
+                  frameColor={tryFrameColor}
+                  onFrameColor={setTryFrameColor}
+                  catalogColors={tryFrame?.colores_preset}
+                  lensStyle={lensStyle}
+                  tryLens={tryLens}
+                  onLensStyle={handleLensStyle}
+                  scale={tryScale}
+                  onScale={setTryScale}
+                  rotate={tryRotate}
+                  onRotate={setTryRotate}
+                  offsetX={tryOffsetX}
+                  onOffsetX={setTryOffsetX}
+                  offsetY={tryOffsetY}
+                  onOffsetY={setTryOffsetY}
+                  tilt={tryTilt}
+                  onTilt={setTryTilt}
+                  yaw={tryYaw}
+                  onYaw={setTryYaw}
+                  transparency={tryTransparency}
+                  onTransparency={setTryTransparency}
+                  onResetAdjust={resetFrameAdjust}
+                  disabled={!tryOn}
+                  showTryToggle
+                  tryOn={tryOn}
+                  onTryOn={setTryOn}
+                />
+              )}
             />
           </>
         )}
@@ -1024,6 +1038,30 @@ export default function Scanner() {
                     <video ref={videoRef} playsInline muted className="scanner__video" aria-label="Vista de la cámara en vivo" />
                     <canvas ref={overlayRef} className="scanner__overlay" aria-hidden="true" />
                     <canvas ref={threeLiveRef} className="scanner__overlay scanner__overlay--3d" aria-hidden="true" />
+                    <TryOnControlsOverlay
+                      frameColor={tryFrameColor}
+                      onFrameColor={setTryFrameColor}
+                      catalogColors={tryFrame?.colores_preset}
+                      lensStyle={lensStyle}
+                      tryLens={tryLens}
+                      onLensStyle={handleLensStyle}
+                      scale={tryScale}
+                      onScale={setTryScale}
+                      rotate={tryRotate}
+                      onRotate={setTryRotate}
+                      offsetX={tryOffsetX}
+                      onOffsetX={setTryOffsetX}
+                      offsetY={tryOffsetY}
+                      onOffsetY={setTryOffsetY}
+                      tilt={tryTilt}
+                      onTilt={setTryTilt}
+                      yaw={tryYaw}
+                      onYaw={setTryYaw}
+                      transparency={tryTransparency}
+                      onTransparency={setTryTransparency}
+                      onResetAdjust={resetFrameAdjust}
+                      disabled={!tryOn}
+                    />
                   </div>
                   <div className={`scanner__live ${livePts > 0 ? "scanner__live--ok" : ""}`} role="status" aria-live="polite">
                     <span className="scanner__live-dot" aria-hidden="true" />
@@ -1056,29 +1094,6 @@ export default function Scanner() {
                     forma={tryFrame?.forma || ""}
                     onChange={setTryModel}
                   />
-                  <FrameAdjust
-                    scale={tryScale}
-                    onScale={setTryScale}
-                    rotate={tryRotate}
-                    onRotate={setTryRotate}
-                    offsetX={tryOffsetX}
-                    onOffsetX={setTryOffsetX}
-                    offsetY={tryOffsetY}
-                    onOffsetY={setTryOffsetY}
-                    tilt={tryTilt}
-                    onTilt={setTryTilt}
-                    yaw={tryYaw}
-                    onYaw={setTryYaw}
-                    transparency={tryTransparency}
-                    onTransparency={setTryTransparency}
-                    onReset={resetFrameAdjust}
-                  />
-                  <FrameColorControls
-                    value={tryFrameColor}
-                    onChange={setTryFrameColor}
-                    catalogColors={tryFrame?.colores_preset}
-                    disabled={!tryOn}
-                  />
                 </>
               )}
 
@@ -1108,31 +1123,31 @@ export default function Scanner() {
                       />
                       <canvas ref={threePhotoRef} className="scanner__overlay scanner__overlay--3d" aria-hidden="true" />
                     </div>
-                    <LensControls lensStyle={lensStyle} tint={tryLens} onChange={handleLensStyle} disabled={!tryOn} />
+                    <TryOnControlsOverlay
+                      frameColor={tryFrameColor}
+                      onFrameColor={setTryFrameColor}
+                      catalogColors={tryFrame?.colores_preset}
+                      lensStyle={lensStyle}
+                      tryLens={tryLens}
+                      onLensStyle={handleLensStyle}
+                      scale={tryScale}
+                      onScale={setTryScale}
+                      rotate={tryRotate}
+                      onRotate={setTryRotate}
+                      offsetX={tryOffsetX}
+                      onOffsetX={setTryOffsetX}
+                      offsetY={tryOffsetY}
+                      onOffsetY={setTryOffsetY}
+                      tilt={tryTilt}
+                      onTilt={setTryTilt}
+                      yaw={tryYaw}
+                      onYaw={setTryYaw}
+                      transparency={tryTransparency}
+                      onTransparency={setTryTransparency}
+                      onResetAdjust={resetFrameAdjust}
+                      disabled={!tryOn}
+                    />
                   </div>
-                  <FrameAdjust
-                    scale={tryScale}
-                    onScale={setTryScale}
-                    rotate={tryRotate}
-                    onRotate={setTryRotate}
-                    offsetX={tryOffsetX}
-                    onOffsetX={setTryOffsetX}
-                    offsetY={tryOffsetY}
-                    onOffsetY={setTryOffsetY}
-                    tilt={tryTilt}
-                    onTilt={setTryTilt}
-                    yaw={tryYaw}
-                    onYaw={setTryYaw}
-                    transparency={tryTransparency}
-                    onTransparency={setTryTransparency}
-                    onReset={resetFrameAdjust}
-                  />
-                  <FrameColorControls
-                    value={tryFrameColor}
-                    onChange={setTryFrameColor}
-                    catalogColors={tryFrame?.colores_preset}
-                    disabled={!tryOn}
-                  />
                   {photoWarn && <p className="scanner__warning">⚠ {photoWarn}</p>}
                   {compatibleRecs.length > 0 ? (
                     <FrameStrip

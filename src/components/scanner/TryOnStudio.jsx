@@ -5,10 +5,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { normalizeImageFile } from "../../lib/imageUtils.js";
 import { useLiveCameraTryOn } from "../../hooks/useLiveCameraTryOn.js";
 import { usePhotoTryOn } from "../../hooks/usePhotoTryOn.js";
-import LensControls from "./LensControls.jsx";
 import TryOnDetail from "./TryOnDetail.jsx";
-import FrameAdjust from "./FrameAdjust.jsx";
-import FrameColorControls from "./FrameColorControls.jsx";
+import TryOnControlsOverlay from "./TryOnControlsOverlay.jsx";
 import ModelPicker from "./ModelPicker.jsx";
 import { withFrameColor } from "../tryon/frameStyle.js";
 
@@ -444,9 +442,33 @@ export default function TryOnStudio({
                     </small>
                   </div>
                 )}
-                {cameraOn && (
-                  <LensControls lensStyle={lensStyle} tint={tryLens} onChange={onLensStyle} />
-                )}
+                <TryOnControlsOverlay
+                  frameColor={frameColor}
+                  onFrameColor={onFrameColor}
+                  catalogColors={tryFrame?.colores_preset}
+                  lensStyle={lensStyle}
+                  tryLens={tryLens}
+                  onLensStyle={onLensStyle}
+                  scale={tryScale}
+                  onScale={onScale}
+                  rotate={tryRotate}
+                  onRotate={onRotate}
+                  offsetX={tryOffsetX}
+                  onOffsetX={onOffsetX}
+                  offsetY={tryOffsetY}
+                  onOffsetY={onOffsetY}
+                  tilt={tryTilt}
+                  onTilt={onTilt}
+                  yaw={tryYaw}
+                  onYaw={onYaw}
+                  transparency={Math.round((1 - tryOpacity) * 100)}
+                  onTransparency={(pct) => onOpacity(Number((1 - pct / 100).toFixed(2)))}
+                  onResetAdjust={() => {
+                    onOpacity(1);
+                    onResetAdjust();
+                  }}
+                  disabled={!tryOn}
+                />
               </div>
 
               <div
@@ -490,32 +512,6 @@ export default function TryOnStudio({
                 value={tryModel?.id ?? ""}
                 forma={tryFrame?.forma || ""}
                 onChange={onModelChange}
-              />
-              <FrameAdjust
-                scale={tryScale}
-                onScale={onScale}
-                rotate={tryRotate}
-                onRotate={onRotate}
-                offsetX={tryOffsetX}
-                onOffsetX={onOffsetX}
-                offsetY={tryOffsetY}
-                onOffsetY={onOffsetY}
-                tilt={tryTilt}
-                onTilt={onTilt}
-                yaw={tryYaw}
-                onYaw={onYaw}
-                transparency={Math.round((1 - tryOpacity) * 100)}
-                onTransparency={(pct) => onOpacity(Number((1 - pct / 100).toFixed(2)))}
-                onReset={() => {
-                  onOpacity(1);
-                  onResetAdjust();
-                }}
-              />
-              <FrameColorControls
-                value={frameColor}
-                onChange={onFrameColor}
-                catalogColors={tryFrame?.colores_preset}
-                disabled={!tryOn}
               />
 
               <div className="scanner__row">
@@ -605,34 +601,34 @@ export default function TryOnStudio({
                         aria-hidden="true"
                       />
                     </div>
-                    <LensControls lensStyle={lensStyle} tint={tryLens} onChange={onLensStyle} />
+                    <TryOnControlsOverlay
+                      frameColor={frameColor}
+                      onFrameColor={onFrameColor}
+                      catalogColors={tryFrame?.colores_preset}
+                      lensStyle={lensStyle}
+                      tryLens={tryLens}
+                      onLensStyle={onLensStyle}
+                      scale={tryScale}
+                      onScale={onScale}
+                      rotate={tryRotate}
+                      onRotate={onRotate}
+                      offsetX={tryOffsetX}
+                      onOffsetX={onOffsetX}
+                      offsetY={tryOffsetY}
+                      onOffsetY={onOffsetY}
+                      tilt={tryTilt}
+                      onTilt={onTilt}
+                      yaw={tryYaw}
+                      onYaw={onYaw}
+                      transparency={Math.round((1 - tryOpacity) * 100)}
+                      onTransparency={(pct) => onOpacity(Number((1 - pct / 100).toFixed(2)))}
+                      onResetAdjust={() => {
+                        onOpacity(1);
+                        onResetAdjust();
+                      }}
+                      disabled={!tryOn}
+                    />
                   </div>
-                  <FrameAdjust
-                    scale={tryScale}
-                    onScale={onScale}
-                    rotate={tryRotate}
-                    onRotate={onRotate}
-                    offsetX={tryOffsetX}
-                    onOffsetX={onOffsetX}
-                    offsetY={tryOffsetY}
-                    onOffsetY={onOffsetY}
-                    tilt={tryTilt}
-                    onTilt={onTilt}
-                    yaw={tryYaw}
-                    onYaw={onYaw}
-                    transparency={Math.round((1 - tryOpacity) * 100)}
-                    onTransparency={(pct) => onOpacity(Number((1 - pct / 100).toFixed(2)))}
-                    onReset={() => {
-                      onOpacity(1);
-                      onResetAdjust();
-                    }}
-                  />
-                  <FrameColorControls
-                    value={frameColor}
-                    onChange={onFrameColor}
-                    catalogColors={tryFrame?.colores_preset}
-                    disabled={!tryOn}
-                  />
                   {photoWarn && <p className="scanner__warning">⚠ {photoWarn}</p>}
 
                   <div className="scanner__row">

@@ -60,5 +60,13 @@ test("vista móvil (360px y 390px) no tiene scroll lateral en ninguna ruta ni pa
     await page.getByRole("button", { name: "Ver monturas →" }).click();
     await expect(page.locator(".step-gallery__panel.is-active")).toContainText("Monturas");
     await assertNoHorizontalOverflow(page);
+
+    // Abrir cada toggle del HUD flotante en móvil (Montura, Lente, Ajuste) sin desborde lateral.
+    const hud = page.getByRole("region", { name: "Controles en tiempo real de montura y lente" });
+    for (const name of [/Montura/, /Lente/, /Ajuste/]) {
+      await hud.getByRole("button", { name }).click();
+      await assertNoHorizontalOverflow(page);
+    }
+    await hud.getByRole("button", { name: "Ocultar controles" }).click();
   }
 });

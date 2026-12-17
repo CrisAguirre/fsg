@@ -14,6 +14,7 @@ export default function ScanCapture({
   onUpload,
   hint,
   captureLabel = "Capturar rostro",
+  camOverlay = null,
   children = null,
 }) {
   return (
@@ -43,6 +44,7 @@ export default function ScanCapture({
             <video ref={videoRef} playsInline muted className="scanner__video" aria-label="Vista de la cámara en vivo" />
             <canvas ref={overlayRef} className="scanner__overlay" aria-hidden="true" />
             <canvas ref={threeLiveRef} className="scanner__overlay scanner__overlay--3d" aria-hidden="true" />
+            {camOverlay}
           </div>
           <div
             className={`scanner__live ${livePts > 0 ? "scanner__live--ok" : ""}`}

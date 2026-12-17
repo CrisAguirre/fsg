@@ -32,11 +32,12 @@
 
 .credits__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
   gap: 1rem;
 }
 
 .credits__card {
+  min-width: 0;
   padding: 1.1rem;
   display: grid;
   gap: 0.55rem;
@@ -47,6 +48,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.5rem;
   text-transform: capitalize;
 }
@@ -73,10 +75,21 @@
 .credits__file code {
   font-size: 0.75rem;
   color: var(--text-muted);
+  overflow-wrap: anywhere;
 }
 
 .credits__actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
+}
+
+@media (max-width: 640px) {
+  .credits {
+    padding: 5rem 14px 2.5rem;
+  }
+
+  .credits__actions .btn {
+    width: 100%;
+  }
 }

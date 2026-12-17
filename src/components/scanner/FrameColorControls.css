@@ -1,0 +1,87 @@
+/* Selector de color del armazón (compartido entre Escáner y modal 3D de Catálogo). */
+.framecolor {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--border-glass);
+  border-radius: 10px;
+  background: var(--bg-glass);
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  max-width: 100%;
+}
+
+.framecolor__label {
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+.framecolor__swatch {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.framecolor__swatch.is-active {
+  outline: 2px solid var(--text-heading);
+  outline-offset: 1px;
+}
+
+.framecolor__swatch--auto {
+  width: auto;
+  padding: 0 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-glass);
+  background: var(--bg-glass);
+  color: var(--text-heading);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.framecolor__swatch:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.framecolor__custom {
+  width: 26px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--border-glass);
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+[data-theme="light"] .framecolor__swatch:not(.framecolor__swatch--auto) {
+  border-color: rgba(15, 23, 42, 0.22);
+}
+
+@media (max-width: 1024px) {
+  .framecolor {
+    gap: 0.45rem;
+  }
+
+  .framecolor__swatch:not(.framecolor__swatch--auto) {
+    width: 26px;
+    height: 26px;
+  }
+
+  .framecolor__swatch--auto {
+    height: 26px;
+    padding: 0 0.65rem;
+  }
+
+  .framecolor__custom {
+    width: 30px;
+    height: 26px;
+  }
+}

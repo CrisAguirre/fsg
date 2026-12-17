@@ -2,6 +2,7 @@
 // `frameStyle.js` y permite un color personalizado; el motor GLB vuelve a teñir
 // el marco con `frame.color`.
 import { FRAME_COLOR_OPTIONS, frameColorHex } from "../tryon/frameStyle.js";
+import "./FrameColorControls.css";
 
 /**
  * @param {{

@@ -322,7 +322,7 @@
   top: -50%;
   left: 50%;
   transform: translateX(-50%);
-  width: 600px;
+  width: min(600px, 100%);
   height: 400px;
   background: radial-gradient(ellipse, var(--accent-glow), transparent 70%);
   pointer-events: none;
@@ -425,30 +425,74 @@
 
 @media (max-width: 480px) {
   .hero {
-    padding-top: calc(var(--navbar-height) + var(--space-xl));
+    min-height: auto;
+    padding: calc(var(--navbar-height) + var(--space-xl)) 0 var(--space-2xl);
+  }
+
+  .hero__badge {
+    max-width: 100%;
+    padding: 6px 14px;
+    font-size: 0.74rem;
+    text-align: center;
   }
 
   .hero__title {
-    font-size: 2rem;
+    font-size: clamp(1.8rem, 7.5vw, 2.2rem);
+  }
+
+  .hero__subtitle {
+    font-size: 0.94rem;
+  }
+
+  .hero__actions {
+    width: 100%;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+
+  .hero__actions .btn {
+    width: 100%;
   }
 
   .hero__logo-wrapper {
-    width: 260px;
-    height: 260px;
+    width: min(240px, 76vw);
+    height: min(240px, 76vw);
   }
 
   .hero__logo-card {
-    width: 220px;
-    height: 220px;
+    width: min(200px, 64vw);
+    height: min(200px, 64vw);
+    padding: var(--space-lg);
   }
 
   .hero__logo-ring {
-    width: 240px;
-    height: 240px;
+    width: min(220px, 70vw);
+    height: min(220px, 70vw);
   }
 
   .hero__logo-ring--outer {
-    width: 260px;
-    height: 260px;
+    width: min(240px, 76vw);
+    height: min(240px, 76vw);
+  }
+
+  .features,
+  .how-it-works {
+    padding: var(--space-2xl) 0;
+  }
+
+  .section-header {
+    margin-bottom: var(--space-xl);
+  }
+
+  .precision {
+    padding: var(--space-xl) 0 var(--space-2xl);
+  }
+
+  .precision__card {
+    padding: var(--space-xl) var(--space-md);
+  }
+
+  .precision__number {
+    font-size: clamp(2.8rem, 14vw, 4.2rem);
   }
 }

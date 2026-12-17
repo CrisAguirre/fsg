@@ -51,6 +51,9 @@
 }
 
 .login__form input {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   min-height: 44px;
   padding: .55rem .75rem;
   border-radius: 10px;
@@ -101,4 +104,14 @@
 [data-connection="light"] .login__card {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
+}
+
+@media (max-width: 480px) {
+  .login {
+    padding: 5.2rem 12px 2.5rem;
+  }
+
+  .login__card {
+    padding: 1.35rem;
+  }
 }

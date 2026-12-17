@@ -143,3 +143,37 @@ export function mergeCatalogFrames(officialFrames, stockFrames) {
   const extra = stock.filter((f) => f && !usedModels.has(f.modelo));
   return [...merged, ...extra];
 }
+
+/**
+ * Enriquece un listado existente de monturas (p. ej. el de `/scanner`) con los
+ * metadatos del catálogo de stock en R2 (`colores_preset`, `arch`, `frameColor`,
+ * `acabado`, `material_detalle`) sin añadir ni quitar elementos.
+ */
+export function enrichFramesWithStock(frames, stockFrames) {
+  const list = Array.isArray(frames) ? frames : [];
+  const stock = Array.isArray(stockFrames) ? stockFrames : [];
+  if (!list.length || !stock.length) return list;
+  const byKey = new Map();
+  for (const s of stock) {
+    if (!s) continue;
+    if (s.modelo) byKey.set(s.modelo, s);
+    if (s.id) byKey.set(s.id, s);
+  }
+  return list.map((f) => {
+    if (!f) return f;
+    const s = byKey.get(f.modelo) || byKey.get(f.id);
+    if (!s) return f;
+    return {
+      ...f,
+      arch: f.arch || s.arch,
+      frameColor: f.frameColor || s.frameColor,
+      material_detalle: f.material_detalle || s.material_detalle,
+      acabado: f.acabado || s.acabado,
+      publico: f.publico || s.publico,
+      colores_preset:
+        Array.isArray(f.colores_preset) && f.colores_preset.length > 0
+          ? f.colores_preset
+          : s.colores_preset,
+    };
+  });
+}

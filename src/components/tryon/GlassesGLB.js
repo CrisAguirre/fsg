@@ -776,13 +776,18 @@ function applyFrameTint(root, entry, frame) {
   const auto = wanted.size === 0;
   const rawEntryColor = String(entry?.frameColor || "").trim();
   const isHexEntry = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(rawEntryColor);
-  const colorHex = frame?.color ? frameColorHex(frame.color) : (isHexEntry ? rawEntryColor : "");
-  const preserveNativeFinish = !frame?.color && !isHexEntry;
+  // Los modelos del stock V3 (`Frame_Primary`) ya traen su color y acabado
+  // principal calibrados en el GLB: cuando el usuario no ha forzado un tinte
+  // alterno (`forceTint !== true`), se conserva su acabado nativo.
+  const useNativeStockColor = wanted.has("Frame_Primary") && frame?.forceTint !== true && !isHexEntry;
+  const colorHex = useNativeStockColor
+    ? ""
+    : (frame?.color ? frameColorHex(frame.color) : (isHexEntry ? rawEntryColor : ""));
+  const preserveNativeFinish = useNativeStockColor || (!frame?.color && !isHexEntry);
   if (!colorHex && !wanted.size) return;
-  const profile = frameMaterialProfile(frame || {
-    color: rawEntryColor,
-    material: entry?.frameMaterial,
-  });
+  const profile = frameMaterialProfile(useNativeStockColor
+    ? { color: rawEntryColor, material: entry?.frameMaterial }
+    : (frame || { color: rawEntryColor, material: entry?.frameMaterial }));
   const isEntryCrystal = rawEntryColor.toLowerCase() === "cristal";
   const darkTarget = colorHex ? isDarkColor(colorHex) : false;
   const forceReplace = entry?.frameTint === "replace" || frame?.forceTint === true;

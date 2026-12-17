@@ -13,6 +13,8 @@ export interface TryFrame {
   precio_rango?: string;
   tipo_lente?: string;
   imagen_url?: string;
+  /** Variaciones reales de color traídas del catálogo GPV. */
+  colores_preset?: string[];
   [key: string]: unknown;
 }
 

@@ -5,10 +5,12 @@ import {
   LENS_KIND,
   LENS_SWATCH,
   frameColorHex,
+  frameColorSwatch,
   frameFinish,
   frameMaterialProfile,
   isDarkColor,
   lensKind,
+  normalizeCatalogColors,
   withFrameColor,
 } from "./frameStyle.js";
 
@@ -37,6 +39,32 @@ describe("frameColorHex", () => {
   it("acepta un hex directo del manifest", () => {
     expect(frameColorHex("#333A42")).toBe("#333a42");
     expect(frameColorHex("#abc")).toBe("#abc");
+  });
+
+  it("resuelve variaciones reales del catálogo GPV (bitono, vino, oro rosa, cristal, mate)", () => {
+    expect(frameColorHex("Rojo/Cristal")).toBe("#8f2a1e");
+    expect(frameColorHex("Vino/Dorado")).toBe("#6b1a2a");
+    expect(frameColorHex("Oro Rosa")).toBe("#d8a08a");
+    expect(frameColorHex("Plata")).toBe("#b8c0cc");
+    expect(frameColorHex("Lila Cristal")).toBe("#9a7ec2");
+    expect(frameColorHex("Azul/Cristal")).toBe("#244c7a");
+    expect(frameColorHex("Fucsia/Azul")).toBe("#c22c6b");
+    expect(frameColorHex("Durazno/Cristal")).toBe("#d69b7c");
+  });
+});
+
+describe("frameColorSwatch y normalizeCatalogColors", () => {
+  it("genera muestras visuales para bitono, degradado, carey y cristal", () => {
+    expect(frameColorSwatch("Rojo/Cristal")).toContain("linear-gradient(135deg");
+    expect(frameColorSwatch("Humo Degrade")).toContain("linear-gradient(180deg");
+    expect(frameColorSwatch("Carey Humo")).toContain("radial-gradient");
+    expect(frameColorSwatch("Negro")).toBe("#17171a");
+  });
+
+  it("deduplica variaciones del catálogo sin perder orden ni grafía", () => {
+    expect(normalizeCatalogColors(["Negro", "negro", "Rojo/Cristal", "  ", "Humo Cristal"]))
+      .toEqual(["Negro", "Rojo/Cristal", "Humo Cristal"]);
+    expect(normalizeCatalogColors(null)).toEqual([]);
   });
 });
 

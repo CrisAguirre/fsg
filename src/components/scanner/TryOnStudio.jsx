@@ -10,7 +10,7 @@ import TryOnDetail from "./TryOnDetail.jsx";
 import FrameAdjust from "./FrameAdjust.jsx";
 import FrameColorControls from "./FrameColorControls.jsx";
 import ModelPicker from "./ModelPicker.jsx";
-import { DEFAULT_FRAME_COLOR, withFrameColor } from "../tryon/frameStyle.js";
+import { withFrameColor } from "../tryon/frameStyle.js";
 
 function ConsentGate({ onConsent, onClose }) {
   const [accepted, setAccepted] = useState(false);
@@ -162,7 +162,7 @@ export default function TryOnStudio({
   onTilt,
   tryYaw,
   onYaw,
-  frameColor = DEFAULT_FRAME_COLOR,
+  frameColor = "",
   onFrameColor = () => {},
   onResetAdjust = () => {},
   metrics,
@@ -514,6 +514,7 @@ export default function TryOnStudio({
               <FrameColorControls
                 value={frameColor}
                 onChange={onFrameColor}
+                catalogColors={tryFrame?.colores_preset}
                 disabled={!tryOn}
               />
 
@@ -629,6 +630,7 @@ export default function TryOnStudio({
                   <FrameColorControls
                     value={frameColor}
                     onChange={onFrameColor}
+                    catalogColors={tryFrame?.colores_preset}
                     disabled={!tryOn}
                   />
                   {photoWarn && <p className="scanner__warning">⚠ {photoWarn}</p>}

@@ -1,27 +1,116 @@
 // Fuente única de color del armazón y clasificación de tintes para el motor
 // GLB (GlassesGLB). Cada acabado conserva su opacidad y formato de salida.
 
-// Color real del catálogo (nombres en español) → hex para render fotorrealista.
-export function frameColorHex(name = "") {
-  const raw = String(name || "");
-  if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(raw)) return raw.toLowerCase();
-  const n = raw.toLowerCase();
-  if (n.includes("dorado rosa")) return "#d8a08a";
+function foldColor(name = "") {
+  return String(name || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+function singleToneHex(raw = "") {
+  const s = String(raw || "").trim();
+  if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(s)) return s.toLowerCase();
+  const n = foldColor(s);
+  if (!n) return "#23232a";
+  if (n.includes("dorado rosa") || n.includes("oro rosa")) return "#d8a08a";
   if (n.includes("dorado-verde") || n.includes("dorado verde")) return "#a89a4a";
-  if (n.includes("dorado")) return "#c19a3a";
-  if (n.includes("plateado") || n.includes("titanio") || n.includes("cristal")) return "#b8c0cc";
+  if (n.includes("dorado") || /\boro\b/.test(n)) return "#c19a3a";
+  if (n.includes("gunmetal")) return "#505762";
+  if (n.includes("plateado") || n.includes("plata") || n.includes("titanio")) return "#b8c0cc";
   if (n.includes("carey oscuro") || n.includes("habana")) return "#4a240a";
-  if (n.includes("carey claro") || n.includes("miel")) return "#8a5518";
+  if (n.includes("carey claro") || n.includes("carey miel") || n.includes("miel")) return "#8a5518";
+  if (n.includes("carey rosa")) return "#9c5b52";
+  if (n.includes("carey humo")) return "#634836";
+  if (n.includes("carey nude")) return "#b08a6c";
   if (n.includes("carey")) return "#5c3112";
-  if (n.includes("borgo")) return "#6b1a2a";
+  if (n.includes("borgo") || n.includes("vino")) return "#6b1a2a";
+  if (n.includes("fucsia")) return "#c22c6b";
+  if (n.includes("malva")) return "#9c6b88";
+  if (n.includes("rosa pastel")) return "#e0a8b8";
+  if (n.includes("rosa")) return "#cf6f8d";
+  if (n.includes("lila")) return "#9a7ec2";
+  if (n.includes("morado") || n.includes("violeta")) return "#63428c";
   if (n.includes("rojo") || n.includes("naranja")) return "#8f2a1e";
+  if (n.includes("turquesa") || n.includes("celeste") || n.includes("azul cielo")) return "#3a9ab0";
+  if (n.includes("azul rey") || n.includes("azul electrico")) return "#1d4ed8";
   if (n.includes("azul marino") || n.includes("azul oscuro")) return "#1e3a8a";
-  if (n.includes("azul") || n.includes("verde")) return "#2f5f5f";
+  if (n.includes("azul gris")) return "#4f657d";
+  if (n.includes("azul")) return "#244c7a";
+  if (n.includes("oliva")) return "#59663c";
+  if (n.includes("lima")) return "#6fa332";
+  if (n.includes("verde")) return "#2d5e45";
+  if (n.includes("cafe claro")) return "#855a3b";
+  if (n.includes("cafe") || n.includes("marron") || n.includes("chocolate")) return "#593822";
+  if (n.includes("ambar")) return "#b56c22";
+  if (n.includes("durazno")) return "#d69b7c";
+  if (n.includes("nude") || n.includes("beige") || n.includes("crema") || n.includes("arena")) return "#cbb096";
+  if (n.includes("taupe")) return "#7e7267";
   if (n.includes("grafito")) return "#3a3f4a";
+  if (n.includes("humo") || n.includes("gris")) return "#5a6270";
+  if (n.includes("blanco") || n.includes("hueso")) return "#e6e9ef";
+  if (n.includes("cristal")) return "#b8c0cc";
   if (n.includes("transparente")) return "#9fb3c8";
   if (n.includes("mate")) return "#26262b";
   if (n.includes("negro")) return "#17171a";
   return "#23232a";
+}
+
+// Color real del catálogo (nombres en español, incluyendo bitono A/B) → hex para render fotorrealista.
+export function frameColorHex(name = "") {
+  const raw = String(name || "").trim();
+  if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(raw)) return raw.toLowerCase();
+  const primary = raw.includes("/") ? raw.split("/")[0].trim() : raw;
+  const hex = singleToneHex(primary);
+  if (hex !== "#23232a") return hex;
+  return singleToneHex(raw);
+}
+
+/**
+ * Fondo CSS representativo para la muestra visual de un color del catálogo:
+ * soporta bitono (`Rojo/Cristal`), degradado (`Humo Degrade`), carey y cristal.
+ */
+export function frameColorSwatch(name = "") {
+  const raw = String(name || "").trim();
+  const n = foldColor(raw);
+  if (raw.includes("/")) {
+    const [a, b] = raw.split("/").map((p) => p.trim());
+    const hexA = singleToneHex(a);
+    const hexB = singleToneHex(b);
+    return `linear-gradient(135deg, ${hexA} 50%, ${hexB} 50%)`;
+  }
+  if (n.includes("carey") || n.includes("habana")) {
+    return "radial-gradient(circle at 30% 35%, #d48c3b 0%, #6b3814 58%, #2e1506 100%)";
+  }
+  const hex = frameColorHex(raw);
+  if (n.includes("degrade") || n.includes("degradado")) {
+    return `linear-gradient(180deg, ${hex} 25%, #e2e8f0 100%)`;
+  }
+  if (n.includes("cristal") || n.includes("transparente")) {
+    return `linear-gradient(135deg, ${hex} 30%, rgba(255, 255, 255, 0.78) 100%)`;
+  }
+  return hex;
+}
+
+/**
+ * Deduplica colores reales del catálogo conservando el orden y la grafía original.
+ * @param {string[] | null | undefined} list
+ * @returns {string[]}
+ */
+export function normalizeCatalogColors(list) {
+  if (!Array.isArray(list) || list.length === 0) return [];
+  const seen = new Set();
+  const out = [];
+  for (const item of list) {
+    const label = String(item || "").trim();
+    if (!label) continue;
+    const key = foldColor(label);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push(label);
+  }
+  return out;
 }
 
 // Color con el que se muestran todas las monturas al entrar por primera vez.

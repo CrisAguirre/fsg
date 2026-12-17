@@ -3,7 +3,6 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
 import FrameColorControls from '../components/scanner/FrameColorControls.jsx';
-import { DEFAULT_FRAME_COLOR } from '../components/tryon/frameStyle.js';
 import { LENS_COLORS, lensPreset, normalizeLensStyle } from '../components/tryon/lensStyle.js';
 import { listFrames } from '../lib/api';
 import { filterAvailableFrames } from '../lib/frameStock.js';
@@ -55,13 +54,13 @@ export default function Catalogo() {
   const [publico, setPublico] = useState('todos');
   const [selectedFrame, setSelectedFrame] = useState(null);
   const [previewMode, setPreviewMode] = useState('3d');
-  const [viewerColor, setViewerColor] = useState(DEFAULT_FRAME_COLOR);
+  const [viewerColor, setViewerColor] = useState("");
   const [viewerTransparency, setViewerTransparency] = useState(0);
   const [viewerLensType, setViewerLensType] = useState('monofocal');
   const [viewerLensStyle, setViewerLensStyle] = useState(() => lensPreset('monofocal'));
 
   const resetViewerControls = () => {
-    setViewerColor(DEFAULT_FRAME_COLOR);
+    setViewerColor("");
     setViewerTransparency(0);
     setViewerLensType('monofocal');
     setViewerLensStyle(lensPreset('monofocal'));
@@ -493,6 +492,7 @@ export default function Catalogo() {
                   <FrameColorControls
                     value={viewerColor}
                     onChange={setViewerColor}
+                    catalogColors={selectedFrame?.colores_preset}
                   />
                   <div className="modal-3d-row">
                     <label className="modal-3d-range" title="Transparencia cristal de la montura (0 a 100 %)">

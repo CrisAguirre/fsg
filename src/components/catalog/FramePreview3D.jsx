@@ -3,25 +3,41 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { buildGlbGroup, loadGlb } from "../tryon/GlassesGLB.js";
 import {
-  DEFAULT_FRAME_COLOR,
   frameColorHex,
   frameMaterialProfile,
   withFrameColor,
 } from "../tryon/frameStyle.js";
+import { applySurfaceDetail } from "../tryon/surfaceTextures.js";
 import { lensPreset, mixLensColor, normalizeLensStyle } from "../tryon/lensStyle.js";
 import { addStudioLights, disposeStudioEnvironment, setupStudioEnvironment } from "../tryon/studioEnvironment.js";
 
 const INITIAL_CAM = new THREE.Vector3(0.70, 0.25, 2.95);
 
+function isHardwareOrPad(mesh, mat) {
+  const name = `${mat?.name || ""} ${mesh?.name || ""}`;
+  return /hardware|nosepad|padarm|hinge|corewire|core_.*metal|nylon/i.test(name);
+}
+
 function applyPreviewMaterials(group, frame, frameColor, transparencyPct, lensType, lensStyle) {
   if (!group || !frame) return;
-  const styledFrame = frameColor ? withFrameColor(frame, frameColor) : frame;
-  const colorHex = styledFrame?.color ? frameColorHex(styledFrame.color) : "";
+  const hasManualColor = Boolean(frameColor);
+  const styledFrame = hasManualColor ? withFrameColor(frame, frameColor) : frame;
+  const colorHex = hasManualColor ? frameColorHex(frameColor) : "";
   const profile = frameMaterialProfile(styledFrame);
   const target = colorHex ? new THREE.Color(colorHex) : null;
   const careyTinted = target ? new THREE.Color(colorHex).lerp(new THREE.Color(0xffffff), 0.72) : null;
   const pct = Math.max(0, Math.min(100, Number(transparencyPct) || 0));
   const t = pct / 100;
+
+  // Detecta si el GLB separa el armazón principal (`Frame_Primary`) de herrajes/plaquetas.
+  let hasPrimaryFrameMat = false;
+  group.traverse((o) => {
+    if (!o.isMesh || o.userData?.isLens) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    if (mats.some((m) => m && /frame_primary|frame_crystal/i.test(m.name || ""))) {
+      hasPrimaryFrameMat = true;
+    }
+  });
 
   const normLens = normalizeLensStyle(lensStyle || lensPreset(lensType), lensType);
   const lensCol = new THREE.Color(mixLensColor(normLens.color, normLens.intensity));
@@ -40,34 +56,65 @@ function applyPreviewMaterials(group, frame, frameColor, transparencyPct, lensTy
         continue;
       }
 
-      if (styledFrame?.forceTint === true) {
-        if (m.map) {
-          m.userData = { ...m.userData, baseMap: m.userData?.baseMap ?? m.map };
-          m.map = null;
+      if (hasPrimaryFrameMat && isHardwareOrPad(o, m)) {
+        continue;
+      }
+
+      // Captura única del estado nativo del GLB para poder volver a «Auto» / color principal sin degradar el modelo.
+      if (!m.userData?.nativeSnapshot) {
+        m.userData = {
+          ...m.userData,
+          nativeSnapshot: {
+            color: m.color ? m.color.clone() : null,
+            map: m.map ?? null,
+            metalness: m.metalness,
+            roughness: m.roughness,
+            clearcoat: m.clearcoat,
+            clearcoatRoughness: m.clearcoatRoughness,
+            envMapIntensity: m.envMapIntensity,
+            transparent: Boolean(m.transparent),
+            opacity: m.opacity ?? 1,
+            depthWrite: m.depthWrite !== false,
+          },
+        };
+      }
+      const snap = m.userData.nativeSnapshot;
+
+      if (!hasManualColor) {
+        if (m.color && snap.color) m.color.copy(snap.color);
+        m.map = snap.map;
+        if ("metalness" in m && !m.metalnessMap && snap.metalness != null) m.metalness = snap.metalness;
+        if ("roughness" in m && !m.roughnessMap && snap.roughness != null) m.roughness = snap.roughness;
+        if ("clearcoat" in m && snap.clearcoat != null) {
+          m.clearcoat = snap.clearcoat;
+          m.clearcoatRoughness = snap.clearcoatRoughness ?? 0.14;
         }
-      } else if (m.userData?.baseMap && !m.map) {
-        m.map = m.userData.baseMap;
+        if ("envMapIntensity" in m && snap.envMapIntensity != null) m.envMapIntensity = snap.envMapIntensity;
+      } else {
+        m.map = null;
+        applySurfaceDetail(m, profile, { forceMap: profile.finish === "carey" });
+        if (m.color && target) {
+          m.color.copy(profile.finish === "carey" && m.map && careyTinted ? careyTinted : target);
+        }
+        if ("metalness" in m && !m.metalnessMap) m.metalness = profile.metalness;
+        if ("roughness" in m && !m.roughnessMap) m.roughness = profile.roughness;
+        if ("clearcoat" in m) {
+          m.clearcoat = profile.clearcoat;
+          m.clearcoatRoughness = profile.clearcoatRoughness;
+        }
+        if ("envMapIntensity" in m) m.envMapIntensity = profile.envMapIntensity;
       }
 
-      if (m.color && target) {
-        m.color.copy(profile.finish === "carey" && m.map && careyTinted ? careyTinted : target);
-      }
-      if ("metalness" in m && !m.metalnessMap) m.metalness = profile.metalness;
-      if ("roughness" in m && !m.roughnessMap) m.roughness = profile.roughness;
-      if ("clearcoat" in m) {
-        m.clearcoat = profile.clearcoat;
-        m.clearcoatRoughness = profile.clearcoatRoughness;
-      }
-      if ("envMapIntensity" in m) m.envMapIntensity = profile.envMapIntensity;
-
-      const baseCrystal = Boolean(m.userData?.nativeCrystal);
-      const baseOp = baseCrystal
-        ? (m.userData.nativeOpacity ?? 0.42)
-        : (profile.opacity ?? 1);
-      const baseTrans = baseCrystal || profile.opacity != null;
-      const baseRough = baseCrystal ? 0.05 : profile.roughness;
-      const baseCoat = baseCrystal ? 0.96 : profile.clearcoat;
-      const baseCoatRough = baseCrystal ? 0.05 : profile.clearcoatRoughness;
+      const baseCrystal = hasManualColor
+        ? profile.finish === "transparent"
+        : Boolean(m.userData?.nativeCrystal || snap.transparent);
+      const baseOp = hasManualColor
+        ? (profile.opacity ?? 1)
+        : (m.userData?.nativeCrystal ? (m.userData.nativeOpacity ?? snap.opacity) : snap.opacity);
+      const baseTrans = baseCrystal || baseOp < 0.99;
+      const baseRough = baseCrystal ? 0.06 : (hasManualColor ? profile.roughness : (snap.roughness ?? profile.roughness));
+      const baseCoat = baseCrystal ? 0.96 : (hasManualColor ? profile.clearcoat : (snap.clearcoat ?? profile.clearcoat));
+      const baseCoatRough = baseCrystal ? 0.05 : (hasManualColor ? profile.clearcoatRoughness : (snap.clearcoatRoughness ?? profile.clearcoatRoughness));
 
       if (t <= 0.001) {
         if ("transmission" in m && baseCrystal) m.transmission = 0;
@@ -114,7 +161,7 @@ function applyPreviewMaterials(group, frame, frameColor, transparencyPct, lensTy
  */
 export default function FramePreview3D({
   frame,
-  frameColor = DEFAULT_FRAME_COLOR,
+  frameColor = "",
   transparency = 0,
   lensType = "monofocal",
   lensStyle = null,

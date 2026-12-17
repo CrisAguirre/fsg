@@ -163,9 +163,14 @@ test("monturas, prueba física y escaneo con montura cierran el flujo", async ({
   await expect(strip).not.toContainText("Solar Redondo");
   await expect(page.locator(".scanner__trydetail")).toContainText("Aurora Rectangular");
 
-  // Todas las monturas arrancan en negro; «Auto» queda disponible para volver
-  // al color original del catálogo.
+  // Las monturas arrancan en su color principal real del catálogo (nativo V3);
+  // «Colores del catálogo» muestra sus variaciones reales aparte de «Otros colores».
   const colors = page.getByRole("group", { name: "Color de la montura" });
+  const catalogColors = colors.getByRole("group", { name: "Colores del catálogo" });
+  await expect(catalogColors).toBeVisible();
+  await expect(catalogColors.getByRole("button", { name: "Negro/Cristal" })).toHaveAttribute("aria-pressed", "true");
+  await expect(colors.getByRole("button", { name: "Auto" })).toHaveAttribute("aria-pressed", "true");
+  await colors.getByRole("button", { name: "Color Negro" }).click();
   await expect(colors.getByRole("button", { name: "Color Negro" })).toHaveAttribute("aria-pressed", "true");
   await expect(colors.getByRole("button", { name: "Auto" })).toHaveAttribute("aria-pressed", "false");
 

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   STOCK_CATALOG_URL,
   STOCK_MANIFEST_URL,
+  enrichFramesWithStock,
   loadStockCatalog,
   loadStockManifest,
   mergeCatalogFrames,
@@ -95,6 +96,16 @@ describe("mergeCatalogFrames", () => {
     const merged = mergeCatalogFrames(official, stock);
     expect(merged.map((f) => f.id)).toEqual(["F53", "dluxo-dl21001"]);
     expect(mergeCatalogFrames(null, null)).toEqual([]);
+  });
+});
+
+describe("enrichFramesWithStock", () => {
+  it("inyecta colores_preset y metadatos del stock sin añadir monturas nuevas", () => {
+    const backend = [{ id: "dluxo-dl21001", modelo: "dluxo-dl21001", nombre: "Dluxo DL-21001" }];
+    const stock = [stockFrameFromEntry(ENTRY), stockFrameFromEntry({ ...ENTRY, slug: "otra" })];
+    const enriched = enrichFramesWithStock(backend, stock);
+    expect(enriched).toHaveLength(1);
+    expect(enriched[0].colores_preset).toEqual(["Negro", "Cristal"]);
   });
 });
 

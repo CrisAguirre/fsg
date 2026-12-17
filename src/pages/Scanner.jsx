@@ -18,6 +18,7 @@ import { normalizeImageFile } from "../lib/imageUtils.js";
 import { calibrateSelfieMetrics, selectCompatibleRecs } from "../lib/selfieCalibration.js";
 import { lensCompatibility } from "../lib/lensCompatibility.js";
 import { loadFramesWithModels } from "../lib/glbModels.js";
+import { enrichFramesWithStock, loadStockCatalog, stockFramesFromCatalog } from "../lib/stockCatalog.js";
 import { useReportTryOn } from "../hooks/useReportTryOn.js";
 import TryOnDetail from "../components/scanner/TryOnDetail.jsx";
 import RecommendationCard from "../components/scanner/RecommendationCard.jsx";
@@ -32,7 +33,7 @@ import ScanReport from "../components/scanner/ScanReport.jsx";
 import StepGallery from "../components/scanner/StepGallery.jsx";
 import TryOnStudio from "../components/scanner/TryOnStudio.jsx";
 import { lensPreset, normalizeLensStyle } from "../components/tryon/lensStyle.js";
-import { DEFAULT_FRAME_COLOR, withFrameColor } from "../components/tryon/frameStyle.js";
+import { withFrameColor } from "../components/tryon/frameStyle.js";
 import { useConnectionQuality } from "../hooks/useConnectionQuality.js";
 import { useLiveCameraTryOn } from "../hooks/useLiveCameraTryOn.js";
 import { usePhotoTryOn } from "../hooks/usePhotoTryOn.js";
@@ -114,9 +115,8 @@ export default function Scanner() {
   // Modelo 3D forzado desde el selector del probador: { id, forma } | null.
   // null = usa el modelo que le toca a la montura (rotación automática).
   const [tryModel, setTryModel] = useState(null);
-  // Vista inicial en negro para todas las monturas. «Auto» recupera el color
-  // original del catálogo cuando el usuario lo pide.
-  const [tryFrameColor, setTryFrameColor] = useState(DEFAULT_FRAME_COLOR);
+  // "" = color principal original del catálogo (V3 nativo).
+  const [tryFrameColor, setTryFrameColor] = useState("");
   const [liveOn, setLiveOn] = useState(false);
 
   const [prevInitialFrame, setPrevInitialFrame] = useState(initialFrame);
@@ -160,7 +160,7 @@ export default function Scanner() {
     setTryOffsetY(0);
     setTryTilt(0);
     setTryYaw(0);
-    setTryFrameColor(DEFAULT_FRAME_COLOR);
+    setTryFrameColor("");
     setTryModel(null);
   }
 
@@ -290,9 +290,15 @@ export default function Scanner() {
     let alive = true;
 
     const applyFrames = async (list) => {
-      // Solo las 22 monturas con GLB propio (una por modelo de la carpeta glb).
+      // Solo las monturas con stock real y GLB disponible; se enriquecen con
+      // `colores_preset` y metadatos del catálogo de R2.
       const canonical = canonicalizeFrames(filterAvailableFrames(list));
-      const enriched = await loadFramesWithModels(canonical);
+      const [enrichedModels, stockRaw] = await Promise.all([
+        loadFramesWithModels(canonical),
+        loadStockCatalog().catch(() => null),
+      ]);
+      const stockList = stockFramesFromCatalog(stockRaw);
+      const enriched = enrichFramesWithStock(enrichedModels, stockList);
       if (!alive) return;
       setFrames(enriched);
       const wanted = initialFrameRef.current || "F01";
@@ -1050,6 +1056,7 @@ export default function Scanner() {
                   <FrameColorControls
                     value={tryFrameColor}
                     onChange={setTryFrameColor}
+                    catalogColors={tryFrame?.colores_preset}
                     disabled={!tryOn}
                   />
                 </>
@@ -1103,6 +1110,7 @@ export default function Scanner() {
                   <FrameColorControls
                     value={tryFrameColor}
                     onChange={setTryFrameColor}
+                    catalogColors={tryFrame?.colores_preset}
                     disabled={!tryOn}
                   />
                   {photoWarn && <p className="scanner__warning">⚠ {photoWarn}</p>}

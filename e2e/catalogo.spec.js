@@ -46,6 +46,15 @@ test("el modal es un diálogo y se cierra con Escape", async ({ page }) => {
   await expect(dialog).toHaveAttribute("aria-modal", "true");
   await expect(dialog.getByRole("heading", { level: 2 })).toHaveText(/Aurora Rectangular/i);
 
+  // Muestra aparte los colores reales traídos del catálogo del cliente frente a la paleta libre.
+  const catalogColorsGroup = dialog.getByRole("group", { name: "Colores del catálogo" });
+  await expect(catalogColorsGroup).toBeVisible();
+  await expect(catalogColorsGroup.getByRole("button", { name: "Negro/Cristal" })).toBeVisible();
+  await expect(catalogColorsGroup.getByRole("button", { name: "Negro/Rojo" })).toBeVisible();
+  await catalogColorsGroup.getByRole("button", { name: "Negro/Rojo" }).click();
+  await expect(catalogColorsGroup.getByRole("button", { name: "Negro/Rojo" })).toHaveAttribute("aria-pressed", "true");
+  await expect(dialog.getByRole("group", { name: "Otros colores" })).toBeVisible();
+
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 });

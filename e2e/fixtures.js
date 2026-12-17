@@ -19,6 +19,7 @@ export const FRAMES = [
     patilla_mm: 140,
     material: "Acetato",
     color: "Negro",
+    colores_preset: ["Negro/Cristal", "Negro Mate", "Negro/Rojo", "Azul/Cristal"],
     imagen_url: "",
   },
   {

@@ -184,7 +184,13 @@ Definición de terminado:
 - [ ] Documentación actualizada.
 - [ ] Sin fotos ni claves reales en el diff.
 
-## 4. Estado verificado (2026-12-16)
+## 4. Estado verificado (2026-12-17)
+
+- **Lote 12 cerrado y publicado con Pipeline 3D V2 (2026-12-17):**
+  - **Entrada (`../Stock GPV/`):** `206` PNG en `6` grupos → **3 colecciones / 4 grupos únicos** (`DYD Retro Acero/Rimless`, `Tacna`, `DYD Retro TR-90 + Acero`, `Ferrat`), **176 modelos únicos** (`124` nuevos + `52` actualizados sobre lotes previos sin duplicados). Se omitieron 2 grupos duplicados exactos (`G03/G04→G02`) y 4 variantes de color internas repetidas (`95877` en `G01`; `81572`, `95968`, `95969` en `G05`, plegadas a `colores_preset`).
+  - **Producción V2 (`build_stock_v2.py` + `render_previews_v2.mjs`):** `build_stock_v2.py` amplió la paleta metálica para reconocer `rosa` pastel (`#c89282`), `platead` (`#adb4be`), `lila`/`morad` (`#9d84b8`) y `carey` metálico (`#6b4a34`); `176/176` GLB + `.blend` generados en `17 s` (`0` errores) y `176/176` previews **`900×600` PBR** en `2m 08s` con **`FIT_SUMMARY total=176 con_protrusion=0`** (`kMedian` 1.000–1.006 en modelos con aro; 19 `rimless` al aire con `over=0`).
+  - **Catálogo acumulado:** **`1 354` modelos únicos** (`0` duplicados, `0` GLB faltantes, `0` previews faltantes, `0` contornos inválidos, `1 354/1 354` previews en `900×600`, peso total `87.7 MB`, máx. `78.5 KB`). Formas: `cat-eye` 545, `rectangular` 489, `cuadrado` 147, `redondo` 117, `aviador` 36, `hexagonal` 17, `wayfarer` 2, `oval` 1. Arquitecturas: `acetate_full` 628, `metal_full_wire` 376, `tr90_metal_temples` 157, `metal_semi_rimless` 97, `rimless` 38, `clubmaster` 29, `tr90_metal_bridge` 29. Tallas: S 35, M 591, L 728.
+  - **Publicación Cloudflare R2 + Backend:** `2708/2708` archivos (`1 354` GLB + `1 354` previews) + `stock_manifest.json` (`1 354`) + `stock_catalog.json` (`1 354`) subidos a `gpv26` en `128.4 s` (`0` fallos), verificados en vivo; `Glassescanner-backend/app/data/stock_frames.json` actualizado a **`1 353` monturas** (`675.3 KB`; `1 417` totales en `GET /frames` con las 64 seed), `pytest` **69/69**, `ruff` 0.
 
 - **Lote 11 cerrado y publicado con Pipeline 3D V2 (2026-12-16):**
   - **Entrada (`../Stock GPV/`):** `366` PNG en `16` grupos → **11 colecciones únicas** (`14` sublíneas contando sub-series de `DYD Retro`), **236 modelos únicos** (`209` nuevos + `27` actualizados sobre lotes previos sin duplicados). Se omitieron 5 grupos duplicados/subconjunto exacto (`G07/G08→G06`, `G09/G10→G05`, `G12→G02`) y variantes de color (`-D` en `Diamond`, plegadas a `colores_preset`).
@@ -1299,10 +1305,11 @@ no sale aunque el contrato esté claro.
 licencia dudosa): no inventar datos; detenerse y reportar el bloqueo con la
 evidencia de la herramienta o del error.
 
-### 7.8 Pipeline de producción por lotes (Stock real GPV · Etapa actual: Lote 11 cerrado)
+### 7.8 Pipeline de producción por lotes (Stock real GPV · Etapa actual: Lote 12 cerrado)
 
-- **Estado actual (2026-12-16):**
-  - **Lotes 1 a 11 completados con Pipeline V2 (estándar `TG 629 Pasta`).** El **Lote 11** generó **236 modelos únicos** en **11 colecciones únicas** a partir de **366 PNG en 16 grupos** (`209` nuevos + `27` actualizados; omitidos 5 grupos duplicados/subconjunto exacto `G07/G08→G06`, `G09/G10→G05`, `G12→G02` y variantes de color `-D` en `Diamond`). El catálogo acumulado suma **`1 230` modelos únicos** en `../output/stock_catalog.json` (`0` duplicados, `0` GLB/previews/contornos faltantes, `1 230/1 230` previews `900×600` PBR, `79.6 MB` totales, máx. `78.5 KB`, `0` protrusión en la verificación 1 a 1), publicados en R2 (`2460/2460`, 0 fallos) y sincronizados en `../Glassescanner-backend/app/data/stock_frames.json` (`1 229` monturas + `F53` = `1 230`).
+- **Estado actual (2026-12-17):**
+  - **Lotes 1 a 12 completados con Pipeline V2 (estándar `TG 629 Pasta`).** El **Lote 12** generó **176 modelos únicos** en **3 colecciones / 4 grupos únicos** a partir de **206 PNG en 6 grupos** (`124` nuevos + `52` actualizados; omitidos 2 grupos duplicados exactos `G03/G04→G02` y 4 variantes de color internas `95877`, `81572`, `95968`, `95969`). El catálogo acumulado suma **`1 354` modelos únicos** en `../output/stock_catalog.json` (`0` duplicados, `0` GLB/previews/contornos faltantes, `1 354/1 354` previews `900×600` PBR, `87.7 MB` totales, máx. `78.5 KB`, `0` protrusión en la verificación 1 a 1), publicados en R2 (`2708/2708`, 0 fallos) y sincronizados en `../Glassescanner-backend/app/data/stock_frames.json` (`1 353` monturas + `F53` = `1 354`).
+  - **Lote 11 (2026-12-16):** **236 modelos únicos** en **11 colecciones únicas** a partir de **366 PNG en 16 grupos** (`209` nuevos + `27` actualizados; acumulado `1 230`).
   - **Lote 10 (2026-12-16):** **180 modelos únicos** en **21 colecciones únicas** a partir de **322 PNG en 28 grupos** (`141` nuevos + `39` actualizados; acumulado `1 021`).
   - **Lote 9 (2026-12-16):** **201 modelos únicos** en **24 colecciones únicas** a partir de **277 PNG en 30 grupos** (`171` nuevos + `30` actualizados; acumulado `880`).
 - **Histórico Lote 8 (2026-12-14):**
@@ -1345,10 +1352,10 @@ fuente). El historial de cambios vive en §4; la hoja de ruta, en §5.
 - **Alcance del catálogo de la app:** 24 monturas en `manifest.json` (8 formas),
   con 23 deshabilitadas en `lib/frameStock.js`; la única activa hoy es `F53`
   (`tg-629-pasta`). Los lentes los genera la app (no vienen horneados).
-- **Stock real del cliente:** 1 230 modelos en `../output/stock_catalog.json`
-  (fuera del repo y sin mapeo `Fxx`, Lotes 1–11 en Pipeline V2). Se publican en Cloudflare
-  R2 (`1 230` GLB `24–78 KB` + `1 230` previews `900×600` PBR) y se muestran en `/catalogo` con visor 3D mediante `src/lib/stockCatalog.js`;
-  el backend sirve 1 229 de ellos (todos menos `tg-629-pasta`, que ya es F53) en
+- **Stock real del cliente:** 1 354 modelos en `../output/stock_catalog.json`
+  (fuera del repo y sin mapeo `Fxx`, Lotes 1–12 en Pipeline V2). Se publican en Cloudflare
+  R2 (`1 354` GLB `24–78 KB` + `1 354` previews `900×600` PBR) y se muestran en `/catalogo` con visor 3D mediante `src/lib/stockCatalog.js`;
+  el backend sirve 1 353 de ellos (todos menos `tg-629-pasta`, que ya es F53) en
   `GET /frames` y `POST /recommend`, por lo que el probador del escáner y las
   recomendaciones también los usan.
 

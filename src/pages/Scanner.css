@@ -33,6 +33,7 @@
 .scanner__panel { padding: 1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; min-width: 0; }
 .scanner__video, .scanner__preview { width: 100%; max-height: 420px; object-fit: contain; border-radius: 12px; background: #000; }
 .scanner__camwrap { position: relative; min-height: 240px; border-radius: 12px; }
+.scanner__camwrap--live { min-height: 0; }
 /* El video manda el alto (sin recorte): los overlays calcan su caja exacta */
 .scanner__camwrap .scanner__video { max-height: none; display: block; }
 .scanner__overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -170,13 +171,15 @@
     position: relative;
     width: 100%;
   }
-  .scanner__zoomwrap {
+  .scanner__zoomwrap,
+  .scanner__camwrap--live {
     width: fit-content;
     max-width: 100%;
     max-height: min(68svh, 560px);
     margin-inline: auto;
   }
-  .scanner__zoomwrap .scanner__preview {
+  .scanner__zoomwrap .scanner__preview,
+  .scanner__camwrap--live .scanner__video {
     display: block;
     width: auto;
     max-width: 100%;
@@ -572,20 +575,22 @@ button.lente-tag:hover { filter: brightness(1.25); }
   .report-toolbar__actions .btn { flex: 1 1 auto; }
 }
 
-/* En escritorio la foto se limita por alto para ver el rostro completo junto a
-   la montura en lugar de ocupar todo el ancho del panel. */
+/* En escritorio la foto y la cámara en vivo se limitan por alto para ver el
+   rostro completo junto a la montura y el HUD flotante sin hacer scroll. */
 @media (min-width: 641px) {
-  .scanner__zoomwrap {
+  .scanner__zoomwrap,
+  .scanner__camwrap--live {
     width: fit-content;
     max-width: 100%;
-    max-height: min(72vh, 760px);
+    max-height: min(56vh, 580px);
     margin-inline: auto;
   }
-  .scanner__zoomwrap .scanner__preview {
+  .scanner__zoomwrap .scanner__preview,
+  .scanner__camwrap--live .scanner__video {
     display: block;
     width: auto;
     max-width: 100%;
-    max-height: min(72vh, 760px);
+    max-height: min(56vh, 580px);
     margin-inline: auto;
   }
 }

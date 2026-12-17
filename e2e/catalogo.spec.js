@@ -12,6 +12,18 @@ test("el catálogo pinta las monturas y asocia los filtros con su label", async 
   await expect(page.getByRole("heading", { name: /Solar Redondo/i })).toBeVisible();
   // F27 no tiene stock físico: frameStock.js la oculta del catálogo público.
   await expect(page.getByRole("heading", { name: /Oval Clásico Metal/i })).toHaveCount(0);
+  // Los modelos Demo iniciales no se mezclan con el inventario comercial por defecto,
+  // sino que se consultan bajo la pestaña «Demo».
+  await expect(page.getByRole("heading", { name: /Clásico Rectangular Demo/i })).toHaveCount(0);
+
+  const demoTab = page.getByRole("tab", { name: /Demo/i });
+  await expect(demoTab).toBeVisible();
+  await demoTab.click();
+  await expect(page.getByRole("heading", { name: /Clásico Rectangular Demo/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Aurora Rectangular/i })).toHaveCount(0);
+
+  await page.getByRole("tab", { name: /Todo el inventario/i }).click();
+  await expect(page.getByRole("heading", { name: /Aurora Rectangular/i })).toBeVisible();
 
   // getByLabel solo resuelve si el <label> apunta al <select>.
   for (const label of ["Colección / Marca", "Material", "Color / Acabado", "Talla", "Público"]) {

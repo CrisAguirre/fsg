@@ -5,7 +5,7 @@ import Footer from '../components/layout/Footer';
 import FrameColorControls from '../components/scanner/FrameColorControls.jsx';
 import { LENS_COLORS, lensPreset, normalizeLensStyle } from '../components/tryon/lensStyle.js';
 import { listFrames } from '../lib/api';
-import { filterAvailableFrames } from '../lib/frameStock.js';
+import { filterCatalogAvailableFrames, isDemoFrame } from '../lib/frameStock.js';
 import { canonicalizeFrames } from '../lib/canonicalFrames.js';
 import { loadStockCatalog, mergeCatalogFrames, stockFramesFromCatalog } from '../lib/stockCatalog.js';
 import {
@@ -85,7 +85,7 @@ export default function Catalogo() {
   useEffect(() => {
     let active = true;
     const officialReq = listFrames()
-      .then((data) => canonicalizeFrames(filterAvailableFrames(data || [])))
+      .then((data) => canonicalizeFrames(filterCatalogAvailableFrames(data || [])))
       .catch(() => null);
     const stockReq = loadStockCatalog().then((data) => stockFramesFromCatalog(data));
     Promise.all([officialReq, stockReq]).then(([official, stock]) => {
@@ -99,13 +99,25 @@ export default function Catalogo() {
     return () => { active = false; };
   }, []);
 
+  const commercialFrames = useMemo(() => frames.filter((f) => !isDemoFrame(f)), [frames]);
+  const demoFrames = useMemo(() => frames.filter(isDemoFrame), [frames]);
+  const activePool = linea === 'demo' ? demoFrames : commercialFrames;
+
   const lineCounts = useMemo(() => countByProductLine(frames), [frames]);
-  const shapeCounts = useMemo(() => countByShape(frames), [frames]);
-  const collectionOptions = useMemo(() => buildCollectionOptions(frames), [frames]);
+  const shapeCounts = useMemo(() => countByShape(activePool), [activePool]);
+  const collectionOptions = useMemo(() => buildCollectionOptions(activePool), [activePool]);
   const availableShapes = useMemo(
     () => FORMAS_CATALOGO.filter((s) => s.id === 'todas' || (shapeCounts[s.id] || 0) > 0),
     [shapeCounts],
   );
+
+  const handleSelectLinea = (nextLinea) => {
+    if ((nextLinea === 'demo') !== (linea === 'demo')) {
+      setForma('todas');
+      setColeccion('todas');
+    }
+    setLinea(nextLinea);
+  };
 
   const filteredFrames = useMemo(
     () =>
@@ -170,7 +182,7 @@ export default function Catalogo() {
         <section className="catalogo-hero">
           <div className="catalogo-hero__badge glass">
             <span className="dot-pulse"></span>
-            Stock Oficial · {loading ? "…" : `${frames.length} Modelos Disponibles`}
+            Stock Oficial · {loading ? "…" : `${commercialFrames.length} Modelos Disponibles${demoFrames.length ? ` · ${demoFrames.length} Demo` : ""}`}
           </div>
           <h1 className="catalogo-hero__title">
             Catálogo de <span className="text-gradient">Monturas y Lentes</span>
@@ -199,7 +211,7 @@ export default function Catalogo() {
             </div>
 
             <div className="catalogo-count-badge">
-              Mostrando <b>{filteredFrames.length}</b> de {frames.length} monturas
+              Mostrando <b>{filteredFrames.length}</b> de {activePool.length} {linea === 'demo' ? 'monturas demo' : 'monturas'}
             </div>
           </div>
 
@@ -213,8 +225,8 @@ export default function Catalogo() {
                   type="button"
                   role="tab"
                   aria-selected={linea === item.id}
-                  className={`line-tab-btn ${linea === item.id ? 'active' : ''}`}
-                  onClick={() => setLinea(item.id)}
+                  className={`line-tab-btn ${item.id === 'demo' ? 'line-tab-btn--demo ' : ''}${linea === item.id ? 'active' : ''}`}
+                  onClick={() => handleSelectLinea(item.id)}
                 >
                   <span>{item.label}</span>
                   <span className="tab-count">{lineCounts[item.id] || 0}</span>
@@ -325,8 +337,8 @@ export default function Catalogo() {
                     <span className="badge-shape">{f.forma}</span>
                     <span className="badge-brand">{normalizeCollectionName(f)}</span>
                   </div>
-                  <span className="badge-tier tier--medio">
-                    {isKidsFrame(f) ? 'Infantil' : getArchLabel(f)}
+                  <span className={`badge-tier ${isDemoFrame(f) ? 'tier--demo' : 'tier--medio'}`}>
+                    {isDemoFrame(f) ? 'Demo' : isKidsFrame(f) ? 'Infantil' : getArchLabel(f)}
                   </span>
                 </div>
 
@@ -389,17 +401,19 @@ export default function Catalogo() {
 
                 <div className="catalogo-card__footer">
                   <button
-                    className="btn btn--glass btn--sm"
+                    className={`btn ${isDemoFrame(f) ? 'btn--primary' : 'btn--glass'} btn--sm`}
                     onClick={() => openFrameModal(f)}
                   >
-                    Detalles
+                    {isDemoFrame(f) ? 'Detalles / Visor 3D' : 'Detalles'}
                   </button>
-                  <button
-                    className="btn btn--primary btn--sm"
-                    onClick={() => handleProbar(f.id)}
-                  >
-                    Probar con Escáner ⚡
-                  </button>
+                  {!isDemoFrame(f) && (
+                    <button
+                      className="btn btn--primary btn--sm"
+                      onClick={() => handleProbar(f.id)}
+                    >
+                      Probar con Escáner ⚡
+                    </button>
+                  )}
                 </div>
               </article>
             ))}
@@ -633,12 +647,22 @@ export default function Catalogo() {
               )}
 
               <div className="modal-actions">
-                <button
-                  className="btn btn--primary"
-                  onClick={() => handleProbar(selectedFrame.id)}
-                >
-                  Probar este modelo en mi rostro con el Escáner 3D
-                </button>
+                {isDemoFrame(selectedFrame) ? (
+                  <button
+                    type="button"
+                    className="btn btn--glass"
+                    onClick={() => setSelectedFrame(null)}
+                  >
+                    Modelo Demo de demostración · Cerrar visor
+                  </button>
+                ) : (
+                  <button
+                    className="btn btn--primary"
+                    onClick={() => handleProbar(selectedFrame.id)}
+                  >
+                    Probar este modelo en mi rostro con el Escáner 3D
+                  </button>
+                )}
               </div>
             </div>
           </div>

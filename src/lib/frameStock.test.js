@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  DEMO_FRAME_IDS,
   FRAMES_WITHOUT_STOCK,
   filterAvailableFrames,
   filterAvailableRecs,
+  filterCatalogAvailableFrames,
   filterRecsForFrames,
+  isDemoFrame,
   isFrameAvailable,
   isFrameIdAvailable,
 } from "./frameStock.js";
@@ -50,5 +53,19 @@ describe("frameStock", () => {
     const frames = [{ id: "F01" }];
     expect(filterRecsForFrames(recs, frames)).toEqual([{ frame_id: "F01" }]);
     expect(filterRecsForFrames(recs, null)).toEqual([]);
+  });
+
+  it("conserva los 23 modelos iniciales con marca demo para el catálogo y sigue ocultando F27", () => {
+    expect(DEMO_FRAME_IDS.size).toBe(23);
+    expect(DEMO_FRAME_IDS.has("F53")).toBe(false);
+    expect(DEMO_FRAME_IDS.has("F27")).toBe(false);
+    const out = filterCatalogAvailableFrames([
+      { id: "F01", nombre: "Rect Demo" },
+      { id: "F27", nombre: "Sin Stock" },
+      { id: "F53", nombre: "TG 629 Pasta" },
+    ]);
+    expect(out.map((f) => f.id)).toEqual(["F01", "F53"]);
+    expect(isDemoFrame(out[0])).toBe(true);
+    expect(isDemoFrame(out[1])).toBe(false);
   });
 });

@@ -1,4 +1,6 @@
-// Clasificación y filtrado del catálogo basado en el inventario real GPV.
+// Clasificación y filtrado del catálogo basado en el inventario real GPV
+// (más el filtro dedicado «Demo» con los 23 modelos iniciales anteriores a F53).
+import { isDemoFrame } from "./frameStock.js";
 
 const fold = (value) =>
   String(value || "")
@@ -17,6 +19,7 @@ export const PRODUCT_LINES = [
   { id: "clubmaster", label: "Clubmaster" },
   { id: "al_aire", label: "Al aire (3 piezas)" },
   { id: "infantil", label: "Infantil y Juvenil" },
+  { id: "demo", label: "Demo" },
 ];
 
 export const FORMAS_CATALOGO = [
@@ -29,6 +32,7 @@ export const FORMAS_CATALOGO = [
   { id: "hexagonal", label: "Hexagonal" },
   { id: "wayfarer", label: "Wayfarer" },
   { id: "oval", label: "Oval" },
+  { id: "rimless", label: "Rimless" },
 ];
 
 export const MATERIALES_CATALOGO = [
@@ -113,6 +117,9 @@ export function getArchLabel(frame) {
 }
 
 export function matchesProductLine(frame, lineId) {
+  const demo = isDemoFrame(frame);
+  if (lineId === "demo") return demo;
+  if (demo) return false;
   if (!lineId || lineId === "todas") return true;
   const arch = getFrameArch(frame);
   switch (lineId) {
@@ -163,9 +170,7 @@ export function buildCollectionOptions(frames) {
 export function countByProductLine(frames) {
   const out = {};
   for (const line of PRODUCT_LINES) {
-    out[line.id] = line.id === "todas"
-      ? frames.length
-      : frames.filter((f) => matchesProductLine(f, line.id)).length;
+    out[line.id] = frames.filter((f) => matchesProductLine(f, line.id)).length;
   }
   return out;
 }

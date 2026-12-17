@@ -112,4 +112,37 @@ describe("catalogFilters", () => {
     expect(filterCatalogFrames(SAMPLE, { publico: "infantil", talla: "S" }).map((f) => f.id)).toEqual(["priss-kids-pk8804"]);
     expect(filterCatalogFrames(SAMPLE, { search: "clubmaster" }).map((f) => f.id)).toEqual(["bell-tr3001"]);
   });
+
+  it("aísla los modelos iniciales bajo el filtro Demo sin mezclarlos con el inventario comercial", () => {
+    const withDemo = [
+      ...SAMPLE,
+      {
+        id: "F01",
+        demo: true,
+        nombre: "Rectangular Ejecutivo",
+        marca: "OptiVision",
+        forma: "rectangular",
+        material: "acetato",
+        color: "negro",
+        talla: "M",
+      },
+      {
+        id: "F57",
+        demo: true,
+        nombre: "Rimless Minimalista",
+        marca: "OptiVision",
+        forma: "rimless",
+        material: "metal",
+        color: "plata",
+        talla: "M",
+      },
+    ];
+    const lines = countByProductLine(withDemo);
+    expect(lines.todas).toBe(5);
+    expect(lines.demo).toBe(2);
+    expect(lines.al_aire).toBe(1);
+    expect(filterCatalogFrames(withDemo, { linea: "todas" }).some((f) => f.id === "F01")).toBe(false);
+    expect(filterCatalogFrames(withDemo, { linea: "demo" }).map((f) => f.id)).toEqual(["F01", "F57"]);
+    expect(filterCatalogFrames(withDemo, { linea: "demo", forma: "rimless" }).map((f) => f.id)).toEqual(["F57"]);
+  });
 });

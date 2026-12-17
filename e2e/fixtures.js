@@ -62,6 +62,25 @@ export const FRAMES = [
     color: "Dorado",
     imagen_url: "",
   },
+  {
+    id: "F01",
+    nombre: "Clásico Rectangular Demo",
+    forma: "rectangular",
+    marca: "OptiVision",
+    genero: "unisex",
+    estilo: "formal",
+    talla: "M",
+    precio_rango: "medio",
+    tipo_lente: ["monofocal", "progresivo"],
+    ancho_total_mm: 138,
+    A_mm: 52,
+    B_mm: 36,
+    D_mm: 18,
+    patilla_mm: 140,
+    material: "acetato",
+    color: "negro",
+    imagen_url: "",
+  },
 ];
 
 /** Mockea los endpoints que consume el front en las páginas bajo prueba. */

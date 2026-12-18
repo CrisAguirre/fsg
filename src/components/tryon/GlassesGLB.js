@@ -5,7 +5,7 @@
 // pueda aplicarle la pose de la cabeza sin perder la normalización interna.
 import * as THREE from "three";
 import { clone as cloneWithSkeleton } from "three/addons/utils/SkeletonUtils.js";
-import { frameColorHex, frameMaterialProfile, isDarkColor, lensKind, LENS_KIND } from "./frameStyle.js";
+import { frameColorHex, frameMaterialProfile, isDarkColor, lensKind, LENS_KIND, secondaryMetalAccentHex } from "./frameStyle.js";
 import { lensPreset, mixLensColor } from "./lensStyle.js";
 import { applySurfaceDetail } from "./surfaceTextures.js";
 import { setupStudioEnvironment, disposeStudioEnvironment, addStudioLights } from "./studioEnvironment.js";
@@ -530,28 +530,188 @@ function fitContourToRimOpening(pts, frontVerts) {
 }
 
 /**
- * Lente recreado por la app: el GLB ya no trae cristal. Dos mallas ajustadas al
- * aro y curvatura frontal real del modelo con el color/intensidad/opacidad que
- * luego actualiza `Frame3D.setLensStyle`.
+ * Calibra las propiedades ópticas físicas (reflejo de estudio, recubrimiento
+ * antirreflejo AR/Crizal o brillo polarizado) sobre un material de cristal.
+ * Compartida por `GlassesGLB`, `Frame3D` y `FramePreview3D` para que todos los
+ * escenarios y sliders en tiempo real conserven presencia de vidrio real.
+ */
+export function applyOpticalLensMaterial(material, color, opacity, tint = "monofocal") {
+  if (!material) return material;
+  const op = Math.max(0.02, Math.min(0.95, Number(opacity) || 0.16));
+  const kind = lensKind(tint);
+  const isBlue = kind === LENS_KIND.BLUE;
+  const isSun = kind === LENS_KIND.SUN || op >= 0.52;
+  const isMedium = !isSun && op > 0.28;
+
+  if (material.color && color != null) {
+    if (color instanceof THREE.Color) material.color.copy(color);
+    else material.color.set(color);
+  }
+  material.transparent = true;
+  material.premultipliedAlpha = false;
+  material.opacity = op;
+  material.depthWrite = false;
+  material.side = THREE.DoubleSide;
+  material.roughness = isSun ? 0.02 : 0.012;
+  material.metalness = 0;
+
+  if (material.isMeshPhysicalMaterial) {
+    material.clearcoat = 1;
+    material.clearcoatRoughness = 0.015;
+    material.ior = 1.56;
+    material.specularIntensity = 1;
+    material.sheen = 0;
+    if (isSun) {
+      material.envMapIntensity = 2.65;
+      material.iridescence = 0.16;
+      material.iridescenceIOR = 1.34;
+      material.iridescenceThicknessRange = [240, 380];
+      material.specularColor = new THREE.Color(0xffffff);
+    } else if (isBlue) {
+      material.envMapIntensity = 2.15;
+      material.iridescence = 0.62;
+      material.iridescenceIOR = 1.33;
+      material.iridescenceThicknessRange = [150, 260];
+      material.specularColor = new THREE.Color(0xd4e6ff);
+    } else if (isMedium) {
+      material.envMapIntensity = 2.35;
+      material.iridescence = 0.28;
+      material.iridescenceIOR = 1.32;
+      material.iridescenceThicknessRange = [210, 340];
+      material.specularColor = new THREE.Color(0xf4f9ff);
+    } else {
+      // Cristal óptico nítido sobre los ojos (sin velo blanco) + reflejo curvo AR sutil.
+      material.envMapIntensity = 2.05;
+      material.iridescence = 0.56;
+      material.iridescenceIOR = 1.31;
+      material.iridescenceThicknessRange = [220, 340];
+      material.specularColor = new THREE.Color(0xdffef2);
+    }
+  }
+  material.needsUpdate = true;
+  return material;
+}
+
+/**
+ * Construye una malla de lente óptico tipo menisco (curvatura base esférica
+ * suave ~5 dioptrías) subdividida en anillos concéntricos desde el centroide
+ * hasta el contorno exacto del aro. El borde exterior conserva Δz = 0 exacto
+ * sobre `zAt(x, y)` para mantener el sellado 1:1 con el aro sin huecos ni
+ * protrusiones, mientras las normales curvas capturan el barrido real de la luz.
+ *
+ * @param {[number, number][]} rawPts
+ * @param {(x: number, y: number) => number} zAt
+ * @param {number} targetWidth
+ */
+function buildMeniscusLensGeometry(rawPts, zAt, targetWidth) {
+  const clean = [];
+  for (const p of rawPts) {
+    if (!p || !Number.isFinite(p[0]) || !Number.isFinite(p[1])) continue;
+    const prev = clean[clean.length - 1];
+    if (!prev || Math.hypot(p[0] - prev[0], p[1] - prev[1]) > 1e-6) {
+      clean.push([p[0], p[1]]);
+    }
+  }
+  if (clean.length > 2) {
+    const first = clean[0];
+    const last = clean[clean.length - 1];
+    if (Math.hypot(first[0] - last[0], first[1] - last[1]) <= 1e-6) clean.pop();
+  }
+  const n = clean.length;
+  if (n < 3) return null;
+
+  // Garantiza sentido antihorario (normales siempre hacia +Z, cara frontal).
+  let area2 = 0;
+  for (let i = 0; i < n; i++) {
+    const [x0, y0] = clean[i];
+    const [x1, y1] = clean[(i + 1) % n];
+    area2 += x0 * y1 - x1 * y0;
+  }
+  const pts = area2 < 0 ? clean.slice().reverse() : clean;
+
+  let cx = 0;
+  let cy = 0;
+  for (const [x, y] of pts) {
+    cx += x;
+    cy += y;
+  }
+  cx /= n;
+  cy /= n;
+
+  let rMax = 0;
+  for (const [x, y] of pts) rMax = Math.max(rMax, Math.hypot(x - cx, y - cy));
+  const domeDepth = Math.min(rMax * 0.14, targetWidth * 0.032);
+  const RINGS = 6;
+
+  // Vértice 0 = centro del menisco; luego RINGS anillos de n vértices cada uno.
+  const vertCount = 1 + RINGS * n;
+  const positions = new Float32Array(vertCount * 3);
+  const uvs = new Float32Array(vertCount * 2);
+
+  positions[0] = cx;
+  positions[1] = cy;
+  positions[2] = zAt(cx, cy) + domeDepth;
+  uvs[0] = 0.5;
+  uvs[1] = 0.5;
+
+  const invSpan = 1 / Math.max(rMax * 2, 1e-6);
+  let vIdx = 1;
+  for (let ring = 1; ring <= RINGS; ring++) {
+    const frac = ring / RINGS;
+    // Espaciado suavizado cerca del borde para gradiente especular continuo.
+    const t = ring === RINGS ? 1 : Math.sin(frac * (Math.PI / 2));
+    const dz = domeDepth * (1 - t * t);
+    for (let i = 0; i < n; i++) {
+      const px = cx + (pts[i][0] - cx) * t;
+      const py = cy + (pts[i][1] - cy) * t;
+      const pz = zAt(px, py) + dz;
+      positions[vIdx * 3] = px;
+      positions[vIdx * 3 + 1] = py;
+      positions[vIdx * 3 + 2] = pz;
+      uvs[vIdx * 2] = 0.5 + (px - cx) * invSpan;
+      uvs[vIdx * 2 + 1] = 0.5 + (py - cy) * invSpan;
+      vIdx++;
+    }
+  }
+
+  const indices = [];
+  // Abanico central (centro -> anillo 1).
+  for (let i = 0; i < n; i++) {
+    const a = 1 + i;
+    const b = 1 + ((i + 1) % n);
+    indices.push(0, a, b);
+  }
+  // Cuadriláteros entre anillos consecutivos (anillo k -> anillo k+1).
+  for (let ring = 1; ring < RINGS; ring++) {
+    const baseA = 1 + (ring - 1) * n;
+    const baseB = 1 + ring * n;
+    for (let i = 0; i < n; i++) {
+      const next = (i + 1) % n;
+      const a0 = baseA + i;
+      const a1 = baseA + next;
+      const b0 = baseB + i;
+      const b1 = baseB + next;
+      indices.push(a0, b0, b1);
+      indices.push(a0, b1, a1);
+    }
+  }
+
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  geom.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+  geom.setIndex(indices);
+  geom.computeVertexNormals();
+  return geom;
+}
+
+/**
+ * Lente recreado por la app: el GLB ya no trae cristal. Dos mallas menisco
+ * ajustadas al aro y curvatura frontal real del modelo con reflejos ópticos AR
+ * y el color/intensidad/opacidad que luego actualiza `Frame3D.setLensStyle`.
  */
 function buildGeneratedLenses(outer, box, frame, entry, targetWidth, tint, forma) {
   const { color, opacity } = lensTint(tint, entry?.lensOpacity ?? 0.16);
-  const material = new THREE.MeshPhysicalMaterial({
-    color,
-    opacity,
-    transparent: true,
-    roughness: 0.03,
-    metalness: 0,
-    clearcoat: 1,
-    clearcoatRoughness: 0.08,
-    envMapIntensity: 1.25,
-    ior: 1.54,
-    iridescence: 0.3,
-    iridescenceIOR: 1.34,
-    iridescenceThicknessRange: [180, 380],
-    side: THREE.DoubleSide,
-    depthWrite: false,
-  });
+  const material = applyOpticalLensMaterial(new THREE.MeshPhysicalMaterial(), color, opacity, tint);
   const group = new THREE.Group();
   const collected = outer && !box.isEmpty() ? collectFrontRimVertices(outer, box) : { all: [], rim: [] };
   const frontVerts = collected.all;
@@ -565,9 +725,6 @@ function buildGeneratedLenses(outer, box, frame, entry, targetWidth, tint, forma
   if (Array.isArray(contours) && contours.length === 2) {
     for (const contour of contours) {
       if (!Array.isArray(contour) || contour.length < 3) continue;
-      // Ajuste fino sobre el contorno normalizado (~1.2 % en bisel de aro). Si
-      // el aro del modelo se puede medir, `fitContourToRimOpening` manda y este
-      // `expand` solo queda como base del ajuste de respaldo.
       const cx = contour.reduce((sum, p) => sum + Number(p[0]), 0) / contour.length;
       const cy = contour.reduce((sum, p) => sum + Number(p[1]), 0) / contour.length;
       const isAcetateRim = /acetat|pasta|carey/i.test(String(entry?.frameMaterial || frame?.material || ""))
@@ -582,21 +739,8 @@ function buildGeneratedLenses(outer, box, frame, entry, targetWidth, tint, forma
       // contorno normalizado. Si el aro no se puede medir, se usa `scaledPts`.
       const fittedPts = fitContourToRimOpening(scaledPts, rimVerts) || scaledPts;
       const zAt = fitContourRimPlane(fittedPts, frontVerts, targetWidth);
-      const shape = new THREE.Shape();
-      fittedPts.forEach(([px, py], index) => {
-        if (index === 0) shape.moveTo(px, py);
-        else shape.lineTo(px, py);
-      });
-      shape.closePath();
-      const geom = new THREE.ShapeGeometry(shape, 8);
-      const pos = geom.attributes.position;
-      for (let i = 0; i < pos.count; i++) {
-        const vx = pos.getX(i);
-        const vy = pos.getY(i);
-        pos.setZ(i, zAt(vx, vy));
-      }
-      pos.needsUpdate = true;
-      geom.computeVertexNormals();
+      const geom = buildMeniscusLensGeometry(fittedPts, zAt, targetWidth);
+      if (!geom) continue;
       const mesh = new THREE.Mesh(geom, material);
       mesh.userData.isLens = true;
       mesh.userData.generatedLens = true;
@@ -607,28 +751,19 @@ function buildGeneratedLenses(outer, box, frame, entry, targetWidth, tint, forma
   }
 
   const layout = lensLayout(frame, targetWidth, forma);
+  const shapePts = lensShape(forma).getSpacedPoints(48);
   for (const sign of [-1, 1]) {
-    const geometry = new THREE.ShapeGeometry(lensShape(forma), 32);
-    geometry.scale(layout.lensW * 1.015, layout.lensH * 1.015, 1);
     const ox = sign * layout.cx;
     const oy = layout.cy || 0;
-    const samplePts = [
-      [ox - layout.lensW * 0.45, oy],
-      [ox + layout.lensW * 0.45, oy],
-      [ox, oy + layout.lensH * 0.45],
-      [ox, oy - layout.lensH * 0.45],
-    ];
-    const zAt = fitContourRimPlane(samplePts, frontVerts, targetWidth);
-    const pos = geometry.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      const vx = pos.getX(i) + ox;
-      const vy = pos.getY(i) + oy;
-      pos.setZ(i, zAt(vx, vy));
-    }
-    pos.needsUpdate = true;
-    geometry.computeVertexNormals();
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.position.set(ox, oy, 0);
+    /** @type {[number, number][]} */
+    const worldPts = shapePts.map((p) => [
+      ox + p.x * layout.lensW * 1.015,
+      oy + p.y * layout.lensH * 1.015,
+    ]);
+    const zAt = fitContourRimPlane(worldPts, frontVerts, targetWidth);
+    const geom = buildMeniscusLensGeometry(worldPts, zAt, targetWidth);
+    if (!geom) continue;
+    const mesh = new THREE.Mesh(geom, material);
     mesh.userData.isLens = true;
     mesh.userData.generatedLens = true;
     group.add(mesh);
@@ -707,44 +842,57 @@ function cloneFrameMaterial(source, profile, colorHex, dropMap, isEntryCrystal =
   applySurfaceDetail(m, profile, { forceMap: profile.finish === "carey" && !hadBakedMap });
   if (colorHex && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(colorHex) && m.color) {
     m.color.set(colorHex);
-    // El mapa de carey (horneado del GLB o procedural RGB cálido) ya aporta vetas
-    // espresso y ámbar: acercar el tinte al blanco solo cuando hay mapa activo.
+    // El mapa de carey (horneado del GLB o procedural Habana multicapa) ya aporta
+    // vetas espresso y ventanas ámbar: acercar el tinte al blanco para no apagarlo.
     if (profile.finish === "carey" && m.map) {
-      m.color.lerp(new THREE.Color(0xffffff), hadBakedMap ? 0.68 : 0.72);
+      m.color.lerp(new THREE.Color(0xffffff), hadBakedMap ? 0.72 : 0.86);
     }
   } else if (preserveNativeFinish && profile.finish === "carey" && m.map && m.color) {
-    // Carey nativo sin tinte manual: dejar lucir las vetas espresso/ámbar reales.
-    m.color.lerp(new THREE.Color(0xffffff), 0.74);
+    // Carey nativo sin tinte manual: dejar lucir las ventanas ámbar y vetas espresso.
+    m.color.lerp(new THREE.Color(0xffffff), 0.88);
   }
   // Respeta metalnessMap / roughnessMap cuando el GLB ya los trae horneados.
-  // Si preserveNativeFinish=true (vista original del GLB), respeta el metalness y
-  // la rugosidad base del GLB en lugar de sobreescribir acetato como metal o mate.
+  // Si preserveNativeFinish=true (vista original del GLB), conserva el color
+  // calibrado del GLB y eleva el acabado físico a calidad de estudio óptico.
   if (!preserveNativeFinish) {
     if ("metalness" in m && !m.metalnessMap) m.metalness = profile.metalness;
-    if ("roughness" in m && !m.roughnessMap) m.roughness = profile.roughness;
+    if ("roughness" in m && (!m.roughnessMap || m.userData?._procRoughnessMap)) m.roughness = profile.roughness;
     if ("clearcoat" in m) {
       m.clearcoat = profile.clearcoat;
       m.clearcoatRoughness = profile.clearcoatRoughness;
     }
   } else {
-    if ("roughness" in m && profile.finish === "matte") m.roughness = Math.max(m.roughness ?? 0.5, 0.52);
+    if ("roughness" in m && (!m.roughnessMap || m.userData?._procRoughnessMap)) {
+      if (profile.finish === "matte") {
+        m.roughness = Math.max(m.roughness ?? 0.62, 0.64);
+      } else if (profile.finish === "metal" || (m.metalness ?? 0) > 0.5) {
+        m.roughness = Math.min(m.roughness ?? 0.18, 0.17);
+      } else if (profile.finish === "carey") {
+        m.roughness = Math.min(m.roughness ?? 0.16, 0.15);
+      } else {
+        m.roughness = Math.min(m.roughness ?? 0.2, 0.18);
+      }
+    }
+    if ("metalness" in m && !m.metalnessMap && (profile.finish === "metal" || (m.metalness ?? 0) > 0.5)) {
+      m.metalness = Math.max(m.metalness ?? 0.9, 0.96);
+    }
     if ("clearcoat" in m) {
       if (profile.finish === "matte") {
-        m.clearcoat = 0.06;
-        m.clearcoatRoughness = 0.48;
+        m.clearcoat = 0.04;
+        m.clearcoatRoughness = 0.58;
       } else if (profile.finish === "metal" || (m.metalness ?? 0) > 0.5) {
-        m.clearcoat = 0.16;
-        m.clearcoatRoughness = 0.18;
+        m.clearcoat = 0.22;
+        m.clearcoatRoughness = 0.12;
       } else {
-        m.clearcoat = Math.max(m.clearcoat ?? 0.65, 0.68);
-        m.clearcoatRoughness = Math.min(m.clearcoatRoughness ?? 0.14, 0.14);
+        m.clearcoat = Math.max(m.clearcoat ?? 0.86, 0.88);
+        m.clearcoatRoughness = Math.min(m.clearcoatRoughness ?? 0.08, 0.07);
       }
     }
   }
   if ("envMapIntensity" in m) m.envMapIntensity = profile.envMapIntensity;
   if (isNativeCrystal) {
     // En WebGL sobre canvas transparente, `transmission > 0` dibuja un buffer
-    // opaco; se convierte a transparencia alfa real + acabado cristal suave.
+    // opaco; se convierte a transparencia alfa real + acabado cristal óptico.
     // Los modelos humo/transparentes de alta transmisión (como TG 629 Pasta)
     // mantienen opacidad 0.42; los cristales coloreados V3 (ruby, vino, azul)
     // conservan su alfa autoral (0.58–0.84) para no lavarse a pastel sobre blanco.
@@ -756,12 +904,14 @@ function cloneFrameMaterial(source, profile, colorHex, dropMap, isEntryCrystal =
     m.transparent = true;
     m.opacity = nativeOp;
     m.depthWrite = false;
-    if ("roughness" in m && !m.roughnessMap) m.roughness = 0.05;
+    if ("roughness" in m && (!m.roughnessMap || m.userData?._procRoughnessMap)) m.roughness = 0.035;
     if ("clearcoat" in m) {
-      m.clearcoat = 0.96;
-      m.clearcoatRoughness = 0.05;
+      m.clearcoat = 1;
+      m.clearcoatRoughness = 0.025;
     }
-    if ("envMapIntensity" in m) m.envMapIntensity = Math.max(m.envMapIntensity ?? 1, 1.2);
+    if ("ior" in m) m.ior = 1.54;
+    if ("specularIntensity" in m) m.specularIntensity = 1;
+    if ("envMapIntensity" in m) m.envMapIntensity = Math.max(m.envMapIntensity ?? 1, 1.85);
   } else if (profile.opacity != null) {
     m.transparent = true;
     m.opacity = profile.opacity;
@@ -773,6 +923,46 @@ function cloneFrameMaterial(source, profile, colorHex, dropMap, isEntryCrystal =
   };
   m.needsUpdate = true;
   return m;
+}
+
+/** Realza herrajes metálicos, plaquetas de silicona y filamentos nylon sin alterar el frente. */
+function enhanceSecondaryMaterial(source, meshName, metalAccentHex = "") {
+  const fullName = `${source?.name || ""} ${meshName || ""}`;
+  const accent = ensurePhysical(source.clone());
+  accent.side = THREE.DoubleSide;
+  if (/nylon/i.test(fullName)) {
+    accent.transparent = true;
+    accent.opacity = 0.34;
+    accent.roughness = 0.08;
+    accent.clearcoat = 0.92;
+    accent.clearcoatRoughness = 0.05;
+    accent.depthWrite = false;
+    accent.envMapIntensity = 1.3;
+  } else if (/nosepad|nose_pad|plaqueta|silicone/i.test(fullName)) {
+    accent.transparent = true;
+    accent.opacity = 0.44;
+    accent.roughness = 0.22;
+    accent.clearcoat = 0.72;
+    accent.clearcoatRoughness = 0.12;
+    accent.ior = 1.43;
+    accent.depthWrite = false;
+    accent.envMapIntensity = 1.25;
+  } else if (/hardware|hinge|corewire|core_.*metal|padarm|wirerim|screw|rivet|gold|metal/i.test(fullName) || (accent.metalness ?? 0) > 0.5) {
+    applySurfaceDetail(accent, { finish: "metal" });
+    if (metalAccentHex && accent.color && /hardware|hinge|wirerim|padarm|bridge/i.test(fullName)) {
+      accent.color.set(metalAccentHex);
+    }
+    accent.metalness = Math.max(accent.metalness ?? 0.9, 0.96);
+    accent.roughness = Math.min(accent.roughness ?? 0.18, 0.16);
+    accent.clearcoat = 0.24;
+    accent.clearcoatRoughness = 0.1;
+    accent.envMapIntensity = Math.max(accent.envMapIntensity ?? 1, 1.85);
+  } else {
+    accent.envMapIntensity = Math.max(accent.envMapIntensity ?? 1, 1.25);
+  }
+  accent.userData = { ...accent.userData, owned: true, isSecondary: true };
+  accent.needsUpdate = true;
+  return accent;
 }
 
 /**
@@ -793,6 +983,7 @@ function applyFrameTint(root, entry, frame) {
   const colorHex = useNativeStockColor
     ? ""
     : (frame?.color ? frameColorHex(frame.color) : (isHexEntry ? rawEntryColor : ""));
+  const metalAccentHex = frame?.forceTint === true ? secondaryMetalAccentHex(frame?.color) : "";
   const preserveNativeFinish = useNativeStockColor || (!frame?.color && !isHexEntry);
   if (!colorHex && !wanted.size) return;
   const profile = frameMaterialProfile(useNativeStockColor
@@ -808,15 +999,9 @@ function applyFrameTint(root, entry, frame) {
     const next = mats.map((m) => {
       if (!m) return m;
       if (!auto && !wanted.has(m.name)) {
-        // Realza reflejos IBL en detalles secundarios (bisagras metálicas, nose pads)
-        // sin alterar el color propio que trae el GLB.
-        if (!lenses.has(m.name) && "envMapIntensity" in m) {
-          const accent = ensurePhysical(m.clone());
-          accent.envMapIntensity = Math.max(accent.envMapIntensity ?? 1, 1.15);
-          accent.userData = { ...accent.userData, owned: true };
-          accent.needsUpdate = true;
+        if (!lenses.has(m.name)) {
           changed = true;
-          return accent;
+          return enhanceSecondaryMaterial(m, o.name, metalAccentHex);
         }
         return m;
       }
@@ -824,7 +1009,13 @@ function applyFrameTint(root, entry, frame) {
         lenses.has(m.name)
         || /nose|pad|plaqueta|tornillo|screw/i.test(String(m.name || ""))
         || (m.transparent && (m.opacity ?? 1) < 0.5)
-      )) return m;
+      )) {
+        if (!lenses.has(m.name)) {
+          changed = true;
+          return enhanceSecondaryMaterial(m, o.name, metalAccentHex);
+        }
+        return m;
+      }
       const dropMap = shouldDropBaseMap(m, colorHex, darkTarget, forceReplace);
       changed = true;
       return cloneFrameMaterial(

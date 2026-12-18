@@ -162,7 +162,15 @@ export async function renderTryOnSnapshots({
             faceMatrix ? { matrix: faceMatrix, yaw: 0 } : { yaw: 0 },
           );
           if (pose) {
+            // Sombra de contacto suave sobre nariz y pómulos para integrar el
+            // armazón 3D fotográficamente sobre el rostro en el informe.
+            ctx.save();
+            ctx.shadowColor = "rgba(10, 14, 22, 0.28)";
+            ctx.shadowBlur = Math.max(4, Math.round(width * 0.0075));
+            ctx.shadowOffsetX = 0;
+            ctx.shadowOffsetY = Math.max(2, Math.round(height * 0.0045));
             ctx.drawImage(ar.canvas, 0, 0, width, height);
+            ctx.restore();
             drew = true;
           }
         }

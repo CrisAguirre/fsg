@@ -1,15 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { buildGlbGroup, loadGlb } from "../tryon/GlassesGLB.js";
+import { applyOpticalLensMaterial, buildGlbGroup, loadGlb } from "../tryon/GlassesGLB.js";
 import {
   frameColorHex,
   frameMaterialProfile,
+  secondaryMetalAccentHex,
   withFrameColor,
 } from "../tryon/frameStyle.js";
 import { applySurfaceDetail } from "../tryon/surfaceTextures.js";
 import { lensPreset, mixLensColor, normalizeLensStyle } from "../tryon/lensStyle.js";
-import { addStudioLights, disposeStudioEnvironment, setupStudioEnvironment } from "../tryon/studioEnvironment.js";
+import {
+  addStudioLights,
+  createStudioShadowPlane,
+  disposeStudioEnvironment,
+  setupStudioEnvironment,
+} from "../tryon/studioEnvironment.js";
 
 const INITIAL_CAM = new THREE.Vector3(0.70, 0.25, 2.95);
 
@@ -23,9 +29,10 @@ function applyPreviewMaterials(group, frame, frameColor, transparencyPct, lensTy
   const hasManualColor = Boolean(frameColor);
   const styledFrame = hasManualColor ? withFrameColor(frame, frameColor) : frame;
   const colorHex = hasManualColor ? frameColorHex(frameColor) : "";
+  const metalAccentHex = hasManualColor ? secondaryMetalAccentHex(frameColor) : "";
   const profile = frameMaterialProfile(styledFrame);
   const target = colorHex ? new THREE.Color(colorHex) : null;
-  const careyTinted = target ? new THREE.Color(colorHex).lerp(new THREE.Color(0xffffff), 0.72) : null;
+  const careyTinted = target ? new THREE.Color(colorHex).lerp(new THREE.Color(0xffffff), 0.86) : null;
   const pct = Math.max(0, Math.min(100, Number(transparencyPct) || 0));
   const t = pct / 100;
 
@@ -47,16 +54,9 @@ function applyPreviewMaterials(group, frame, frameColor, transparencyPct, lensTy
     const mats = Array.isArray(o.material) ? o.material : [o.material];
     for (const m of mats) {
       if (!m) continue;
+      if (o.userData?.isStudioShadow) continue;
       if (o.userData?.isLens) {
-        m.color?.copy(lensCol);
-        m.transparent = true;
-        m.opacity = normLens.opacity;
-        m.depthWrite = false;
-        m.needsUpdate = true;
-        continue;
-      }
-
-      if (hasPrimaryFrameMat && isHardwareOrPad(o, m)) {
+        applyOpticalLensMaterial(m, lensCol, normLens.opacity, lensType);
         continue;
       }
 
@@ -67,11 +67,19 @@ function applyPreviewMaterials(group, frame, frameColor, transparencyPct, lensTy
           nativeSnapshot: {
             color: m.color ? m.color.clone() : null,
             map: m.map ?? null,
+            normalMap: m.normalMap ?? null,
+            normalScale: m.normalScale?.clone?.() ?? null,
+            roughnessMap: m.roughnessMap ?? null,
+            clearcoatNormalMap: m.clearcoatNormalMap ?? null,
+            clearcoatNormalScale: m.clearcoatNormalScale?.clone?.() ?? null,
             metalness: m.metalness,
             roughness: m.roughness,
             clearcoat: m.clearcoat,
             clearcoatRoughness: m.clearcoatRoughness,
             envMapIntensity: m.envMapIntensity,
+            anisotropy: m.anisotropy,
+            sheen: m.sheen,
+            specularIntensity: m.specularIntensity,
             transparent: Boolean(m.transparent),
             opacity: m.opacity ?? 1,
             depthWrite: m.depthWrite !== false,
@@ -80,16 +88,33 @@ function applyPreviewMaterials(group, frame, frameColor, transparencyPct, lensTy
       }
       const snap = m.userData.nativeSnapshot;
 
+      if (hasPrimaryFrameMat && isHardwareOrPad(o, m)) {
+        if (m.color && /hardware|hinge|wirerim|padarm|bridge/i.test(`${m.name || ""} ${o.name || ""}`)) {
+          if (metalAccentHex) m.color.set(metalAccentHex);
+          else if (snap.color) m.color.copy(snap.color);
+          m.needsUpdate = true;
+        }
+        continue;
+      }
+
       if (!hasManualColor) {
         if (m.color && snap.color) m.color.copy(snap.color);
         m.map = snap.map;
+        m.normalMap = snap.normalMap;
+        if (snap.normalScale && m.normalScale) m.normalScale.copy(snap.normalScale);
+        m.roughnessMap = snap.roughnessMap;
+        if ("clearcoatNormalMap" in m) m.clearcoatNormalMap = snap.clearcoatNormalMap;
+        if (snap.clearcoatNormalScale && m.clearcoatNormalScale) m.clearcoatNormalScale.copy(snap.clearcoatNormalScale);
         if ("metalness" in m && !m.metalnessMap && snap.metalness != null) m.metalness = snap.metalness;
-        if ("roughness" in m && !m.roughnessMap && snap.roughness != null) m.roughness = snap.roughness;
+        if ("roughness" in m && snap.roughness != null) m.roughness = snap.roughness;
         if ("clearcoat" in m && snap.clearcoat != null) {
           m.clearcoat = snap.clearcoat;
-          m.clearcoatRoughness = snap.clearcoatRoughness ?? 0.14;
+          m.clearcoatRoughness = snap.clearcoatRoughness ?? 0.08;
         }
         if ("envMapIntensity" in m && snap.envMapIntensity != null) m.envMapIntensity = snap.envMapIntensity;
+        if ("anisotropy" in m && snap.anisotropy != null) m.anisotropy = snap.anisotropy;
+        if ("sheen" in m && snap.sheen != null) m.sheen = snap.sheen;
+        if ("specularIntensity" in m && snap.specularIntensity != null) m.specularIntensity = snap.specularIntensity;
       } else {
         m.map = null;
         applySurfaceDetail(m, profile, { forceMap: profile.finish === "carey" });
@@ -97,7 +122,7 @@ function applyPreviewMaterials(group, frame, frameColor, transparencyPct, lensTy
           m.color.copy(profile.finish === "carey" && m.map && careyTinted ? careyTinted : target);
         }
         if ("metalness" in m && !m.metalnessMap) m.metalness = profile.metalness;
-        if ("roughness" in m && !m.roughnessMap) m.roughness = profile.roughness;
+        if ("roughness" in m && (!m.roughnessMap || m.userData?._procRoughnessMap)) m.roughness = profile.roughness;
         if ("clearcoat" in m) {
           m.clearcoat = profile.clearcoat;
           m.clearcoatRoughness = profile.clearcoatRoughness;
@@ -112,16 +137,16 @@ function applyPreviewMaterials(group, frame, frameColor, transparencyPct, lensTy
         ? (profile.opacity ?? 1)
         : (m.userData?.nativeCrystal ? (m.userData.nativeOpacity ?? snap.opacity) : snap.opacity);
       const baseTrans = baseCrystal || baseOp < 0.99;
-      const baseRough = baseCrystal ? 0.06 : (hasManualColor ? profile.roughness : (snap.roughness ?? profile.roughness));
-      const baseCoat = baseCrystal ? 0.96 : (hasManualColor ? profile.clearcoat : (snap.clearcoat ?? profile.clearcoat));
-      const baseCoatRough = baseCrystal ? 0.05 : (hasManualColor ? profile.clearcoatRoughness : (snap.clearcoatRoughness ?? profile.clearcoatRoughness));
+      const baseRough = baseCrystal ? 0.035 : (hasManualColor ? profile.roughness : (snap.roughness ?? profile.roughness));
+      const baseCoat = baseCrystal ? 1 : (hasManualColor ? profile.clearcoat : (snap.clearcoat ?? profile.clearcoat));
+      const baseCoatRough = baseCrystal ? 0.025 : (hasManualColor ? profile.clearcoatRoughness : (snap.clearcoatRoughness ?? profile.clearcoatRoughness));
 
       if (t <= 0.001) {
         if ("transmission" in m && baseCrystal) m.transmission = 0;
         m.transparent = baseTrans;
         m.opacity = baseOp;
         m.depthWrite = !baseCrystal;
-        if ("roughness" in m && !m.roughnessMap) m.roughness = baseRough;
+        if ("roughness" in m && (!m.roughnessMap || m.userData?._procRoughnessMap)) m.roughness = baseRough;
         if ("clearcoat" in m) {
           m.clearcoat = baseCoat;
           m.clearcoatRoughness = baseCoatRough;
@@ -131,15 +156,15 @@ function applyPreviewMaterials(group, frame, frameColor, transparencyPct, lensTy
         m.transparent = true;
         m.opacity = Math.max(0.14, baseOp * (1 - t * 0.84));
         m.depthWrite = pct < 25 && !baseCrystal;
-        if ("roughness" in m && !m.roughnessMap) {
-          m.roughness = baseRough * (1 - t) + 0.05 * t;
+        if ("roughness" in m && (!m.roughnessMap || m.userData?._procRoughnessMap)) {
+          m.roughness = baseRough * (1 - t) + 0.035 * t;
         }
         if ("clearcoat" in m) {
-          m.clearcoat = Math.max(baseCoat, 0.95 * t);
-          m.clearcoatRoughness = Math.min(baseCoatRough, 0.05);
+          m.clearcoat = Math.max(baseCoat, 0.98 * t);
+          m.clearcoatRoughness = Math.min(baseCoatRough, 0.035);
         }
         if ("envMapIntensity" in m) {
-          m.envMapIntensity = Math.max(m.envMapIntensity ?? 1, 1 + 0.35 * t);
+          m.envMapIntensity = Math.max(m.envMapIntensity ?? 1, 1.25 + 0.55 * t);
         }
       }
       m.needsUpdate = true;
@@ -200,6 +225,7 @@ export default function FramePreview3D({
     let envTarget = null;
     let controls = null;
     let ro = null;
+    let shadowMesh = null;
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(34, 1, 0.05, 40);
     camera.position.copy(INITIAL_CAM);
@@ -279,6 +305,9 @@ export default function FramePreview3D({
         const box = new THREE.Box3().setFromObject(group);
         const center = box.getCenter(new THREE.Vector3());
         group.position.sub(center);
+        const centeredBox = new THREE.Box3().setFromObject(group);
+        shadowMesh = createStudioShadowPlane(centeredBox);
+        if (shadowMesh) scene.add(shadowMesh);
         applyPreviewMaterials(
           group,
           frame,
@@ -305,6 +334,12 @@ export default function FramePreview3D({
       controlsRef.current = null;
       cameraRef.current = null;
       groupRef.current = null;
+      if (shadowMesh) {
+        scene.remove(shadowMesh);
+        shadowMesh.geometry?.dispose?.();
+        shadowMesh.material?.dispose?.();
+        shadowMesh = null;
+      }
       if (renderer) {
         disposeStudioEnvironment(scene, envTarget);
         renderer.dispose();

@@ -68,6 +68,23 @@ export function frameColorHex(name = "") {
 }
 
 /**
+ * Si una variante bitono del catálogo declara un acento metálico secundario
+ * (p. ej. `Vino/Dorado`, `Negro/Oro Rosa`, `Negro/Plateado`), devuelve su hex
+ * para teñir bisagras, puentes y almas metálicas de forma coherente.
+ */
+export function secondaryMetalAccentHex(name = "") {
+  const raw = String(name || "").trim();
+  if (!raw.includes("/")) return "";
+  const secondary = foldColor(raw.split("/").slice(1).join(" "));
+  if (!secondary) return "";
+  if (secondary.includes("dorado rosa") || secondary.includes("oro rosa")) return "#d8a08a";
+  if (secondary.includes("dorado") || /\boro\b/.test(secondary)) return "#c9a242";
+  if (secondary.includes("gunmetal")) return "#505762";
+  if (secondary.includes("plateado") || secondary.includes("plata") || secondary.includes("titanio")) return "#c2cad6";
+  return "";
+}
+
+/**
  * Fondo CSS representativo para la muestra visual de un color del catálogo:
  * soporta bitono (`Rojo/Cristal`), degradado (`Humo Degrade`), carey y cristal.
  */
@@ -176,38 +193,36 @@ export function frameFinish(frame = {}) {
   return FRAME_FINISH.ACETATE;
 }
 
-// Valores PBR por acabado. Dirección opaca/satinada: se baja el clearcoat
-// (laca) y la intensidad del entorno, y se sube la rugosidad para que las
-// monturas se lean como material sólido y no como plástico brillante o dibujo.
+// Valores PBR fotorrealistas calibrados para estudio óptico HDR (ACES Filmic):
+// acetato y carey con pulido de óptica (clearcoat nítido), metal cepillado de
+// alta reflectancia, cristal óptico limpio y mate aterciopelado tipo TR-90.
 const FINISH_PROFILE = {
   [FRAME_FINISH.METAL]: {
-    // Metal: rugosidad baja + reflejos de entorno altos para que se lea metálico,
-    // no plástico gris. No lleva el acabado opaco.
-    metalness: 0.93, roughness: 0.24, clearcoat: 0.12, clearcoatRoughness: 0.2,
-    envMapIntensity: 1.3, tintStrength: 0.82,
+    metalness: 0.97, roughness: 0.16, clearcoat: 0.22, clearcoatRoughness: 0.12,
+    envMapIntensity: 1.75, tintStrength: 0.85,
   },
   [FRAME_FINISH.MIXED]: {
     // En monturas mixtas (TR-90 + metal / clubmaster), Frame_Primary es el frente
-    // de acetato/TR-90; las piezas metálicas tienen su propio material Hardware_Metal.
-    metalness: 0.04, roughness: 0.34, clearcoat: 0.42, clearcoatRoughness: 0.22,
-    envMapIntensity: 0.85, tintStrength: 0.88,
+    // de acetato/TR-90; las piezas metálicas conservan su material Hardware_Metal.
+    metalness: 0.02, roughness: 0.2, clearcoat: 0.8, clearcoatRoughness: 0.09,
+    envMapIntensity: 1.18, tintStrength: 0.9,
   },
   [FRAME_FINISH.CAREY]: {
-    metalness: 0.02, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.3,
-    envMapIntensity: 0.75, tintStrength: 0.9,
+    metalness: 0.01, roughness: 0.14, clearcoat: 0.92, clearcoatRoughness: 0.06,
+    envMapIntensity: 1.32, tintStrength: 0.92,
   },
   [FRAME_FINISH.TRANSPARENT]: {
-    metalness: 0, roughness: 0.14, clearcoat: 0.6, clearcoatRoughness: 0.18,
-    envMapIntensity: 0.9, tintStrength: 0.45, opacity: 0.82,
+    metalness: 0, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.035,
+    envMapIntensity: 1.65, tintStrength: 0.45, opacity: 0.74,
   },
   [FRAME_FINISH.MATTE]: {
-    metalness: 0.02, roughness: 0.6, clearcoat: 0.08, clearcoatRoughness: 0.5,
-    envMapIntensity: 0.55, tintStrength: 0.88,
+    metalness: 0.01, roughness: 0.66, clearcoat: 0.04, clearcoatRoughness: 0.58,
+    envMapIntensity: 0.58, tintStrength: 0.88,
   },
   [FRAME_FINISH.ACETATE]: {
-    // Acetato/carey opacos: sin laca, rugosidad media, reflejo tenue.
-    metalness: 0.02, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.3,
-    envMapIntensity: 0.75, tintStrength: 0.9,
+    // Acetato pulido de óptica: superficie lustrosa con bisel especular nítido.
+    metalness: 0.01, roughness: 0.16, clearcoat: 0.88, clearcoatRoughness: 0.07,
+    envMapIntensity: 1.25, tintStrength: 0.92,
   },
 };
 

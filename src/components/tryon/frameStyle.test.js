@@ -105,14 +105,17 @@ describe("frameFinish", () => {
 });
 
 describe("frameMaterialProfile", () => {
-  it("da más metalness al metal que al acetato", () => {
+  it("diferencia metal pulido, acetato óptico y acabado mate", () => {
     const metal = frameMaterialProfile({ material: "metal", color: "dorado" });
     const acetate = frameMaterialProfile({ material: "acetato", color: "negro" });
+    const matte = frameMaterialProfile({ material: "acetato", color: "negro mate" });
     expect(metal.color).toBe("#c19a3a");
-    expect(metal.metalness).toBeGreaterThan(0.8);
+    expect(metal.metalness).toBeGreaterThan(0.9);
     expect(acetate.metalness).toBeLessThan(0.1);
-    expect(acetate.clearcoat).toBeLessThan(0.5); // opaco: sin laca brillante
-    expect(acetate.roughness).toBeGreaterThan(0.3);
+    expect(acetate.clearcoat).toBeGreaterThan(0.7);
+    expect(acetate.roughness).toBeLessThan(0.25);
+    expect(matte.roughness).toBeGreaterThan(0.55);
+    expect(matte.clearcoat).toBeLessThan(0.15);
   });
 
   it("marca el cristal como transparente y con menos tinte", () => {

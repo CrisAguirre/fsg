@@ -44,9 +44,11 @@
 .scanner__camwrap .scanner__overlay {
   transform: scaleX(-1);
 }
-/* Sombra de contacto del 3D: el canvas solo tiene píxeles de la montura, así
-   que el filtro sigue su silueta y evita que el armazón parezca flotar. */
-.scanner__overlay--3d { filter: drop-shadow(0 5px 5px rgba(0, 0, 0, 0.35)); }
+/* Sombra de contacto facial de doble capa (puente cercano + penumbra suave)
+   para que la montura 3D se integre fotográficamente sobre el rostro. */
+.scanner__overlay--3d {
+  filter: drop-shadow(0 2px 2px rgba(10, 14, 22, 0.24)) drop-shadow(0 6px 8px rgba(10, 14, 22, 0.2));
+}
 /* Zoomwrap de foto: misma técnica, sin max-height que aplaste el overlay */
 .scanner__zoomwrap { position: relative; overflow: hidden; border-radius: 12px; }
 /* Contenedor del montaje: el panel del lente flota sin que el zoom lo recorte */

@@ -1,15 +1,15 @@
-// Micro-texturas procedurales para las monturas 3D.
+// Micro-texturas PBR procedurales para las monturas 3D.
 //
 // La mayoría de los GLB del catálogo solo traen color plano (sin mapas de
 // normal ni rugosidad), así que el armazón se veía como plástico liso. Este
-// módulo genera una vez por acabado un juego de texturas PBR (color, normal y
-// rugosidad) con el detalle superficial real de cada material:
+// módulo genera una vez por acabado un juego de texturas PBR (color, normal,
+// rugosidad y clearcoatNormal) con el detalle superficial real de cada material:
 //
-//   - acetato: grano fino y una veta muy tenue.
-//   - carey: vetas tipo tortuga sobre el color del catálogo.
-//   - metal: cepillado direccional (rayas finas).
-//   - mate: micro-grano uniforme.
-//   - cristal: casi liso, solo una ondulación mínima.
+//   - acetato: pulido óptico italiano con micro-flujo sutil de celulosa.
+//   - carey: concha Habana multicapa (ventanas ámbar/miel + vetas espresso).
+//   - metal: cepillado anisotrópico ultrafino para oro, acero, titanio y gunmetal.
+//   - mate: micro-grano arenado aterciopelado tipo TR-90 / Ultem soft-touch.
+//   - cristal: pulido óptico casi espejo con mínima ondulación orgánica.
 //
 // Las texturas se comparten entre materiales y se cachean por acabado. No se
 // liberan al desmontar el probador: viven durante toda la sesión.
@@ -62,6 +62,26 @@ function fbm(x, y, seed, octaves = 3) {
     freq *= 2;
   }
   return norm > 0 ? sum / norm : 0;
+}
+
+/** Ruido celular periódico para manchas orgánicas redondeadas de carey Habana. */
+function worleyPeriodic(u, v, cellsX, cellsY, seed) {
+  const gx = u * cellsX;
+  const gy = v * cellsY;
+  const ix = Math.floor(gx);
+  const iy = Math.floor(gy);
+  let minD2 = 10;
+  for (let dy = -1; dy <= 1; dy += 1) {
+    for (let dx = -1; dx <= 1; dx += 1) {
+      const cx = ((ix + dx) % cellsX + cellsX) % cellsX;
+      const cy = ((iy + dy) % cellsY + cellsY) % cellsY;
+      const px = ix + dx + 0.18 + 0.64 * rand(cx, cy, seed);
+      const py = iy + dy + 0.18 + 0.64 * rand(cx, cy, seed + 17);
+      const d2 = (gx - px) * (gx - px) + (gy - py) * (gy - py);
+      if (d2 < minD2) minD2 = d2;
+    }
+  }
+  return Math.sqrt(minD2);
 }
 
 function smoothstep(edge0, edge1, x) {
@@ -129,48 +149,64 @@ function buildFinish(finish) {
       let cb;
 
       if (isMetal) {
-        // Cepillado direccional fino de dos frecuencias para reflejos anisotrópicos nítidos.
-        const brushed = smoothNoise(u * 5, v * 260, seed) * 0.62
-          + smoothNoise(u * 42, v * 420, seed + 1) * 0.38;
+        // Cepillado óptico ultrafino de doble frecuencia + leve onda satinada
+        // para reflejos metálicos anisotrópicos realistas en acero/oro/titanio.
+        const fineA = smoothNoise(u * 4, v * 460, seed);
+        const fineB = smoothNoise(u * 36, v * 512, seed + 1);
+        const sheenWave = smoothNoise(u * 2.5, v * 24, seed + 4);
+        const brushed = fineA * 0.56 + fineB * 0.32 + sheenWave * 0.12;
         h = brushed;
-        const c = 0.94 + (brushed - 0.5) * 0.14;
+        const c = 0.94 + (brushed - 0.5) * 0.12;
         cr = c; cg = c; cb = c;
-        r = 0.88 + (brushed - 0.5) * 0.22;
+        r = 0.78 + (brushed - 0.5) * 0.34;
       } else if (isCarey) {
-        // Carey orgánico multicapa: vetas espresso profundas + inclusiones ámbar/miel.
-        const warpX = fbm(u * 3.0, v * 3.0, seed + 5, 2) * 0.40;
-        const warpY = fbm(u * 3.0, v * 3.0, seed + 9, 2) * 0.40;
-        const veins = fbm((u + warpX) * 4.8, (v + warpY) * 4.2, seed, 4);
-        const flecks = fbm(u * 10.5, v * 8.5, seed + 11, 3);
-        const micro = smoothNoise(u * 26, v * 22, seed + 19);
-        const darkSpot = smoothstep(0.40, 0.62, veins * 0.70 + flecks * 0.22 + micro * 0.08);
-        const amberSpot = 1 - smoothstep(0.22, 0.46, veins);
-        const grain = smoothNoise(u * 120, v * 120, seed + 2);
-        h = darkSpot * 0.18 + grain * 0.12;
-        cr = (0.87 + amberSpot * 0.09 - darkSpot * 0.76) - (grain - 0.5) * 0.03;
-        cg = (0.47 + amberSpot * 0.16 - darkSpot * 0.42) - (grain - 0.5) * 0.025;
-        cb = (0.15 + amberSpot * 0.07 - darkSpot * 0.13) - (grain - 0.5) * 0.015;
-        r = 0.90 + darkSpot * 0.08 + (grain - 0.5) * 0.04;
+        // Carey Habana multicapa real: pozos orgánicos ámbar/miel luminosos
+        // rodeados de halos coñac dentro de vetas espresso profundas.
+        const warpX = (fbm(u * 3.0, v * 3.0, seed + 5, 2) - 0.5) * 0.28;
+        const warpY = (fbm(u * 3.0, v * 3.0, seed + 9, 2) - 0.5) * 0.28;
+        const wu = (u + warpX + 1) % 1;
+        const wv = (v + warpY + 1) % 1;
+        const cell = worleyPeriodic(wu, wv, 5, 4, seed + 13);
+        const veins = fbm(wu * 5.2, wv * 4.4, seed, 4);
+        const flecks = fbm(u * 13, v * 11, seed + 11, 2);
+        const grain = smoothNoise(u * 140, v * 140, seed + 2);
+
+        // Ventana luminosa miel/ámbar en el corazón celular + halo castaño + fondo espresso.
+        const honeyCore = 1 - smoothstep(0.16, 0.44, cell + (veins - 0.5) * 0.26);
+        const amberHalo = 1 - smoothstep(0.32, 0.68, cell + (veins - 0.5) * 0.34);
+        const darkMottle = smoothstep(0.46, 0.72, veins * 0.72 + flecks * 0.28);
+        const lightMask = Math.max(0, Math.min(1, amberHalo * (1 - darkMottle * 0.55) + honeyCore * 0.55));
+
+        h = darkMottle * 0.14 + (1 - honeyCore) * 0.08 + grain * 0.09;
+        // Paleta espresso profundo (#180904) → coñac (#7c370f) → miel ámbar (#f2b14a)
+        cr = 0.10 + lightMask * 0.68 + honeyCore * 0.18 - (grain - 0.5) * 0.025;
+        cg = 0.038 + lightMask * 0.32 + honeyCore * 0.27 - (grain - 0.5) * 0.02;
+        cb = 0.015 + lightMask * 0.08 + honeyCore * 0.12 - (grain - 0.5) * 0.012;
+        // Las zonas ámbar pulidas reflejan más nítidas que las vetas oscuras.
+        r = 0.86 - honeyCore * 0.14 + darkMottle * 0.08 + (grain - 0.5) * 0.04;
       } else if (isMatte) {
-        const grain = fbm(u * 96, v * 96, seed, 2);
-        h = grain * 0.85;
-        const c = 0.95 + (grain - 0.5) * 0.07;
+        // Micro-grano arenado tipo TR-90 / Ultem soft-touch aterciopelado.
+        const grain = fbm(u * 132, v * 132, seed, 3);
+        const micro = smoothNoise(u * 240, v * 240, seed + 5);
+        h = grain * 0.72 + micro * 0.28;
+        const c = 0.94 + (grain - 0.5) * 0.08;
         cr = c; cg = c; cb = c;
-        r = 0.97 + (grain - 0.5) * 0.05;
+        r = 0.95 + (grain - 0.5) * 0.08;
       } else if (isGlass) {
+        // Cristal óptico pulido: mínimo micro-relieve para glints limpios.
         const grain = smoothNoise(u * 64, v * 64, seed);
-        h = grain * 0.22;
-        const c = 0.995 - (grain - 0.5) * 0.015;
+        h = grain * 0.16;
+        const c = 0.996 - (grain - 0.5) * 0.012;
         cr = c; cg = c; cb = c;
-        r = 0.88 + (grain - 0.5) * 0.05;
+        r = 0.84 + (grain - 0.5) * 0.06;
       } else {
-        // Acetato pulido de óptica: superficie casi espejo sin bandas ni nubosidad.
-        const grain = fbm(u * 110, v * 110, seed, 2);
-        const flow = smoothNoise(u * 3.5, v * 16, seed + 3);
-        h = grain * 0.20 + flow * 0.24;
-        const c = 0.985 + (grain - 0.5) * 0.016 + (flow - 0.5) * 0.016;
+        // Acetato pulido de óptica: lustre profundo con micro-flujo sutil de celulosa.
+        const grain = fbm(u * 118, v * 118, seed, 2);
+        const flow = smoothNoise(u * 3.8, v * 18, seed + 3);
+        h = grain * 0.18 + flow * 0.28;
+        const c = 0.985 + (grain - 0.5) * 0.018 + (flow - 0.5) * 0.02;
         cr = c; cg = c; cb = c;
-        r = 0.94 + (flow - 0.5) * 0.03 + (grain - 0.5) * 0.02;
+        r = 0.86 + (flow - 0.5) * 0.1 + (grain - 0.5) * 0.04;
       }
 
       const i = (y * SIZE + x) * 4;
@@ -188,7 +224,7 @@ function buildFinish(finish) {
     }
   }
 
-  const strength = isMetal ? 1.8 : isCarey ? 0.65 : isMatte ? 1.0 : isGlass ? 0.22 : 0.22;
+  const strength = isMetal ? 1.55 : isCarey ? 0.55 : isMatte ? 1.45 : isGlass ? 0.18 : 0.26;
   const normal = buildNormal(height, strength);
   const repeat = isMetal ? 3 : isCarey ? 2 : 2;
   return {
@@ -196,8 +232,8 @@ function buildFinish(finish) {
     normalMap: makeTexture(normal, { repeat }),
     roughnessMap: makeTexture(rough, { repeat }),
     clearcoatNormalMap: makeTexture(normal, { repeat: repeat * 2 }),
-    normalScale: isMetal ? 0.14 : isCarey ? 0.05 : isMatte ? 0.09 : isGlass ? 0.015 : 0.018,
-    clearcoatNormalScale: isGlass ? 0.012 : (isCarey || isMatte || isMetal ? 0.022 : 0.012),
+    normalScale: isMetal ? 0.095 : isCarey ? 0.032 : isMatte ? 0.16 : isGlass ? 0.012 : 0.022,
+    clearcoatNormalScale: isGlass ? 0.008 : isMatte ? 0.06 : isMetal ? 0.018 : 0.012,
   };
 }
 
@@ -209,42 +245,60 @@ export function getSurfaceTextures(finish = "acetate") {
 }
 
 /**
- * Aplica detalle superficial a un material de armazón. Respeta los mapas que
- * ya traiga el GLB (p. ej. el cepillado horneado de `redondo`) y solo rellena
- * los que falten. `forceMap` reemplaza el color base por la veta procedural.
+ * Aplica detalle superficial PBR a un material de armazón. Respeta los mapas
+ * horneados que ya traiga el GLB y reemplaza limpiamente mapas procedurales
+ * previos cuando el usuario cambia de acabado (p. ej. Negro → Carey → Dorado → Mate).
  */
 export function applySurfaceDetail(material, profile = {}, { forceMap = false } = {}) {
   if (!material) return material;
   const finish = profile.finish || "acetate";
   const surface = getSurfaceTextures(finish);
+  const ud = material.userData || (material.userData = {});
 
-  if (forceMap || !material.map) material.map = surface.colorMap;
-  if (!material.normalMap) {
+  if (forceMap || !material.map || ud._procColorMap) {
+    material.map = surface.colorMap;
+    ud._procColorMap = true;
+  }
+  if (!material.normalMap || ud._procNormalMap) {
     material.normalMap = surface.normalMap;
     material.normalScale = new THREE.Vector2(surface.normalScale, surface.normalScale);
+    ud._procNormalMap = true;
   }
-  if (!material.roughnessMap) material.roughnessMap = surface.roughnessMap;
+  if (!material.roughnessMap || ud._procRoughnessMap) {
+    material.roughnessMap = surface.roughnessMap;
+    ud._procRoughnessMap = true;
+  }
 
   if (material.isMeshPhysicalMaterial) {
-    if (!material.clearcoatNormalMap) {
+    if (!material.clearcoatNormalMap || ud._procCoatNormalMap) {
       material.clearcoatNormalMap = surface.clearcoatNormalMap;
       material.clearcoatNormalScale = new THREE.Vector2(
         surface.clearcoatNormalScale,
         surface.clearcoatNormalScale,
       );
+      ud._procCoatNormalMap = true;
     }
-    material.ior = 1.5;
-    // Reflejo nítido de estudio en biseles pulidos sin quemar el acabado mate.
-    material.specularIntensity = finish === "matte" ? 0.24 : 0.78;
+    material.ior = finish === "transparent" ? 1.53 : 1.5;
+    material.specularIntensity = finish === "matte" ? 0.24 : finish === "transparent" ? 1 : 0.94;
     material.specularColor = new THREE.Color(0xffffff);
-    if (finish === "acetate" || finish === "carey" || finish === "mixed") {
-      material.sheen = 0.04;
-      material.sheenRoughness = 0.72;
-      material.sheenColor = new THREE.Color(0xfff4e6);
+
+    if (finish === "matte") {
+      material.sheen = 0.14;
+      material.sheenRoughness = 0.68;
+      material.sheenColor = new THREE.Color(0x6b7280);
+    } else if (finish === "acetate" || finish === "carey" || finish === "mixed") {
+      material.sheen = 0.06;
+      material.sheenRoughness = 0.55;
+      material.sheenColor = new THREE.Color(0xfff5e8);
+    } else {
+      material.sheen = 0;
     }
+
     if (finish === "metal") {
-      material.anisotropy = 0.82;
+      material.anisotropy = 0.9;
       material.anisotropyRotation = 0;
+    } else {
+      material.anisotropy = 0;
     }
   }
 

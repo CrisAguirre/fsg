@@ -4,8 +4,9 @@
 // Uso:
 //   const ar = new GlassesAR(canvas); ar.setModel(frame, tint); ar.render(lm, cw, ch, metrics)
 import * as THREE from "three";
-import { buildGlbGroup, loadGlb } from "./GlassesGLB.js";
-import { frameColorHex, frameMaterialProfile } from "./frameStyle.js";
+import { applyOpticalLensMaterial, buildGlbGroup, loadGlb } from "./GlassesGLB.js";
+import { frameColorHex, frameMaterialProfile, secondaryMetalAccentHex } from "./frameStyle.js";
+import { applySurfaceDetail } from "./surfaceTextures.js";
 import { lensStyleKey, mixLensColor, normalizeLensStyle } from "./lensStyle.js";
 import { eyeAnchors, FACE_IDX } from "./landmarks.js";
 import { clampFrameAdjust } from "../../lib/frameAdjust.js";
@@ -157,6 +158,7 @@ export class GlassesAR {
     // los materiales ya construidos, sin reconstruir el GLB en cada slider.
     this.lensStyle = null;
     this.lensStyleKey = "";
+    this._lensTint = "monofocal";
     // Factor (0..1] para suavizar yaw/pitch/roll en cámara en vivo al ritmo
     // de `smoothLandmarks`, evitando que la rotación tiemble respecto al rostro.
     this.poseSmoothing = 1;
@@ -194,60 +196,120 @@ export class GlassesAR {
   }
 
   /**
-   * Recolorea el armazón en caliente, sin reconstruir el GLB. Evita que un
-   * cambio de color vuelva a clonar el SkinnedMesh (el frente se perdía en el
-   * segundo clon) y hace que el slider de color sea inmediato.
+   * Recolorea el armazón en caliente, sin reconstruir el GLB. Conserva herrajes
+   * metálicos, plaquetas de silicona y el acabado nativo V3 cuando no se fuerza
+   * un color manual (`forceTint !== true`), en paridad con el visor 3D del catálogo.
    * @param {any} frame
    */
   setFrameColor(frame) {
     if (!this.group || !frame) return;
-    const colorHex = frame?.color ? frameColorHex(frame.color) : "";
-    if (!colorHex) return;
-    const key = `${frame.color}|${frame.forceTint === true ? 1 : 0}|${frame.material || ""}`;
+    const hasManualColor = frame.forceTint === true && Boolean(frame.color);
+    const colorHex = hasManualColor ? frameColorHex(frame.color) : "";
+    const metalAccentHex = hasManualColor ? secondaryMetalAccentHex(frame.color) : "";
+    const key = `${hasManualColor ? frame.color : "native"}|${hasManualColor ? 1 : 0}|${frame.material || ""}`;
     if (key === this._frameColorKey) return;
     this._frameColorKey = key;
+
     const profile = frameMaterialProfile(frame);
-    const target = new THREE.Color(colorHex);
-    const careyTinted = new THREE.Color(colorHex).lerp(new THREE.Color(0xffffff), 0.72);
+    const target = colorHex ? new THREE.Color(colorHex) : null;
+    const careyTinted = target ? new THREE.Color(colorHex).lerp(new THREE.Color(0xffffff), 0.86) : null;
+    const isHardwareOrPad = (mesh, mat) => /hardware|nosepad|padarm|hinge|corewire|core_.*metal|nylon/i.test(
+      `${mat?.name || ""} ${mesh?.name || ""}`,
+    );
+
+    let hasPrimaryFrameMat = false;
+    this.group.traverse((o) => {
+      if (!o.isMesh || o.userData?.isLens) return;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      if (mats.some((m) => m && /frame_primary|frame_crystal/i.test(m.name || ""))) {
+        hasPrimaryFrameMat = true;
+      }
+    });
+
     this.group.traverse((o) => {
       if (!o.isMesh || o.userData?.isLens) return;
       const mats = Array.isArray(o.material) ? o.material : [o.material];
       for (const m of mats) {
         if (!m) continue;
-        if (frame.forceTint === true) {
-          if (m.map) {
-            m.userData = { ...m.userData, baseMap: m.userData?.baseMap ?? m.map };
-            m.map = null;
+        if (!m.userData?.nativeSnapshot) {
+          m.userData = {
+            ...m.userData,
+            nativeSnapshot: {
+              color: m.color ? m.color.clone() : null,
+              map: m.map ?? null,
+              normalMap: m.normalMap ?? null,
+              normalScale: m.normalScale?.clone?.() ?? null,
+              roughnessMap: m.roughnessMap ?? null,
+              clearcoatNormalMap: m.clearcoatNormalMap ?? null,
+              clearcoatNormalScale: m.clearcoatNormalScale?.clone?.() ?? null,
+              metalness: m.metalness,
+              roughness: m.roughness,
+              clearcoat: m.clearcoat,
+              clearcoatRoughness: m.clearcoatRoughness,
+              envMapIntensity: m.envMapIntensity,
+              anisotropy: m.anisotropy,
+              sheen: m.sheen,
+              specularIntensity: m.specularIntensity,
+              transparent: Boolean(m.transparent),
+              opacity: m.opacity ?? 1,
+              depthWrite: m.depthWrite !== false,
+            },
+          };
+        }
+        const snap = m.userData.nativeSnapshot;
+
+        if (hasPrimaryFrameMat && isHardwareOrPad(o, m)) {
+          if (m.color && /hardware|hinge|wirerim|padarm|bridge/i.test(`${m.name || ""} ${o.name || ""}`)) {
+            if (metalAccentHex) m.color.set(metalAccentHex);
+            else if (snap.color) m.color.copy(snap.color);
+            m.needsUpdate = true;
           }
-        } else if (m.userData?.baseMap && !m.map) {
-          m.map = m.userData.baseMap;
+          continue;
         }
-        if (m.color) {
-          // Solo se aclara hacia blanco cuando hay mapa de vetas multiplicándose;
-          // sin mapa, se usa el café/carey directo para que no se vea blanco.
-          m.color.copy(profile.finish === "carey" && m.map ? careyTinted : target);
-        }
-        if ("metalness" in m && !m.metalnessMap) m.metalness = profile.metalness;
-        if ("roughness" in m && !m.roughnessMap) m.roughness = profile.roughness;
-        if ("clearcoat" in m) {
-          m.clearcoat = profile.clearcoat;
-          m.clearcoatRoughness = profile.clearcoatRoughness;
-        }
-        if ("envMapIntensity" in m) m.envMapIntensity = profile.envMapIntensity;
-        if (m.userData?.nativeCrystal) {
-          if ("transmission" in m) m.transmission = 0;
-          m.transparent = true;
-          m.opacity = m.userData.nativeOpacity ?? 0.42;
-          m.depthWrite = false;
-          if ("roughness" in m && !m.roughnessMap) m.roughness = 0.05;
+
+        if (!hasManualColor) {
+          if (m.color && snap.color) m.color.copy(snap.color);
+          m.map = snap.map;
+          m.normalMap = snap.normalMap;
+          if (snap.normalScale && m.normalScale) m.normalScale.copy(snap.normalScale);
+          m.roughnessMap = snap.roughnessMap;
+          if ("clearcoatNormalMap" in m) m.clearcoatNormalMap = snap.clearcoatNormalMap;
+          if (snap.clearcoatNormalScale && m.clearcoatNormalScale) m.clearcoatNormalScale.copy(snap.clearcoatNormalScale);
+          if ("metalness" in m && !m.metalnessMap && snap.metalness != null) m.metalness = snap.metalness;
+          if ("roughness" in m && snap.roughness != null) m.roughness = snap.roughness;
+          if ("clearcoat" in m && snap.clearcoat != null) {
+            m.clearcoat = snap.clearcoat;
+            m.clearcoatRoughness = snap.clearcoatRoughness ?? 0.08;
+          }
+          if ("envMapIntensity" in m && snap.envMapIntensity != null) m.envMapIntensity = snap.envMapIntensity;
+          if ("anisotropy" in m && snap.anisotropy != null) m.anisotropy = snap.anisotropy;
+          if ("sheen" in m && snap.sheen != null) m.sheen = snap.sheen;
+          if ("specularIntensity" in m && snap.specularIntensity != null) m.specularIntensity = snap.specularIntensity;
+          m.transparent = snap.transparent;
+          m.opacity = snap.opacity;
+          m.depthWrite = snap.depthWrite;
+        } else {
+          m.map = null;
+          applySurfaceDetail(m, profile, { forceMap: profile.finish === "carey" });
+          if (m.color && target) {
+            m.color.copy(profile.finish === "carey" && m.map && careyTinted ? careyTinted : target);
+          }
+          if ("metalness" in m && !m.metalnessMap) m.metalness = profile.metalness;
+          if ("roughness" in m && (!m.roughnessMap || m.userData?._procRoughnessMap)) m.roughness = profile.roughness;
           if ("clearcoat" in m) {
-            m.clearcoat = 0.96;
-            m.clearcoatRoughness = 0.05;
+            m.clearcoat = profile.clearcoat;
+            m.clearcoatRoughness = profile.clearcoatRoughness;
           }
-          if ("envMapIntensity" in m) m.envMapIntensity = Math.max(m.envMapIntensity ?? 1, 1.2);
-        } else if (profile.opacity != null) {
-          m.transparent = true;
-          m.opacity = profile.opacity;
+          if ("envMapIntensity" in m) m.envMapIntensity = profile.envMapIntensity;
+          if (profile.opacity != null) {
+            m.transparent = true;
+            m.opacity = profile.opacity;
+            m.depthWrite = false;
+          } else {
+            m.transparent = false;
+            m.opacity = 1;
+            m.depthWrite = true;
+          }
         }
         m.userData = {
           ...m.userData,
@@ -255,9 +317,9 @@ export class GlassesAR {
             transparent: Boolean(m.transparent),
             opacity: typeof m.opacity === "number" ? m.opacity : 1,
             depthWrite: m.depthWrite !== false,
-            roughness: typeof m.roughness === "number" ? m.roughness : 0.35,
+            roughness: typeof m.roughness === "number" ? m.roughness : 0.18,
             clearcoat: typeof m.clearcoat === "number" ? m.clearcoat : 0,
-            clearcoatRoughness: typeof m.clearcoatRoughness === "number" ? m.clearcoatRoughness : 0.1,
+            clearcoatRoughness: typeof m.clearcoatRoughness === "number" ? m.clearcoatRoughness : 0.08,
             envMapIntensity: typeof m.envMapIntensity === "number" ? m.envMapIntensity : 1,
           },
         };
@@ -322,7 +384,7 @@ export class GlassesAR {
           m.transparent = base.transparent;
           m.opacity = base.opacity;
           m.depthWrite = base.depthWrite;
-          if ("roughness" in m && !m.roughnessMap) m.roughness = base.roughness;
+          if ("roughness" in m && (!m.roughnessMap || m.userData?._procRoughnessMap)) m.roughness = base.roughness;
           if ("clearcoat" in m) {
             m.clearcoat = base.clearcoat;
             m.clearcoatRoughness = base.clearcoatRoughness;
@@ -332,15 +394,15 @@ export class GlassesAR {
           m.transparent = true;
           m.opacity = Math.max(0.14, base.opacity * (1 - t * 0.84));
           m.depthWrite = pct < 25 ? base.depthWrite : false;
-          if ("roughness" in m && !m.roughnessMap) {
-            m.roughness = base.roughness * (1 - t) + 0.05 * t;
+          if ("roughness" in m && (!m.roughnessMap || m.userData?._procRoughnessMap)) {
+            m.roughness = base.roughness * (1 - t) + 0.035 * t;
           }
           if ("clearcoat" in m) {
-            m.clearcoat = Math.max(base.clearcoat, 0.95 * t);
-            m.clearcoatRoughness = Math.min(base.clearcoatRoughness, 0.05);
+            m.clearcoat = Math.max(base.clearcoat, 0.98 * t);
+            m.clearcoatRoughness = Math.min(base.clearcoatRoughness, 0.035);
           }
           if ("envMapIntensity" in m) {
-            m.envMapIntensity = Math.max(base.envMapIntensity, 1 + 0.35 * t);
+            m.envMapIntensity = Math.max(base.envMapIntensity, 1.25 + 0.55 * t);
           }
         }
         m.needsUpdate = true;
@@ -357,13 +419,15 @@ export class GlassesAR {
     if (!style) {
       this.lensStyle = null;
       this.lensStyleKey = "";
+      this._lensTint = tint || "monofocal";
       return;
     }
     const next = normalizeLensStyle(style, tint);
-    const key = lensStyleKey(next);
+    const key = `${lensStyleKey(next)}|${tint || "monofocal"}`;
     if (key === this.lensStyleKey) return;
     this.lensStyle = next;
     this.lensStyleKey = key;
+    this._lensTint = tint || "monofocal";
     this._applyLensStyle();
   }
 
@@ -375,11 +439,7 @@ export class GlassesAR {
       const mats = Array.isArray(o.material) ? o.material : [o.material];
       for (const m of mats) {
         if (!m) continue;
-        m.color?.copy(color);
-        m.transparent = true;
-        m.opacity = this.lensStyle.opacity;
-        m.depthWrite = false;
-        m.needsUpdate = true;
+        applyOpticalLensMaterial(m, color, this.lensStyle.opacity, this._lensTint);
       }
     });
   }

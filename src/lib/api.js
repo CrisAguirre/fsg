@@ -19,6 +19,11 @@ function isRetryableStatus(status) {
   return status === 408 || status === 425 || status === 429 || status >= 500;
 }
 
+// Códigos transitorios del proxy de Render mientras el contenedor sale de reposo.
+function isColdStartStatus(status) {
+  return status === 502 || status === 503 || status === 504;
+}
+
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -88,10 +93,16 @@ let wakeAt = 0;
 
 /**
  * Despierta el backend con un timeout largo (Render puede tardar decenas de
- * segundos en arrancar). No bloquea el home: el preloader se puede saltar.
- * @param {{ force?: boolean, timeoutMs?: number }} [options]
+ * segundos en arrancar tras 15 min de inactividad). Reintenta automáticamente
+ * ante respuestas 502/503/504 del proxy durante el arranque en frío, pero falla
+ * rápido si el dispositivo no tiene red. No bloquea el home.
+ * @param {{ force?: boolean, timeoutMs?: number, retryDelayMs?: number }} [options]
  */
-export function wakeBackend({ force = false, timeoutMs = WAKE_TIMEOUT_MS } = {}) {
+export function wakeBackend({
+  force = false,
+  timeoutMs = WAKE_TIMEOUT_MS,
+  retryDelayMs = 1500,
+} = {}) {
   if (force) {
     wakePromise = null;
     wakeAt = 0;
@@ -101,7 +112,25 @@ export function wakeBackend({ force = false, timeoutMs = WAKE_TIMEOUT_MS } = {})
   }
   if (wakePromise) return wakePromise;
 
-  wakePromise = health({ timeoutMs, retries: 0 })
+  const deadline = Date.now() + timeoutMs;
+  const run = async () => {
+    let attempt = 0;
+    for (;;) {
+      const remaining = Math.max(1000, deadline - Date.now());
+      try {
+        return await health({ timeoutMs: remaining, retries: 0 });
+      } catch (error) {
+        const status = Number(error?.status) || 0;
+        const canRetry = isColdStartStatus(status) && Date.now() + retryDelayMs < deadline;
+        if (!canRetry) throw error;
+        const delay = Math.min(retryDelayMs * (attempt + 1), 3500);
+        attempt += 1;
+        await sleep(delay);
+      }
+    }
+  };
+
+  wakePromise = run()
     .then((data) => {
       wakeAt = Date.now();
       // El éxito se recuerda con `wakeAt`; liberar la promesa permite volver a
@@ -184,9 +213,11 @@ export async function analyzePhoto(fileOrBlob) {
       }
       return await r.json();
     } catch (error) {
-      // Un fallo de red o un timeout sí se reintenta una vez: /analyze no
-      // persiste la foto (STORE_PHOTOS=false), así que repetir es seguro.
-      const retryable = !(error && typeof error === "object" && "status" in error);
+      // Un fallo de red, timeout o 502/503/504 transitorio (Render saliendo de
+      // reposo) se reintenta una vez: /analyze no persiste la foto (STORE_PHOTOS=false).
+      const hasStatus = Boolean(error && typeof error === "object" && "status" in error);
+      const status = hasStatus ? Number(error.status) || 0 : 0;
+      const retryable = !hasStatus || isColdStartStatus(status);
       if (attempt < 1 && retryable) {
         attempt += 1;
         await sleep(900);

@@ -184,7 +184,18 @@ Definición de terminado:
 - [ ] Documentación actualizada.
 - [ ] Sin fotos ni claves reales en el diff.
 
-## 4. Estado verificado (2026-12-17)
+## 4. Estado verificado (2026-12-18)
+
+- **Resiliencia ante reposo de Render Free (15 min), optimización de RAM en `/analyze` y soporte de monitoreo `HEAD /health` (2026-12-18):**
+  - **Diagnóstico del log de Render:** apagado limpio exactamente a los `15 min 00 s` de la última petición (`POST /recommend` `00:02:53` → `Shutting down` `00:17:53`), sin crash ni OOM; la percepción de caída ocurría cuando el primer `502`/`503` del arranque en frío abortaba `wakeBackend()` (`retries: 0`) y `/analyze`.
+  - **Backend (`../Glassescanner-backend`):**
+    - `app/face/geometry.py`: `FaceLandmarker` pasó a singleton reutilizable protegido con `threading.Lock` (`_get_landmarker` + `close_landmarker`), evitando recrear el delegado XNNPACK en cada foto y serializando picos de RAM en contenedores de `512 MB`.
+    - `app/routers/analyze.py`: reescalado proporcional a máx. `1 280 px` (`MAX_ANALYZE_DIM`) antes de NumPy/MediaPipe (reduce ~10× la RAM pico en fotos de móvil manteniendo la precisión facial) y liberación inmediata de bytes crudos.
+    - `app/db.py`, `app/main.py` y `Dockerfile`: timeouts explícitos en MongoDB (`serverSelectionTimeoutMS=3000`, `connectTimeoutMS=3000`, `socketTimeoutMS=8000`, `maxPoolSize=10`), cierre limpio de clientes en `lifespan`, soporte `GET` + `HEAD` en `/health` (compatible con UptimeRobot / Better Stack) y `--workers 1 --timeout-keep-alive 15`.
+  - **Frontend (`fsg`):**
+    - `src/lib/api.js` y `api.test.js`: `wakeBackend()` reintenta automáticamente ante `502`/`503`/`504` transitorios de Render hasta agotar `timeoutMs` (conservando fallo rápido offline) y `analyzePhoto()` reintenta una vez ante `502`/`503`/`504`.
+    - `src/pages/Scanner.jsx` y `Catalogo.jsx`: presupuesto de despertar previo al análisis subido a `55 s`, *keep-alive* silencioso cada `10 min` solo con pestaña visible en `/scanner` (evita apagado en medio de una consulta) y precalentamiento en segundo plano al abrir `/catalogo`.
+  - **Gate completo en verde:** backend `pytest` **72/72** + `ruff` **0**; frontend `oxlint`/`eslint`/`stylelint`/`tsc` **0**, `vitest` **162/162**, `vite build` OK, `validate:pwa` OK, `test:pose` 16/16, `test:alignment` 19/19, `test:e2e` **16/16**.
 
 - **Motor PBR fotorrealista global para todas las monturas y lentes 3D — iluminación HDR de estudio, texturas multicapa y lentes menisco curvos (2026-12-18):**
   - **Estudio fotográfico HDR y sombra de contacto (`src/components/tryon/studioEnvironment.js`, `src/components/catalog/FramePreview3D.jsx`, `src/lib/tryOnSnapshot.js`, `src/pages/Scanner.css`):** PMREM de mayor nitidez (`0.01`, `environmentIntensity: 1.08`, `ACESFilmicToneMapping` `exposure: 1.06`) con cúpula pizarra profunda (`0x232a36`), softboxes con difusor degradado suave (`makeSoftboxTexture`, sin cortes rectangulares), tarjetas laterales de relleno negativo (`0x07090e`) para contraste real en oro/acero/titanio y catchlights diagonales dobles para los cristales. Sombra de contacto de estudio (`createStudioShadowPlane`) bajo la montura en el visor 3D del catálogo y sombra facial de contacto en los montajes del informe (`tryOnSnapshot.js`) y en el probador (`.scanner__overlay--3d`).

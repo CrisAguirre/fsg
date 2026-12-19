@@ -84,6 +84,14 @@ describe("api resiliente", () => {
     await expect(analyzePhoto(new Blob(["x"]))).rejects.toThrow(/analyze 400/);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+
+  it("analyzePhoto reintenta una vez ante 503 de arranque en frío", async () => {
+    fetchMock
+      .mockResolvedValueOnce(new Response("starting", { status: 503 }))
+      .mockResolvedValueOnce(json({ face_detected: true, face_shape: "oval" }));
+    await expect(analyzePhoto(new Blob(["x"]))).resolves.toMatchObject({ face_detected: true });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe("wakeBackend", () => {
@@ -133,5 +141,15 @@ describe("wakeBackend", () => {
     await expect(wakeBackend()).rejects.toThrow(/Failed to fetch/);
     await expect(wakeBackend()).resolves.toEqual({ ok: true });
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("reintenta automáticamente ante 502/503 mientras Render despierta", async () => {
+    fetchMock
+      .mockResolvedValueOnce(new Response("booting", { status: 502 }))
+      .mockResolvedValueOnce(new Response("booting", { status: 503 }))
+      .mockResolvedValueOnce(json({ status: "ok" }));
+
+    await expect(wakeBackend({ retryDelayMs: 1 })).resolves.toEqual({ status: "ok" });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 });

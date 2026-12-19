@@ -11,7 +11,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import Navbar from "../components/layout/Navbar.jsx";
 import Footer from "../components/layout/Footer.jsx";
 import HomeBoot from "../components/layout/HomeBoot.jsx";
-import { analyzePhoto, recommend, listFrames, API_URL, wakeBackend } from "../lib/api.js";
+import { analyzePhoto, recommend, listFrames, health, API_URL, wakeBackend } from "../lib/api.js";
 import { filterAvailableFrames, filterAvailableRecs, filterRecsForFrames } from "../lib/frameStock.js";
 import { canonicalizeFrames } from "../lib/canonicalFrames.js";
 import { normalizeImageFile } from "../lib/imageUtils.js";
@@ -349,6 +349,18 @@ export default function Scanner() {
     };
   }, []);
 
+  // Keep-alive silencioso cada 10 min solo mientras la pestaña está visible:
+  // evita que Render Free apague el contenedor (15 min de inactividad) en medio
+  // de una consulta mientras el cliente se prueba monturas 3D.
+  useEffect(() => {
+    const KEEP_ALIVE_MS = 10 * 60 * 1000;
+    const timer = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+      health({ timeoutMs: 10000, retries: 0 }).catch(() => {});
+    }, KEEP_ALIVE_MS);
+    return () => clearInterval(timer);
+  }, []);
+
   // Liberar object URLs: se revoca la anterior cuando llega una nueva, nunca en
   // el cleanup del efecto. StrictMode simula un desmontaje al montar y revocar
   // ahí dejaba la URL muerta antes de que el <img> oculto la cargara (preview
@@ -611,9 +623,9 @@ export default function Scanner() {
       // despertarlo antes de subir la foto. Así el error rojo solo aparece
       // cuando de verdad no hay conexión.
       if (backendOk === false) {
-        setLoading("Preparando el análisis…");
+        setLoading("Despertando el servidor de análisis (puede tardar unos segundos)…");
         try {
-          await wakeBackend({ force: true, timeoutMs: 25000 });
+          await wakeBackend({ force: true, timeoutMs: 55000 });
           setBackendOk(true);
         } catch {
           /* el análisis mostrará el error definitivo */

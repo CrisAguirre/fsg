@@ -4,7 +4,7 @@ import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
 import FrameColorControls from '../components/scanner/FrameColorControls.jsx';
 import { LENS_COLORS, lensPreset, normalizeLensStyle } from '../components/tryon/lensStyle.js';
-import { listFrames } from '../lib/api';
+import { listFrames, wakeBackend } from '../lib/api';
 import { filterCatalogAvailableFrames, isDemoFrame } from '../lib/frameStock.js';
 import { canonicalizeFrames } from '../lib/canonicalFrames.js';
 import { loadStockCatalog, mergeCatalogFrames, stockFramesFromCatalog } from '../lib/stockCatalog.js';
@@ -84,6 +84,9 @@ export default function Catalogo() {
 
   useEffect(() => {
     let active = true;
+    // Calienta el backend en segundo plano si Render estaba en reposo para que
+    // al pasar al escáner responda al instante.
+    wakeBackend().catch(() => {});
     const officialReq = listFrames()
       .then((data) => canonicalizeFrames(filterCatalogAvailableFrames(data || [])))
       .catch(() => null);

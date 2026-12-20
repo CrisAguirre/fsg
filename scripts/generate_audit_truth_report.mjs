@@ -17,7 +17,7 @@ const toDataUri = (filePath, mime) => {
 
 const logoUri = toDataUri(path.join(fsgRoot, "src/assets/logoblack.png"), "image/png");
 const verifySheetUri = toDataUri(
-  "C:/Users/USUARIO/.gemini/antigravity/brain/86578614-c56d-486d-ae7a-a78b118f8ff1/scratch/sheet_p4_fixed_verify.jpg",
+  "C:/Users/USUARIO/.gemini/antigravity/brain/86578614-c56d-486d-ae7a-a78b118f8ff1/scratch/sheet_p4_verified_2x.jpg",
   "image/jpeg",
 );
 
@@ -267,7 +267,7 @@ const html = String.raw`<!doctype html>
   <ul>
     <li><strong>Regla «&lt;Color&gt;/Cristal»:</strong> combinaciones como <em>Negro/Cristal</em> (frente negro con terminales translúcidos) estaban aplicando transparencia cristal a toda la montura frontal. Se corrigió para evaluar únicamente el tono frontal.</li>
     <li><strong>Regla «&lt;Color&gt; Carey»:</strong> tonos compuestos como <em>Azul Carey</em> priorizaban carey naranja sobre el color principal. Se ajustó la precedencia para respetar el tono real de la fotografía.</li>
-    <li><strong>Corrección de arquitectura, forma y color frontal en 104 modelos:</strong> incluyendo colecciones completas y referencias puntuales (<em>Valley, Ocean, Bell, Master, Wolf, Parma, Will, Flat, Alfil Aluminio A7205, Vintage Diamond 3178, DYD Retro 3165/95750g, Zahara, Cronos, Dahlia, Infinity, Built, Him</em>, entre otras).</li>
+    <li><strong>Correcciones puntuales verificadas a zoom 2×:</strong> ajuste de arquitectura, forma y color frontal en referencias específicas (<em>Alfil Aluminio A7205 rimless, DYD Retro 3165/95750g, Dahlia DH-21301 Carey, Built BU3709, Him HI65008, Infinity IN94007</em> y 38 modelos afectados por las dos reglas de color anteriores).</li>
   </ul>
 </div>
 
@@ -310,7 +310,7 @@ const html = String.raw`<!doctype html>
     <tr>
       <td><strong>Duplicado por color (1)</strong></td>
       <td><code>diamond-3178d</code></td>
-      <td>Eliminado y fusionado en <strong><code>vintage-diamond-3178</code></strong> (forma corregida de redonda a <em>hexagonal</em>; variantes <em>Dorado, Negro/Dorado, Oro Rosa, Plateado</em> consolidadas).</td>
+      <td>Eliminado y fusionado en <strong><code>vintage-diamond-3178</code></strong> (conservando forma <em>redonda / metal_full_wire</em> con variantes <em>Negro/Dorado, Dorado, Oro Rosa, Plateado</em> consolidadas).</td>
     </tr>
     <tr>
       <td><strong>Duplicado por color (1)</strong></td>
@@ -334,7 +334,7 @@ const html = String.raw`<!doctype html>
 <div class="evidence-box">
   ${verifySheetUri ? `<img src="${verifySheetUri}" alt="Comparativa visual de 18 modelos corregidos" />` : "<p>Hoja comparativa adjunta en galería HTML.</p>"}
   <div class="evidence-cap">
-    Muestra verificada de 18 modelos tras la regeneración V3: a la izquierda la fotografía oficial de «fuente de verdad» y a la derecha el render 3D final publicado en R2 (<em>Alfil A7205 rimless, Diamond 3178 hexagonal, DYD Retro 3165 clubmaster, Valley, Ocean, Bell, Master, Wolf, Parma, Built, Him, Infinity, Dahlia, Will y Flat</em>).
+    Muestra verificada a zoom frontal 2× de 15 modelos publicados en R2: a la izquierda la fotografía oficial de «fuente de verdad» y a la derecha el render 3D final (<em>Alfil A7205 rimless, Diamond 3178, DYD Retro 3165/95750-G, Ocean OC-23001/23003, Bell TR3001, Master MT8601, Wolf WF2905, Parma PR-20403, Built BU3709, Dahlia DH-21301, Him HI65008, Infinity IN94007 y Dluxo DL-21001</em>).
   </div>
 </div>
 

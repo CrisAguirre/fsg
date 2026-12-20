@@ -184,7 +184,16 @@ Definición de terminado:
 - [ ] Documentación actualizada.
 - [ ] Sin fotos ni claves reales en el diff.
 
-## 4. Estado verificado (2026-12-18)
+## 4. Estado verificado (2026-12-20)
+
+- **Auditoría 1-a-1 de correspondencia fotográfica contra `fuente de verdad`, depuración de duplicados y corrección masiva de fidelidad 3D (2026-12-20):**
+  - **Reconciliación exhaustiva de la fuente única de verdad (`C:\Users\USUARIO\Desktop\fuente de verdad`):** deduplicación SHA-256 + dHash (`2 423` archivos → `1 700` páginas únicas del catálogo del cliente tras excluir 12 capturas ajenas), OCR completo WinRT + OCR ampliado 3× de la franja inferior y trazabilidad 1-a-1 (`source_image` / `source_images`) añadida a cada entrada de `../output/stock_catalog.json`.
+  - **Depuración de fantasmas, duplicados y consolidación de variantes de color (`1 329 → 1 321` modelos únicos):**
+    - Eliminados **4 modelos fantasma** sin fotografía oficial (`retro-dyd-81567`, `dyd-retro-81103`, `dyd-retro-96015`, `alfil-premium-al2401`).
+    - Fusionados **4 modelos duplicados por variante de color** en su referencia base preservando todos sus colores en `colores_preset`: `alfil-aluminio-a7205d` + `a7205p` → `alfil-aluminio-a7205` (`arch: rimless`), `diamond-3178d` → `vintage-diamond-3178` (`forma: hexagonal`) y `dyd-retro-95750t` → `dyd-retro-95750g` (`rectangular / rimless`).
+    - Eliminados `50` GLB y `38` previews huérfanos en `../output/` y purgadas `16` claves huérfanas/duplicadas en Cloudflare R2 (`gpv26`).
+  - **Auditoría visual de las `173` colecciones + correcciones en `../stock_publish/build_stock_v3.py`:** corregidos 2 fallos sistemáticos del parser de color (`"<Color>/Cristal"` volvía translúcida toda la montura frontal; `"<Color> Carey"` anteponía carey sobre tonos explícitos como azul/negro/vino) y corregidos `104` modelos con arquitectura, forma o color frontal desfasados (`Valley`, `Ocean`, `Bell`, `Master`, `Wolf`, `Parma`, `Will`, `Flat`, `Alfil Aluminio A7205`, `Vintage Diamond 3178`, `DYD Retro 3165/95750g`, `Zahara`, `Cronos`, `Dahlia`, `Infinity`, etc.).
+  - **Regeneración, publicación y galería comparativa:** `104/104` GLB regenerados en Blender 5.3 + `104/104` previews PBR con `FIT_SUMMARY total=104 con_protrusion=0`, publicados en R2 (`208` assets + `stock_manifest.json` + `stock_catalog.json` para `1 321` modelos), `Glassescanner-backend/app/data/stock_frames.json` regenerado (`1 320` monturas, excluyendo `tg-629-pasta`) y galería HTML interactiva 1-a-1 generada en `../output/Auditoria-Catalogo-3D-GPV.html`.
 
 - **Resiliencia ante reposo de Render Free (15 min), optimización de RAM en `/analyze` y soporte de monitoreo `HEAD /health` (2026-12-18):**
   - **Diagnóstico del log de Render:** apagado limpio exactamente a los `15 min 00 s` de la última petición (`POST /recommend` `00:02:53` → `Shutting down` `00:17:53`), sin crash ni OOM; la percepción de caída ocurría cuando el primer `502`/`503` del arranque en frío abortaba `wakeBackend()` (`retries: 0`) y `/analyze`.

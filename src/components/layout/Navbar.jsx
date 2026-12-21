@@ -86,7 +86,7 @@ function Navbar() {
   return (
     <nav className="navbar" id="navbar" ref={navRef}>
       <div className="navbar__inner container">
-        <Link to="/" className="navbar__brand" aria-label="Grupo Prisma Visión — Escáner Facial" onClick={closeMenu}>
+        <Link to="/" className="navbar__brand" data-tour="nav-brand" aria-label="Grupo Prisma Visión — Escáner Facial" onClick={closeMenu}>
           <div className="navbar__logo-box">
             <img
               src={logo}
@@ -100,7 +100,7 @@ function Navbar() {
           </div>
         </Link>
 
-        <ul className="navbar__links">
+        <ul className="navbar__links" data-tour="nav-links">
           {navItems.filter((item) => item.to !== '/').map((item) => (
             <li key={item.to}>
               <Link
@@ -118,6 +118,7 @@ function Navbar() {
           {/* Toggle animado de potencia/datos: Normal · Light */}
           <div
             className={`power-toggle power-toggle--${mode}`}
+            data-tour="nav-power"
             role="group"
             aria-label="Modo de potencia"
           >
@@ -145,6 +146,7 @@ function Navbar() {
           <button
             type="button"
             className="theme-toggle-btn theme-toggle-btn--icon nav-icon-btn"
+            data-tour="nav-tutorial"
             onClick={() => setTutorialOpen(true)}
             title="Abrir tutorial paso a paso"
             aria-label="Abrir tutorial paso a paso"
@@ -161,6 +163,7 @@ function Navbar() {
             href="/manual-grupo-prisma-vision.pdf"
             download="Manual-Uso-Grupo-Prisma-Vision.pdf"
             className="theme-toggle-btn theme-toggle-btn--icon nav-icon-btn"
+            data-tour="nav-manual"
             title="Descargar Manual de Usuario en PDF"
             aria-label="Descargar Manual de Usuario en PDF"
           >
@@ -176,6 +179,7 @@ function Navbar() {
           <button
             type="button"
             className="theme-toggle-btn theme-toggle-btn--icon"
+            data-tour="nav-theme"
             onClick={toggleTheme}
             title={isDark ? "Cambiar a Vista Diurna" : "Cambiar a Vista Nocturna"}
             aria-label={isDark ? "Cambiar a Vista Diurna" : "Cambiar a Vista Nocturna"}
@@ -203,6 +207,7 @@ function Navbar() {
           <button
             type="button"
             className={`navbar__menu-btn ${menuOpen ? 'navbar__menu-btn--open' : ''}`}
+            data-tour="nav-menu"
             onClick={toggleMenu}
             aria-expanded={menuOpen}
             aria-controls="navbar-mobile-menu"

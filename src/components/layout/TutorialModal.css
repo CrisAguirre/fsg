@@ -1,166 +1,177 @@
-.tutorial-backdrop {
+.tour-layer {
   position: fixed;
   inset: 0;
-  z-index: 2000;
+  z-index: 9500;
+  pointer-events: none;
+}
+
+.tour-mask {
+  position: fixed;
+  inset: 0;
+  display: block;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.tour-ring {
+  position: fixed;
+  pointer-events: none;
+  border: 2.5px solid #38bdf8;
+  box-shadow:
+    0 0 0 4px rgb(56 189 248 / 22%),
+    0 0 22px rgb(56 189 248 / 55%);
+  transition:
+    left 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.24s ease;
+  animation: tour-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes tour-pulse {
+  0%, 100% {
+    box-shadow:
+      0 0 0 4px rgb(56 189 248 / 22%),
+      0 0 20px rgb(56 189 248 / 50%);
+  }
+  50% {
+    box-shadow:
+      0 0 0 7px rgb(56 189 248 / 12%),
+      0 0 28px rgb(56 189 248 / 75%);
+  }
+}
+
+.tour-tooltip {
+  position: fixed;
+  pointer-events: auto;
+  width: min(350px, calc(100vw - 24px));
   display: grid;
-  place-items: center;
-  padding: 1rem;
-  background: rgb(6 10 18 / 68%);
-  backdrop-filter: blur(6px);
-  animation: tutorial-fade-in 0.16s ease-out;
+  gap: 0.65rem;
+  padding: 1rem 1.05rem 0.9rem;
+  border-radius: 14px;
+  border: 1px solid #38bdf8;
+  background: #0f172a;
+  color: #f1f5f9;
+  box-shadow: 0 20px 48px rgb(0 0 0 / 55%);
+  transition:
+    left 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: tour-tip-in 0.16s ease-out;
 }
 
-@keyframes tutorial-fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+@keyframes tour-tip-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
-.tutorial-modal {
-  width: min(560px, 100%);
-  max-height: min(88vh, 660px);
-  overflow-y: auto;
-  display: grid;
-  gap: 0.9rem;
-  padding: 1.25rem 1.35rem 1.15rem;
-  border-radius: 18px;
-  border: 1px solid var(--border-accent);
-  background: var(--bg-surface);
-  color: var(--text-primary);
-  box-shadow: 0 24px 60px rgb(0 0 0 / 38%);
-}
-
-.tutorial-modal__head {
+.tour-tooltip__head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.6rem;
 }
 
-.tutorial-modal__badge {
+.tour-tooltip__badge {
   display: inline-block;
-  margin-bottom: 0.25rem;
-  padding: 0.15rem 0.55rem;
+  margin-bottom: 0.2rem;
+  padding: 0.12rem 0.5rem;
   border-radius: 999px;
-  background: var(--accent-soft);
-  border: 1px solid var(--border-accent);
-  color: var(--text-heading);
-  font-size: 0.72rem;
+  background: rgb(56 189 248 / 16%);
+  border: 1px solid rgb(56 189 248 / 45%);
+  color: #7dd3fc;
+  font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
-.tutorial-modal__head h2 {
+.tour-tooltip__head h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1.15rem, 2.2vw, 1.4rem);
-  color: var(--text-heading);
+  font-size: 1.05rem;
+  color: #ffffff;
   line-height: 1.25;
 }
 
-.tutorial-modal__close {
+.tour-tooltip__close {
   flex-shrink: 0;
-  width: 34px;
-  height: 34px;
+  width: 28px;
+  height: 28px;
   border-radius: 999px;
-  border: 1px solid var(--border-glass);
-  background: var(--bg-glass);
-  color: var(--text-primary);
-  font-size: 0.95rem;
+  border: 1px solid rgb(148 163 184 / 35%);
+  background: rgb(30 41 59 / 85%);
+  color: #e2e8f0;
+  font-size: 0.85rem;
   cursor: pointer;
 }
 
-.tutorial-modal__close:hover {
-  background: var(--bg-glass-hover);
-  border-color: var(--border-accent);
-  color: var(--text-heading);
+.tour-tooltip__close:hover {
+  border-color: #38bdf8;
+  color: #ffffff;
 }
 
-.tutorial-modal__summary {
+.tour-tooltip__desc {
   margin: 0;
-  font-size: 0.92rem;
-  color: var(--text-secondary);
-  line-height: 1.48;
-}
-
-.tutorial-modal__list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 0.5rem;
-}
-
-.tutorial-modal__item {
-  display: grid;
-  gap: 0.2rem;
-  padding: 0.6rem 0.75rem;
-  border-radius: 10px;
-  border: 1px solid var(--border-glass);
-  background: var(--bg-glass);
-}
-
-.tutorial-modal__pill {
-  justify-self: start;
-  padding: 0.1rem 0.5rem;
-  border-radius: 999px;
-  background: var(--text-heading);
-  color: var(--bg-deep);
-  font-size: 0.74rem;
-  font-weight: 700;
-}
-
-.tutorial-modal__desc {
   font-size: 0.86rem;
-  color: var(--text-secondary);
-  line-height: 1.4;
+  color: #cbd5e1;
+  line-height: 1.44;
 }
 
-.tutorial-modal__dots {
+.tour-tooltip__dots {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: 0.4rem;
-  padding-top: 0.15rem;
+  gap: 0.35rem;
 }
 
-.tutorial-modal__dot {
-  width: 8px;
-  height: 8px;
+.tour-tooltip__dot {
+  width: 7px;
+  height: 7px;
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: var(--border-glass);
+  background: rgb(148 163 184 / 40%);
   cursor: pointer;
   transition: width 0.2s ease, background 0.2s ease;
 }
 
-.tutorial-modal__dot.is-active {
-  width: 22px;
-  background: var(--text-heading);
+.tour-tooltip__dot.is-active {
+  width: 20px;
+  background: #38bdf8;
 }
 
-.tutorial-modal__footer {
+.tour-tooltip__footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  padding-top: 0.55rem;
-  border-top: 1px solid var(--border-glass);
+  gap: 0.5rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid rgb(148 163 184 / 22%);
 }
 
-.tutorial-modal__counter {
-  font-size: 0.82rem;
+.tour-tooltip__footer .btn--glass {
+  color: #f1f5f9;
+  border-color: rgb(148 163 184 / 38%);
+  background: rgb(30 41 59 / 80%);
+}
+
+.tour-tooltip__footer .btn--primary {
+  background: #0ea5e9;
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+
+.tour-tooltip__counter {
+  font-size: 0.78rem;
   font-weight: 600;
-  color: var(--text-muted);
+  color: #94a3b8;
 }
 
-@media (max-width: 480px) {
-  .tutorial-modal {
-    padding: 1rem;
-    gap: 0.75rem;
-  }
-
-  .tutorial-modal__footer {
-    gap: 0.45rem;
+@media (prefers-reduced-motion: reduce) {
+  .tour-ring,
+  .tour-tooltip {
+    animation: none;
+    transition: none;
   }
 }

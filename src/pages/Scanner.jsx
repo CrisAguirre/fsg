@@ -779,6 +779,7 @@ export default function Scanner() {
                 <button
                   type="button"
                   className="btn btn--glass btn--sm"
+                  data-tour="step2-tips-btn"
                   aria-expanded={tipsOpen}
                   aria-controls="photo-tips-list"
                   onClick={() => setTipsOpen((v) => !v)}
@@ -786,7 +787,7 @@ export default function Scanner() {
                   {tipsOpen ? "Ocultar instrucciones ▴" : "Ver instrucciones ▾"}
                 </button>
               ) : null}
-              <button type="button" className="btn btn--glass btn--sm" onClick={erasePhoto}>
+              <button type="button" className="btn btn--glass btn--sm" data-tour="step-reset" onClick={erasePhoto}>
                 ↺ Reiniciar prueba
               </button>
             </>
@@ -828,12 +829,13 @@ export default function Scanner() {
                   <button
                     type="button"
                     className="btn btn--primary"
+                    data-tour="step1-accept"
                     disabled={!consent}
                     onClick={acceptConsent}
                   >
                     Acepto y continuar
                   </button>
-                  <button type="button" className="btn btn--glass" onClick={() => go("tryon")}>
+                  <button type="button" className="btn btn--glass" data-tour="step1-skip" onClick={() => go("tryon")}>
                     🕶️ Probar monturas sin escanear
                   </button>
                 </div>
@@ -1047,6 +1049,7 @@ export default function Scanner() {
                   <button
                     type="button"
                     className="btn btn--primary btn--sm"
+                    data-tour="step4-physical"
                     onClick={() => {
                       setSaveMenuOpen(false);
                       setFitFrameId((current) => current || tryId);
@@ -1057,7 +1060,7 @@ export default function Scanner() {
                     Probar con montura
                   </button>
                   {preview ? (
-                    <div className="scanner__save-wrap">
+                    <div className="scanner__save-wrap" data-tour="step4-save">
                       <button
                         type="button"
                         className="btn btn--glass btn--sm"
@@ -1100,7 +1103,7 @@ export default function Scanner() {
                   <button type="button" className="btn btn--glass btn--sm" onClick={() => go("hub")}>
                     ← Volver
                   </button>
-                  <button type="button" className="btn btn--glass btn--sm" onClick={() => setLiveOn((v) => !v)}>
+                  <button type="button" className="btn btn--glass btn--sm" data-tour="step4-live" onClick={() => setLiveOn((v) => !v)}>
                     {liveOn ? "✕ Cerrar cámara" : "🎥 Probar en vivo"}
                   </button>
                 </div>

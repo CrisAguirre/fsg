@@ -8,7 +8,7 @@ const fsgRoot = path.resolve(__dirname, "..");
 const gpvRoot = path.resolve(fsgRoot, "..");
 const out = process.argv[2]
   ? path.resolve(process.argv[2])
-  : path.resolve(gpvRoot, "../Informe-Fuentes-Datos-Glassescanner-2026-12-08.pdf");
+  : path.resolve(gpvRoot, "../Informe-Fuentes-Datos-Glassescanner-2026-12-21.pdf");
 
 const logoPath = path.join(fsgRoot, "src/assets/logoblack.png");
 const logoUri = fs.existsSync(logoPath)
@@ -237,17 +237,18 @@ const html = String.raw`<!doctype html>
     </div>
 
     <div class="cover-top">
-      <div class="cover-pill">Edición Actualizada · Enfoque Claro y Ejecutivo</div>
+      <div class="cover-pill">Edición 3.0 · Auditoría 1-a-1 y Motor V4</div>
       <h1>Cómo funciona el Escáner Facial y el Probador 3D de Grupo Prisma Visión</h1>
       <p class="cover-sub">
         Guía clara y práctica para la dirección y el equipo de tienda: de dónde salen los datos, cómo se
-        analiza cada rostro, por qué la aplicación recomienda una montura y un lente, qué protege la privacidad
-        del cliente y qué incluye hoy el inventario digital real.
+        analiza cada rostro, por qué la aplicación recomienda una montura y un lente, resultados de la
+        auditoría 1-a-1 contra «fuente de verdad», qué protege la privacidad del cliente y qué incluye hoy
+        el inventario digital real.
       </p>
 
       <div class="cover-kpis">
-        <div class="cover-kpi"><b>1,329</b><span>Monturas comerciales reales en 3D</span></div>
-        <div class="cover-kpi"><b>5,286</b><span>Colores reales del catálogo</span></div>
+        <div class="cover-kpi"><b>1,321</b><span>Monturas comerciales únicas en 3D</span></div>
+        <div class="cover-kpi"><b>5,267</b><span>Colores reales del catálogo</span></div>
         <div class="cover-kpi"><b>100 pts</b><span>Calificación clara por montura</span></div>
         <div class="cover-kpi"><b>0</b><span>Fotos guardadas en servidores</span></div>
       </div>
@@ -256,9 +257,9 @@ const html = String.raw`<!doctype html>
 
   <div class="cover-meta">
     <p><b>Preparado para:</b> Propietario de la Óptica Grupo Prisma Visión</p>
-    <p><b>Versión actualizada:</b> 2.0 · 17 de diciembre de 2026 (actualiza edición 2026-12-08)</p>
+    <p><b>Versión actualizada:</b> 3.0 · 21 de diciembre de 2026 (actualiza ediciones 2026-12-08 y 2026-12-17)</p>
     <p><b>Producto:</b> Glassescanner 3D · Análisis Facial, Catálogo y Probador Virtual</p>
-    <p><b>Inventario activo:</b> 1,329 monturas comerciales + 23 modelos en filtro Demo</p>
+    <p><b>Inventario activo:</b> 1,321 monturas comerciales auditadas + 23 modelos en filtro Demo</p>
   </div>
 </section>
 
@@ -267,8 +268,8 @@ const html = String.raw`<!doctype html>
   <p>
     <b>Glassescanner 3D</b> es el asistente digital de asesoría óptica de <b>Grupo Prisma Visión</b>. A partir
     de una foto tomada en tienda o desde el celular del cliente, la aplicación identifica las proporciones del
-    rostro, evalúa en menos de un segundo todas las <b>1,329 monturas reales</b> de su inventario y le muestra
-    cuáles le favorecen mejor tanto por estética como por comodidad óptica.
+    rostro, evalúa en menos de un segundo todas las <b>1,321 monturas reales</b> de su inventario auditado y
+    le muestra cuáles le favorecen mejor tanto por estética como por comodidad óptica.
   </p>
   <p>
     Además, permite que el cliente se pruebe las monturas en 3D sobre su propio rostro, alterne entre los
@@ -297,27 +298,27 @@ const html = String.raw`<!doctype html>
     <div class="flow-step">
       <span>Paso 2</span>
       <b>Captura o subida de foto</b>
-      <p>Puede usar la cámara en vivo o subir una foto frontal sin gafas. La app ajusta el tamaño automáticamente.</p>
+      <p>Cámara en vivo o subida frontal sin gafas. Instrucciones desplegables y botones «Activar / Capturar» en la barra superior sin scroll.</p>
     </div>
     <div class="flow-step">
       <span>Paso 3</span>
       <b>Informe inmediato</b>
-      <p>Muestra el tipo de rostro, medidas estimadas, porcentajes de compatibilidad y dos montajes 3D con el color real del catálogo.</p>
+      <p>Muestra el tipo de rostro, medidas estimadas, porcentajes de compatibilidad, dos montajes 3D y descarga directa en PDF.</p>
     </div>
     <div class="flow-step">
       <span>Paso 4</span>
       <b>Monturas y Probador 3D</b>
-      <p>Presenta las monturas compatibles (≥ 70 pts), permite cambiar colores del catálogo, probar tipos de lente y ajustar altura/tamaño.</p>
+      <p>Muestra las compatibles (≥ 70 pts), HUD izquierdo flotante (colores, lente y ajuste), «Guardar montaje» (JPG/PDF directo) y «Probar con montura».</p>
     </div>
     <div class="flow-step">
       <span>Paso 5</span>
       <b>Prueba física con montura</b>
-      <p>Cuando el cliente se pone la montura real en tienda, se hace una segunda foto para verificar su ajuste y centrado pupilar.</p>
+      <p>Barra compacta en una sola fila: escaneo con la montura real puesta en tienda para verificar ajuste y centrado pupilar.</p>
     </div>
     <div class="flow-step">
       <span>Paso 6</span>
       <b>Probador libre y Catálogo</b>
-      <p>Permite probar libremente cualquiera de las 1,329 monturas comerciales o explorar los 23 modelos del filtro «Demo».</p>
+      <p>Controles de cámara en la barra superior para probar cualquiera de las 1,321 monturas comerciales o los 23 modelos del filtro «Demo».</p>
     </div>
   </div>
 </section>
@@ -340,9 +341,9 @@ const html = String.raw`<!doctype html>
         <td>Compensa selfies tomados muy de cerca en celular para evitar distorsiones.</td>
       </tr>
       <tr>
-        <td><b>Inventario comercial real (1,329 monturas)</b></td>
-        <td>Aporta el calibre (A), altura (B), puente (D), ancho total, material, forma, arquitectura y 5,286 colores reales.</td>
-        <td>Calibrado contra los catálogos PDF del cliente (Lotes 1 al 13).</td>
+        <td><b>Inventario comercial real (1,321 monturas)</b></td>
+        <td>Aporta el calibre (A), altura (B), puente (D), ancho total, material, forma, arquitectura y <b>5,267 colores reales</b>.</td>
+        <td>Auditado 1-a-1 contra «fuente de verdad» (2,423 → 1,700 páginas únicas); cada referencia guarda su foto oficial de respaldo.</td>
       </tr>
       <tr>
         <td><b>Modelos 3D y vistas previas en la nube</b></td>
@@ -384,7 +385,7 @@ const html = String.raw`<!doctype html>
 <section class="page-break">
   <h2>5. ¿Cómo elige las mejores monturas? (Calificación de 100 puntos)</h2>
   <p>
-    Cada una de las 1,329 monturas comerciales recibe una puntuación de <b>0 a 100 puntos</b> repartida en
+    Cada una de las 1,321 monturas comerciales recibe una puntuación de <b>0 a 100 puntos</b> repartida en
     cinco criterios claros de comodidad óptica y armonía estética:
   </p>
 
@@ -457,7 +458,7 @@ const html = String.raw`<!doctype html>
       <tr><td><b>Monofocal y Filtro azul</b></td><td>Aptos para prácticamente cualquier montura.</td><td>Se muestran como compatibles sin restricción de altura.</td></tr>
       <tr><td><b>Progresivo</b></td><td>Verifica que el aro tenga al menos <b>28 mm</b> de altura (ideal ≥ 30 mm) para alojar el corredor visual.</td><td>Si el aro es muy bajo, advierte incompatibilidad; si es justo (28–29 mm), marca ajuste parcial.</td></tr>
       <tr><td><b>Bifocal</b></td><td>Requiere una altura mínima de <b>26 mm</b> para el segmento de lectura.</td><td>Avisa automáticamente si el marco resulta demasiado estrecho verticalmente.</td></tr>
-      <tr><td><b>Fotocromático y Polarizado en monturas al aire</b></td><td>Identifica las <b>38 monturas al aire (3 piezas)</b> aunque su silueta sea cat-eye, rectangular o hexagonal.</td><td>Muestra aviso de ajuste parcial porque requieren perforado y fijación especial.</td></tr>
+      <tr><td><b>Fotocromático y Polarizado en monturas al aire</b></td><td>Identifica las <b>35 monturas al aire (3 piezas)</b> aunque su silueta sea cat-eye, rectangular o hexagonal.</td><td>Muestra aviso de ajuste parcial porque requieren perforado y fijación especial.</td></tr>
     </tbody>
   </table>
 
@@ -487,31 +488,50 @@ const html = String.raw`<!doctype html>
   </div>
 </section>
 
-<section class="page-break">
-  <h2>9. Estado actual del catálogo y novedades incorporadas</h2>
+  <section class="page-break">
+  <style>
+    .p6 table { font-size: 7.95pt; line-height: 1.28; margin: 4px 0 8px; }
+    .p6 th, .p6 td { padding: 3.5px 6px; }
+    .p6 h2 { font-size: 13.5pt; margin: 0 0 6px; padding-bottom: 4px; }
+    .p6 h3 { font-size: 10.2pt; margin: 8px 0 4px; }
+    .p6 p { margin: 0 0 5px; font-size: 8.9pt; line-height: 1.38; }
+    .p6 ol { margin: 0 0 6px 18px; font-size: 8.7pt; line-height: 1.34; }
+    .p6 li { margin-bottom: 2.5px; }
+    .p6 .callout { padding: 7px 10px; margin: 6px 0 8px; font-size: 8.6pt; line-height: 1.36; }
+  </style>
+  <div class="p6">
+  <h2>9. Resultados de la auditoría 1-a-1 y estado actual (21/12/2026)</h2>
   <p>
-    Frente a la primera edición de este informe (8 de diciembre de 2026, cuando la app contaba solo con 22
-    monturas de prueba), el sistema dio un salto completo hacia la operación comercial real:
+    Frente a la primera edición de este informe (8 de diciembre de 2026, con 22 monturas de prueba), el sistema
+    pasó por la digitalización comercial completa, la <b>auditoría 1-a-1 contra «fuente de verdad»</b> (20/12)
+    y la actualización ergonómica sin scroll con tutorial y manual PDF integrado (21/12):
   </p>
   <table>
-    <thead><tr><th>Aspecto del sistema</th><th>Versión inicial (Dic. 8)</th><th>Estado actual verificado (Dic. 17)</th></tr></thead>
+    <thead><tr><th>Aspecto del sistema</th><th>Versión inicial (Dic. 8)</th><th>Estado actual verificado (Dic. 21)</th></tr></thead>
     <tbody>
-      <tr><td><b>Inventario comercial en 3D</b></td><td>22 monturas de demostración</td><td><b>1,329 monturas comerciales reales</b> (174 colecciones) + <b>23 modelos en filtro «Demo»</b></td></tr>
-      <tr><td><b>Colores reales del catálogo</b></td><td>Paleta genérica única</td><td>Sección exclusiva <b>«Colores del catálogo»</b> con <b>5,286 variantes reales</b> + paleta libre</td></tr>
-      <tr><td><b>Calidad visual 3D</b></td><td>Modelos básicos mixtos</td><td>Estándar <b>V3 CAD Óptico</b> con materiales reales, cabina de luz y <b>0 desajustes lente–aro</b></td></tr>
-      <tr><td><b>Formas y arquitecturas</b></td><td>7 formas básicas</td><td><b>9 formas</b> (incluye <b>Hexagonal</b>) y 7 arquitecturas (incluye 38 monturas <b>Al aire 3 piezas</b>)</td></tr>
-      <tr><td><b>Experiencia en celular y tablet</b></td><td>Menú fijo y ajustes básicos</td><td>Menú desplegable responsive y <b>0 scroll lateral</b> en todas las pantallas (320 a 414 px)</td></tr>
-      <tr><td><b>Pruebas de calidad en verde</b></td><td>137 front · 65 back</td><td><b>160 pruebas front · 16 recorridos E2E · 70 pruebas back</b> (100 % aprobadas)</td></tr>
+      <tr><td><b>Inventario comercial en 3D</b></td><td>22 monturas de demostración</td><td><b>1,321 monturas únicas auditadas</b> (174 colecciones) + <b>23 modelos en filtro «Demo»</b>; 4 fantasmas eliminados y 4 duplicados por color fusionados</td></tr>
+      <tr><td><b>Trazabilidad fotográfica</b></td><td>Sin vínculo a foto PDF</td><td><b>100 % vinculadas 1-a-1</b> (<code>source_image</code>) desde 2,423 archivos depurados a 1,700 páginas únicas + galería comparativa HTML</td></tr>
+      <tr><td><b>Colores reales del catálogo</b></td><td>Paleta genérica única</td><td>Sección exclusiva <b>«Colores del catálogo»</b> con <b>5,267 variantes reales</b> + paleta libre</td></tr>
+      <tr><td><b>Calidad visual 3D (V4)</b></td><td>Modelos básicos mixtos</td><td><b>Motor V4 CAD Óptico</b>: 802 modelos mejorados (115 degradés, 18 clubmaster cristal, 169 varillas bitono, 35 rimless con canto visible) y <b>0 desajustes lente–aro</b></td></tr>
+      <tr><td><b>Formas y arquitecturas</b></td><td>7 formas básicas</td><td><b>8 formas comerciales</b> (incluye <b>Hexagonal</b>) y <b>7 arquitecturas</b> (incluye 35 monturas <b>Al aire 3 piezas</b>)</td></tr>
+      <tr><td><b>Ergonomía y ayuda integrada</b></td><td>Menú fijo y descargas JSON</td><td>Diseño sin scroll en Desktop/Full HD, selector <b>Normal / Light</b>, <b>Reiniciar prueba</b> en cada card, descarga JPG/PDF directa en Paso 4, <b>tutorial interactivo (?)</b> y <b>manual PDF membreteado</b></td></tr>
+      <tr><td><b>Pruebas de calidad en verde</b></td><td>137 front · 65 back</td><td><b>164 pruebas front · 16 recorridos E2E · 72 pruebas back</b> (100 % aprobadas, 0 errores de linter)</td></tr>
     </tbody>
   </table>
 
-  <h2>10. Recomendaciones prácticas para sacar el máximo provecho en tienda</h2>
+  <h2>10. Recomendaciones prácticas y compromiso de soporte</h2>
   <ol>
     <li><b>Uso en mostrador con buena iluminación frontal:</b> pedir al cliente mirar de frente, sin gafas y con luz pareja mejora notablemente la precisión de las proporciones y el realismo del probador 3D.</li>
     <li><b>Cambiar la contraseña administrativa inicial:</b> definir una clave propia en el panel de administración del servidor antes de compartir accesos con asesores.</li>
-    <li><b>Aprovechar el registro del piloto:</b> cuando los optómetras validen casos reales en la herramienta, esos datos permitirán afinar todavía más la recomendación de acuerdo con el perfil real de los compradores de Grupo Prisma Visión.</li>
-    <li><b>Usar los datos del inventario para futuras compras:</b> el catálogo actual es especialmente fuerte en estilos <i>Cat-Eye</i> y <i>Rectangular</i>; sumar progresivamente más variedad en <i>Oval</i> y <i>Wayfarer</i> equilibrará aún más la oferta para todos los tipos de rostro.</li>
+    <li><b>Aprovechar el tutorial y manual integrados:</b> el personal nuevo puede guiarse con el botón <b>?</b> (recorrido interactivo de 7 pantallas) o descargar el <b>Manual PDF membreteado</b> desde el menú superior.</li>
+    <li><b>Usar los datos del inventario para futuras compras:</b> el catálogo actual es especialmente fuerte en estilos <i>Cat-Eye</i> y <i>Rectangular</i>; sumar progresivamente más variedad en <i>Oval</i> y <i>Wayfarer</i> equilibrará aún más la oferta.</li>
   </ol>
+
+  <div class="callout ok">
+    <b>Compromiso de soporte post-entrega (SLA 24 horas):</b> Todo error, ajuste o novedad reportada en los
+    modelos 3D o en el funcionamiento general de la aplicación a partir del <b>lunes 21 de diciembre de 2026</b>
+    será atendido y resuelto en un plazo máximo de <b>24 horas contadas desde el momento del reporte vía WhatsApp</b>.
+  </div>
 
   <div class="no-break">
     <h3>Referencia rápida de términos (Glosario sencillo)</h3>
@@ -526,9 +546,10 @@ const html = String.raw`<!doctype html>
     </table>
   </div>
 
-  <p class="muted" style="margin-top:10px">
-    Grupo Prisma Visión · Glassescanner 3D · Guía Ejecutiva de Funcionamiento, Fuentes y Criterios (Versión 2.0 · 17 de diciembre de 2026).
+  <p class="muted" style="margin-top:6px;font-size:8pt">
+    Grupo Prisma Visión · Glassescanner 3D · Guía Ejecutiva de Funcionamiento, Auditoría y Criterios (Versión 3.0 · 21 de diciembre de 2026).
   </p>
+  </div>
 </section>
 
 </body>
@@ -543,7 +564,7 @@ await page.pdf({
   printBackground: true,
   displayHeaderFooter: true,
   headerTemplate: `<div style="font-size:7px;color:#94a3b8;width:100%;padding:0 16mm;text-align:right;">Grupo Prisma Visión · Glassescanner 3D</div>`,
-  footerTemplate: `<div style="font-size:7px;color:#94a3b8;width:100%;padding:0 16mm;display:flex;justify-content:space-between;"><span>Guía Ejecutiva de Funcionamiento, Fuentes y Criterios · Actualizada 17/12/2026</span><span>Página <span class="pageNumber"></span> de <span class="totalPages"></span></span></div>`,
+  footerTemplate: `<div style="font-size:7px;color:#94a3b8;width:100%;padding:0 16mm;display:flex;justify-content:space-between;"><span>Guía Ejecutiva de Funcionamiento, Auditoría y Criterios · Actualizada 21/12/2026</span><span>Página <span class="pageNumber"></span> de <span class="totalPages"></span></span></div>`,
   margin: { top: "20mm", bottom: "19mm", left: "16mm", right: "16mm" },
 });
 await browser.close();

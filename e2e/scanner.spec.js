@@ -28,8 +28,9 @@ test("el escaneo no avanza sin aceptar el consentimiento", async ({ page }) => {
   const start = page.getByRole("button", { name: "Activar cámara" });
   const capture = page.getByRole("button", { name: "Capturar rostro" });
   await expect(start).toBeEnabled();
-  await expect(capture).toBeDisabled();
+  await expect(capture).toBeHidden();
   await start.click();
+  await expect(start).toBeDisabled();
   await expect(capture).toBeEnabled();
 });
 

@@ -7,22 +7,16 @@ import './Navbar.css';
 
 const POWER_MODES = [
   {
-    id: 'auto',
-    label: 'Auto',
-    pref: null,
-    title: 'Potencia automática según tu conexión y dispositivo',
+    id: 'normal',
+    label: 'Normal',
+    pref: false,
+    title: 'Modo normal: calidad 3D y texturas al 100 %',
   },
   {
     id: 'light',
     label: 'Light',
     pref: true,
-    title: 'Modo ligero: menor consumo de datos y batería',
-  },
-  {
-    id: 'full',
-    label: 'Máx',
-    pref: false,
-    title: 'Máxima potencia: calidad 3D y texturas al 100 %',
+    title: 'Modo ligero para conexiones lentas: menor consumo de datos y batería',
   },
 ];
 
@@ -36,30 +30,21 @@ function PowerIcon({ id }) {
       </svg>
     );
   }
-  if (id === 'full') {
-    return (
-      <svg className="power-toggle__icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z" />
-      </svg>
-    );
-  }
   return (
     <svg className="power-toggle__icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M6 20v-5" />
-      <path d="M12 20v-10" />
-      <path d="M18 20v-15" />
+      <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z" />
     </svg>
   );
 }
 
 function Navbar() {
   const { toggleTheme, isDark, logo } = useTheme();
-  const { preference, setLightweight } = useConnectionQuality();
+  const { lightweight, setLightweight } = useConnectionQuality();
   const { pathname } = useLocation();
   const [authUser] = useState(() => getAuthUser());
   const [menuState, setMenuState] = useState({ open: false, path: pathname });
   const navRef = useRef(null);
-  const mode = preference === null ? 'auto' : preference ? 'light' : 'full';
+  const mode = lightweight ? 'light' : 'normal';
   const menuOpen = menuState.open && menuState.path === pathname;
 
   const toggleMenu = () => {
@@ -128,7 +113,7 @@ function Navbar() {
         </ul>
 
         <div className="navbar__actions">
-          {/* Toggle animado de potencia/datos: Auto · Light · Máx */}
+          {/* Toggle animado de potencia/datos: Normal · Light */}
           <div
             className={`power-toggle power-toggle--${mode}`}
             role="group"

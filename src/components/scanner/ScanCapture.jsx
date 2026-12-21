@@ -20,14 +20,36 @@ export default function ScanCapture({
   return (
     <>
       <div className="scanner__tabs glass">
-        <button
-          type="button"
-          className={tab === "camara" ? "active" : ""}
-          onClick={() => onTab("camara")}
-          aria-pressed={tab === "camara"}
-        >
-          📷 Cámara en vivo
-        </button>
+        {tab === "camara" ? (
+          <>
+            <button
+              type="button"
+              className={!cameraOn ? "active" : "scanner__tab-muted"}
+              onClick={onStartCamera}
+              disabled={!consentOk || cameraOn}
+            >
+              Activar cámara
+            </button>
+            {cameraOn ? (
+              <button
+                type="button"
+                className="active scanner__tab-capture"
+                onClick={onCapture}
+                disabled={!consentOk}
+              >
+                {captureLabel}
+              </button>
+            ) : null}
+          </>
+        ) : (
+          <button
+            type="button"
+            onClick={() => onTab("camara")}
+            aria-pressed={false}
+          >
+            📷 Cámara en vivo
+          </button>
+        )}
         <button
           type="button"
           className={tab === "subir" ? "active" : ""}
@@ -63,19 +85,6 @@ export default function ScanCapture({
                   : "Cámara apagada · pulsa Activar cámara"}
           </div>
           <small>{hint}</small>
-          <div className="scanner__row">
-            <button type="button" className="btn btn--glass" onClick={onStartCamera} disabled={!consentOk}>
-              Activar cámara
-            </button>
-            <button
-              type="button"
-              className="btn btn--primary"
-              onClick={onCapture}
-              disabled={!consentOk || !cameraOn}
-            >
-              {captureLabel}
-            </button>
-          </div>
           {!consentOk && (
             <small>Acepta el consentimiento para activar la cámara o subir una foto.</small>
           )}

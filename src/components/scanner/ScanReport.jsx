@@ -201,19 +201,6 @@ export default function ScanReport({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose, inline]);
 
-  function downloadJson() {
-    try {
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `${data.documento}-${data.folio}.json`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    } catch {
-      /* descarga no disponible */
-    }
-  }
-
   const cen = mode === "fit" && frame ? centering(metrics, frame) : null;
   const esAjuste = mode === "fit" && !!data.montura_evaluada;
 
@@ -236,9 +223,6 @@ export default function ScanReport({
               ← Volver al resumen
             </button>
           ) : null}
-          <button type="button" className="btn btn--glass btn--sm" onClick={downloadJson}>
-            ⬇ JSON
-          </button>
           <button
             type="button"
             className="btn btn--primary btn--sm"

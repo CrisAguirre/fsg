@@ -24,7 +24,6 @@ import TryOnDetail from "../components/scanner/TryOnDetail.jsx";
 import RecommendationCard from "../components/scanner/RecommendationCard.jsx";
 import FrameStrip from "../components/scanner/FrameStrip.jsx";
 import TryOnControlsOverlay from "../components/scanner/TryOnControlsOverlay.jsx";
-import ModelPicker from "../components/scanner/ModelPicker.jsx";
 import ScanCapture from "../components/scanner/ScanCapture.jsx";
 import PhotoTips from "../components/scanner/PhotoTips.jsx";
 import ScanReport from "../components/scanner/ScanReport.jsx";
@@ -125,7 +124,6 @@ export default function Scanner() {
   const [tryModel, setTryModel] = useState(null);
   // "" = color principal original del catálogo (V3 nativo).
   const [tryFrameColor, setTryFrameColor] = useState("");
-  const [liveOn, setLiveOn] = useState(false);
   const [saveMenuOpen, setSaveMenuOpen] = useState(false);
   const [tipsOpen, setTipsOpen] = useState(false);
 
@@ -144,10 +142,6 @@ export default function Scanner() {
   const compatibleFrameIds = useMemo(
     () => new Set(compatibleRecs.map((rec) => rec.frame_id)),
     [compatibleRecs],
-  );
-  const compatibleFrames = useMemo(
-    () => frames.filter((frame) => compatibleFrameIds.has(frame.id)),
-    [frames, compatibleFrameIds],
   );
   // En «Vista previa + probador», si la montura activa no llega al 70 % se usa
   // la mejor compatible sin mutar `tryId` (así el hub conserva su selección).
@@ -387,15 +381,6 @@ export default function Scanner() {
     }
   }, [phase, tab, startCamera]);
 
-  useEffect(() => {
-    if (phase !== "catalog") return;
-    if (liveOn) {
-      startCamera();
-    } else {
-      stopCamera();
-    }
-  }, [phase, liveOn, startCamera, stopCamera]);
-
   // Al desbloquear un panel, el foco visual vuelve al inicio de la galería.
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -415,7 +400,6 @@ export default function Scanner() {
 
   function go(next) {
     if (["hub", "report", "fitReport", "tryon"].includes(next)) stopCamera();
-    if (next === "report" || next === "fitReport") setLiveOn(false);
     setError("");
     setPhase(next);
     const nextPanel = PANEL_BY_PHASE[next];
@@ -1103,78 +1087,8 @@ export default function Scanner() {
                   <button type="button" className="btn btn--glass btn--sm" onClick={() => go("hub")}>
                     ← Volver
                   </button>
-                  <button type="button" className="btn btn--glass btn--sm" data-tour="step4-live" onClick={() => setLiveOn((v) => !v)}>
-                    {liveOn ? "✕ Cerrar cámara" : "🎥 Probar en vivo"}
-                  </button>
                 </div>
               </div>
-
-              {liveOn && (
-                <>
-                  <div className="scanner__montage">
-                    <div className={`scanner__camwrap ${cameraOn ? "scanner__camwrap--live" : ""}`}>
-                      <video ref={videoRef} playsInline muted className="scanner__video" aria-label="Vista de la cámara en vivo" />
-                      <canvas ref={overlayRef} className="scanner__overlay" aria-hidden="true" />
-                      <canvas ref={threeLiveRef} className="scanner__overlay scanner__overlay--3d" aria-hidden="true" />
-                    </div>
-                    <TryOnControlsOverlay
-                      frameColor={tryFrameColor}
-                      onFrameColor={setTryFrameColor}
-                      catalogColors={tryFrame?.colores_preset}
-                      lensStyle={lensStyle}
-                      tryLens={tryLens}
-                      onLensStyle={handleLensStyle}
-                      scale={tryScale}
-                      onScale={setTryScale}
-                      rotate={tryRotate}
-                      onRotate={setTryRotate}
-                      offsetX={tryOffsetX}
-                      onOffsetX={setTryOffsetX}
-                      offsetY={tryOffsetY}
-                      onOffsetY={setTryOffsetY}
-                      tilt={tryTilt}
-                      onTilt={setTryTilt}
-                      yaw={tryYaw}
-                      onYaw={setTryYaw}
-                      transparency={tryTransparency}
-                      onTransparency={setTryTransparency}
-                      onResetAdjust={resetFrameAdjust}
-                      disabled={!tryOn}
-                    />
-                  </div>
-                  <div className={`scanner__live ${livePts > 0 ? "scanner__live--ok" : ""}`} role="status" aria-live="polite">
-                    <span className="scanner__live-dot" aria-hidden="true" />
-                    {!cameraOn
-                      ? "Cámara apagada · pulsa «Activar cámara»"
-                      : livePts > 0
-                        ? `Escaneo en vivo · ${livePts} puntos faciales detectados`
-                        : "Escaneo en vivo · buscando tu rostro"}
-                  </div>
-                  <div className="scanner__row">
-                    <button type="button" className="btn btn--glass" onClick={startCamera}>Activar cámara</button>
-                    <span className="tag tag--price">3D real · GLB</span>
-                  </div>
-                  {compatibleFrames.length > 0 ? (
-                    <label className="scanner__live-select">
-                      Montura en vivo
-                      <select value={selectedTryId} onChange={(e) => setTryId(e.target.value)} aria-label="Montura para cámara en vivo" className="scanner__select">
-                        {compatibleFrames.map((f) => (
-                          <option key={f.id} value={f.id}>{f.nombre} · {f.forma}</option>
-                        ))}
-                      </select>
-                    </label>
-                  ) : (
-                    <p className="scanner__warning">
-                      No hay monturas con compatibilidad de 70 % o más para probar en vivo.
-                    </p>
-                  )}
-                  <ModelPicker
-                    value={tryModel?.id ?? ""}
-                    forma={tryFrame?.forma || ""}
-                    onChange={setTryModel}
-                  />
-                </>
-              )}
 
               {preview && (
                 <>

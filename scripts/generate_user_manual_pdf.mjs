@@ -320,7 +320,6 @@ const html = String.raw`<!doctype html>
   <ul>
     <li><span class="btn-pill primary">Probar con montura</span> fija la referencia seleccionada y abre el Paso 5 (prueba física).</li>
     <li><span class="btn-pill">⬇ Guardar montaje ▾</span> descarga el montaje actual como <strong>📷 Fotografía (JPG)</strong> en alta resolución o como <strong>📄 PDF</strong> directo sin ventanas emergentes.</li>
-    <li><span class="btn-pill">🎥 Probar en vivo</span> / <span class="btn-pill">✕ Cerrar cámara</span> alterna entre foto fija y cámara frontal en tiempo real.</li>
     <li><span class="btn-pill">Tira de monturas</span> permite cambiar de referencia con un clic; <span class="btn-pill">◐ Comparar original</span> y <span class="btn-pill">🔍 Detalle</span> permiten revisar el calce exacto.</li>
     <li><span class="btn-pill">← Volver</span> regresa al informe del Paso 3.</li>
   </ul>

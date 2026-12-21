@@ -163,15 +163,6 @@ const TOUR_TARGETS = [
     radius: 999,
   },
   {
-    selector: '[data-tour="step4-live"]',
-    badge: "Paso 4 · Monturas",
-    title: "Probar en vivo",
-    desc: "Alterna entre el montaje sobre fotografía fija y la cámara frontal en tiempo real.",
-    preferred: "bottom",
-    padding: 6,
-    radius: 999,
-  },
-  {
     selector: ".scanner__fitbar",
     badge: "Paso 5 · Prueba física",
     title: "Acciones del escaneo con montura",

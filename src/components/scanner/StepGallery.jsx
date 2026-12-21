@@ -17,6 +17,7 @@ export default function StepGallery({
   active = 1,
   maxPanel = 1,
   onSelect,
+  headerAction = null,
   children,
 }) {
   return (
@@ -42,8 +43,13 @@ export default function StepGallery({
             {isActive ? (
               <div className="step-gallery__active">
                 <header className="step-gallery__header">
-                  <span className="step-gallery__eyebrow">Paso {step.n} de {STEPS.length}</span>
-                  <h2>{step.title}</h2>
+                  <div className="step-gallery__header-title">
+                    <span className="step-gallery__eyebrow">Paso {step.n} de {STEPS.length}</span>
+                    <h2>{step.title}</h2>
+                  </div>
+                  {headerAction ? (
+                    <div className="step-gallery__header-action">{headerAction}</div>
+                  ) : null}
                 </header>
                 <div className="step-gallery__content">{children}</div>
               </div>

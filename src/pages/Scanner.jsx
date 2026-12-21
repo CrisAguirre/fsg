@@ -765,13 +765,16 @@ export default function Scanner() {
           </p>
         ) : null}
 
-        <div className="scanner__topbar">
-          <button type="button" className="btn btn--glass btn--sm" onClick={erasePhoto}>
-            ↺ Reiniciar prueba
-          </button>
-        </div>
-
-        <StepGallery active={panel} maxPanel={maxPanel} onSelect={selectPanel}>
+        <StepGallery
+          active={panel}
+          maxPanel={maxPanel}
+          onSelect={selectPanel}
+          headerAction={
+            <button type="button" className="btn btn--glass btn--sm" onClick={erasePhoto}>
+              ↺ Reiniciar prueba
+            </button>
+          }
+        >
           {panel === 1 && (
             <>
               <header className="scanner__hero">

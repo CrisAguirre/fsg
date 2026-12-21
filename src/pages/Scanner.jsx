@@ -126,6 +126,7 @@ export default function Scanner() {
   // "" = color principal original del catálogo (V3 nativo).
   const [tryFrameColor, setTryFrameColor] = useState("");
   const [liveOn, setLiveOn] = useState(false);
+  const [saveMenuOpen, setSaveMenuOpen] = useState(false);
 
   const [prevInitialFrame, setPrevInitialFrame] = useState(initialFrame);
   if (initialFrame !== prevInitialFrame) {
@@ -259,6 +260,7 @@ export default function Scanner() {
     fitInfo,
     photoWarn,
     downloadHD,
+    downloadMontagePdf,
     resetPhotoTryOn,
   } = usePhotoTryOn({
     preview: phase === "catalog" ? preview : null,
@@ -1031,13 +1033,55 @@ export default function Scanner() {
                     type="button"
                     className="btn btn--primary btn--sm"
                     onClick={() => {
+                      setSaveMenuOpen(false);
                       setFitFrameId((current) => current || tryId);
                       setMaxPanel((current) => Math.max(current, 5));
                       go("captureFit");
                     }}
                   >
-                    Probar con montura real
+                    Probar con montura
                   </button>
+                  {preview ? (
+                    <div className="scanner__save-wrap">
+                      <button
+                        type="button"
+                        className="btn btn--glass btn--sm"
+                        aria-expanded={saveMenuOpen}
+                        aria-haspopup="menu"
+                        onClick={() => setSaveMenuOpen((v) => !v)}
+                        disabled={!fitInfo}
+                        title="Guardar montaje actual como fotografía o PDF"
+                      >
+                        ⬇ Guardar montaje ▾
+                      </button>
+                      {saveMenuOpen ? (
+                        <div className="scanner__save-menu glass" role="menu">
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="scanner__save-item"
+                            onClick={() => {
+                              setSaveMenuOpen(false);
+                              downloadHD();
+                            }}
+                          >
+                            📷 Guardar como fotografía (JPG)
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="scanner__save-item"
+                            onClick={() => {
+                              setSaveMenuOpen(false);
+                              downloadMontagePdf();
+                            }}
+                          >
+                            📄 Guardar como PDF
+                          </button>
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
                   <button type="button" className="btn btn--glass btn--sm" onClick={() => go("hub")}>
                     ← Volver
                   </button>

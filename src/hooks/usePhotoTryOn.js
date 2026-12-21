@@ -294,9 +294,9 @@ export function usePhotoTryOn({
     setPhotoWarn("");
   }, []);
 
-  const downloadHD = useCallback(async () => {
-    // Descarga HD a resolución natural con el GLB real. Si el modelo no está
-    // disponible se descarga la foto sin montura (nunca un dibujo sustituto).
+  const composeMontageDataUrl = useCallback(async () => {
+    // Compone la foto a resolución natural con el GLB real. Si el modelo no está
+    // disponible devuelve la foto base (nunca un dibujo sustituto).
     try {
       const img = photoImgRef.current;
       const lm = lastPhotoLmRef.current;
@@ -313,8 +313,6 @@ export function usePhotoTryOn({
         if (overlay && arPhotoRef.current) {
           const prevW = overlay.width;
           const prevH = overlay.height;
-          // Límite de textura WebGL: fotos muy grandes se renderizan a escala
-          // y se componen al tamaño natural. En modo ligero se limita más.
           const maxTexture = lightweight ? 2048 : 4096;
           const hd = Math.min(1, maxTexture / Math.max(nat.W, nat.H));
           const rw = Math.max(2, Math.round(nat.W * hd));
@@ -336,7 +334,7 @@ export function usePhotoTryOn({
             const pose = arPhotoRef.current.render(lm, rw, rh, matrix ? { matrix } : null);
             if (pose) fctx.drawImage(overlay, 0, 0, nat.W, nat.H);
           } catch {
-            /* descarga la foto base */
+            /* devuelve la foto base */
           } finally {
             try {
               arPhotoRef.current.render(lm, prevW, prevH, matrix ? { matrix } : null);
@@ -346,22 +344,88 @@ export function usePhotoTryOn({
           }
         }
 
-        const a = document.createElement("a");
-        a.href = full.toDataURL("image/jpeg", lightweight ? 0.85 : 0.95);
-        a.download = `escaner-facial-HD-${tryId || "montura"}.jpg`;
-        a.click();
-        return;
+        return {
+          url: full.toDataURL("image/jpeg", lightweight ? 0.85 : 0.95),
+          hd: true,
+        };
       }
     } catch {
       /* fallback abajo */
     }
     const cnv = photoCanvasRef.current;
-    if (!cnv) return;
+    if (!cnv) return null;
+    return {
+      url: cnv.toDataURL("image/jpeg", lightweight ? 0.82 : 0.92),
+      hd: false,
+    };
+  }, [lightweight, tryRef]);
+
+  const downloadHD = useCallback(async () => {
+    const res = await composeMontageDataUrl();
+    if (!res?.url) return;
     const a = document.createElement("a");
-    a.href = cnv.toDataURL("image/jpeg", lightweight ? 0.82 : 0.92);
-    a.download = `escaner-facial-${tryId || "montura"}.jpg`;
+    a.href = res.url;
+    a.download = res.hd
+      ? `escaner-facial-HD-${tryId || "montura"}.jpg`
+      : `escaner-facial-${tryId || "montura"}.jpg`;
     a.click();
-  }, [lightweight, tryId, tryRef]);
+  }, [composeMontageDataUrl, tryId]);
+
+  const downloadMontagePdf = useCallback(async () => {
+    const res = await composeMontageDataUrl();
+    if (!res?.url) return;
+    const frame = tryRef.current?.frame;
+    const title = frame?.nombre || "Montaje 3D";
+    const dims = frame?.A_mm
+      ? `${frame.A_mm}□${frame.D_mm ?? "—"} · ${frame.forma || ""}`
+      : "";
+    const dateStr = new Date().toLocaleDateString("es-CO", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
+    const safe = (s) =>
+      String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    const win = window.open("", "_blank", "noopener,noreferrer");
+    if (!win) return;
+    win.document.open();
+    win.document.write(`<!doctype html>
+<html lang="es"><head><meta charset="utf-8" />
+<title>Montaje 3D · ${safe(title)} · Grupo Prisma Visión</title>
+<style>
+  @page { size: A4; margin: 16mm; }
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; color: #0f172a; text-align: center; }
+  header { border-bottom: 2px solid #0b2a3d; padding-bottom: 10px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: baseline; }
+  h1 { margin: 0; font-size: 16pt; color: #0b2a3d; }
+  .meta { font-size: 9pt; color: #475569; }
+  figure { margin: 0 auto; max-width: 100%; }
+  img { max-width: 100%; max-height: 210mm; border-radius: 10px; border: 1px solid #cbd5e1; object-fit: contain; }
+  figcaption { margin-top: 10px; font-size: 11pt; font-weight: 600; color: #0b2a3d; }
+  figcaption small { display: block; font-weight: 400; color: #475569; font-size: 9pt; margin-top: 3px; }
+</style></head><body>
+  <header>
+    <h1>Grupo Prisma Visión · Montaje 3D</h1>
+    <span class="meta">${safe(dateStr)}</span>
+  </header>
+  <figure>
+    <img src="${res.url}" alt="${safe(title)}" />
+    <figcaption>${safe(title)}<small>${safe(dims)}</small></figcaption>
+  </figure>
+</body></html>`);
+    win.document.close();
+    win.focus();
+    setTimeout(() => {
+      try {
+        win.print();
+      } catch {
+        /* noop */
+      }
+    }, 250);
+  }, [composeMontageDataUrl, tryRef]);
 
   return {
     photoCanvasRef,
@@ -370,6 +434,7 @@ export function usePhotoTryOn({
     fitInfo,
     photoWarn,
     downloadHD,
+    downloadMontagePdf,
     resetPhotoTryOn,
   };
 }

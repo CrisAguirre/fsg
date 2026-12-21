@@ -56,6 +56,10 @@
 .scanner__montage .scanner__zoomwrap { border-radius: 12px; }
 .scanner__zoomwrap .scanner__preview { max-height: none; object-fit: fill; display: block; }
 .scanner__row { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
+.scanner__save-wrap { position: relative; display: inline-flex; }
+.scanner__save-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 25; min-width: 225px; padding: .35rem; display: grid; gap: .25rem; border-radius: 12px; background: var(--bg-card); border: 1px solid var(--border-glass); box-shadow: var(--shadow-lg); }
+.scanner__save-item { width: 100%; text-align: left; padding: .5rem .7rem; border: none; border-radius: 8px; background: transparent; color: var(--text-primary); font: inherit; font-size: .85rem; font-weight: 500; cursor: pointer; }
+.scanner__save-item:hover { background: var(--bg-glass-hover); color: var(--text-heading); }
 .scanner__error { color: #ef4444; margin: 0; }
 .scanner__errorbox { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: .8rem 1rem; border: 1px solid rgba(239, 68, 68, .38); border-radius: 12px; background: rgba(239, 68, 68, .08); }
 .scanner__errorbox .scanner__error { flex: 1 1 260px; }

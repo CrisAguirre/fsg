@@ -170,6 +170,8 @@
   flex-shrink: 0;
   display: flex;
   align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
 }
 
 .step-gallery__eyebrow {

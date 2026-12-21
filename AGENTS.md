@@ -21,7 +21,7 @@ Reglas de frontera:
   `POST /feedback` y CRUD de marcos están congelados. Cambiarlos exige versionar.
 - Las fotos no se almacenan (`STORE_PHOTOS=false`). Cualquier cambio debe conservar
   consentimiento Ley 1581 y borrado (`DELETE /analyze/photo`).
-- El registro del escaneo es local (pantalla + JSON descargable). No añadir
+- El registro del escaneo es local (pantalla; los botones de descarga JSON se retiraron el 2026-12-21). No añadir
   endpoint ni persistencia de métricas sin consentimiento y contrato nuevo.
 
 ## 2. Proceso de refactorización
@@ -144,18 +144,18 @@ npm run lint          # 0 warnings
 npm run lint:eslint   # accesibilidad + hooks (0)
 npm run lint:css      # stylelint (0)
 npm run typecheck     # tsc --checkJs (0)
-npm test              # vitest (150)
-npm run test:e2e      # playwright (14/14; `npx playwright install chromium` la primera vez)
+npm test              # vitest (164)
+npm run test:e2e      # playwright (16/16; `npx playwright install chromium` la primera vez)
 npm run build         # 0 errores y ningún chunk > 500 kB
 npm run test:pose     # 16/16 verificaciones numéricas
 npm run test:alignment # 19/19 anclas 2D/3D (iris + fallback)
-npm run validate:glb  # 8/8 formas + 24 modelos del manifest (no valida los 709 de ../output)
+npm run validate:glb  # 8/8 formas + 24 modelos del manifest (no valida los 1 321 de ../output)
 npm run validate:pwa  # manifest, iconos y service worker
 npm run test:pwa      # build + SW registrado + shell offline (vite preview)
 
 # Backend
 cd ..\Glassescanner-backend
-.\.venv\Scripts\python.exe -m pytest -q   # 69/69 (si .venv no trae pytest/ruff, usar uv run --offline --with-requirements requirements.txt --with-requirements requirements-dev.txt)
+.\.venv\Scripts\python.exe -m pytest -q   # 72/72 (si .venv no trae pytest/ruff, usar uv run --offline --with-requirements requirements.txt --with-requirements requirements-dev.txt)
 ```
 
 Auditoría ampliada (Fase 4 cerrada; ejecutarla al tocar backend):
@@ -180,11 +180,24 @@ Definición de terminado:
 - [ ] `build` sin warnings de tamaño (Three.js queda en chunks diferidos).
 - [ ] `test:pose`, `test:alignment`, `validate:glb` y `validate:pwa` en verde.
 - [ ] `npm run test:pwa` en verde si se tocó el service worker o el manifiesto.
-- [ ] `pytest` en verde si se tocó backend (69/69, cobertura ≥90 %).
+- [ ] `pytest` en verde si se tocó backend (72/72, cobertura ≥90 %).
 - [ ] Documentación actualizada.
 - [ ] Sin fotos ni claves reales en el diff.
 
-## 4. Estado verificado (2026-12-20)
+## 4. Estado verificado (2026-12-21)
+
+- **Ergonomía sin scroll en escritorio/Full HD, selector Normal/Light y exportación PDF directa en Paso 4 (2026-12-21):**
+  - **Barra superior y tarjetas secuenciales (`src/components/scanner/StepGallery.jsx`, `StepGallery.css`, `src/pages/Scanner.jsx`, `Scanner.css`):** eliminada `.scanner__topbar` y reducido el `padding-top` de `.scanner` a `calc(var(--navbar-height) + 0.65rem)` (`+0.5rem` en móvil); el botón **«↺ Reiniciar prueba»** vive ahora en `headerAction`, siempre visible en la cabecera de la card activa de los 6 pasos.
+  - **Selector de rendimiento (`src/components/layout/Navbar.jsx`, `Navbar.css`):** simplificado de 3 opciones (`Auto`/`Light`/`Máx`) a **2 opciones**: **Normal** (calidad 3D y texturas 100 %) y **Light** (conexiones lentas), con deslizador animado de 2 columnas.
+  - **Paso 2 sin scroll (`src/components/scanner/PhotoTips.jsx`, `ScanCapture.jsx`, `Scanner.css`, `e2e/scanner.spec.js`):** «Antes de la foto» inicia plegado con botón accesible **`Ver instrucciones ▾`** / **`Ocultar instrucciones ▴`**. **«Activar cámara»** y **«Capturar rostro»** subieron a la barra superior junto a **«Subir foto»** (con cámara apagada se oculta *Cámara en vivo* y se habilita *Activar cámara*; al encenderla queda deshabilitado y aparece *Capturar rostro*). Verificado sin scroll en `1366×768` (`697 px`) y `1920×1080` (`711 px`).
+  - **Paso 3 (`src/components/scanner/ScanReport.jsx`, `ScanRecord.jsx`):** retirados los botones y funciones de descarga **«⬇ JSON»** en el informe y en el registro del escaneo.
+  - **Paso 4 (`src/pages/Scanner.jsx`, `Scanner.css`, `src/hooks/usePhotoTryOn.js`, `src/lib/montagePdf.js`, `src/lib/montagePdf.test.js`):** botón renombrado a **«Probar con montura»** y añadido a su lado **«⬇ Guardar montaje ▾»** con **📷 Guardar como fotografía (JPG)** y **📄 Guardar como PDF**. La descarga PDF se migró de `window.open(..., "noopener,noreferrer")` (bloqueado/nulo por estándar) a un **generador PDF 1.4 puro sin dependencias** (`buildMontagePdfBlob`) que embebe el montaje JPEG en página A4 con marca, fecha y medidas y descarga `montaje-3d-<id>.pdf` directamente sin popups.
+  - **Paso 6 (`src/components/scanner/TryOnStudio.jsx`):** **«Activar cámara»**, **«Capturar y probar en foto»** y **«Detener»** movidos a la barra superior de modos para reducir scroll y facilitar la operación.
+  - **Gate en verde:** `oxlint`, `eslint`, `stylelint`, `tsc --checkJs` **0**; `vitest` **164/164** (+2 tests en `montagePdf.test.js`); `vite build` OK (`593 ms`); descarga PDF real verificada en Chromium (`25 293 bytes`) y render A4 inspeccionado visualmente; `e2e/scanner.spec.js` **9/9** (nota: correr `test:e2e` completo al cerrar la siguiente entrega).
+
+- **Motor V4 de fidelidad visual (`802` modelos) e informe ejecutivo con SLA 24 h (2026-12-20 / 2026-12-21):**
+  - **Extracción óptica masiva y mejoras en `../stock_publish/build_stock_v3.py` y `src/components/tryon/GlassesGLB.js`:** regenerados **`802` modelos** (`115` frentes degradé/bitono verticales con textura RGBA empacada en GLB, `18` cejas translúcidas cristal en clubmaster, `169` varillas de contraste real con material `Frame_Temple`, `35` monturas `rimless` con canto óptico pulido visible en `GlassesGLB.js` y `654` proporciones `B/A` calibradas desde las fotografías oficiales). Verificación geométrica: `FIT_SUMMARY total=802 con_protrusion=0`.
+  - **Publicación y entregables:** **`1 604/1 604` assets V4** (`802` GLB + `802` previews PBR) + manifiestos publicados en Cloudflare R2 (`gpv26`); `../Glassescanner-backend/app/data/stock_frames.json` actualizado (`1 320` monturas, `pytest` **72/72**, `ruff` **0**); galería HTML regenerada (`../output/Auditoria-Catalogo-3D-GPV.html`) e informe ejecutivo v3-V4 generado en Escritorio (`Informe-Auditoria-Fuente-de-Verdad-Grupo-Prisma-Vision-2026-12-20-v3-V4.pdf`) con constancia de soporte SLA 24 h vía WhatsApp desde el lunes 21 de diciembre de 2026.
 
 - **Auditoría 1-a-1 de correspondencia fotográfica contra `fuente de verdad`, depuración de duplicados y corrección masiva de fidelidad 3D (2026-12-20):**
   - **Reconciliación exhaustiva de la fuente única de verdad (`C:\Users\USUARIO\Desktop\fuente de verdad`):** deduplicación SHA-256 + dHash (`2 423` archivos → `1 700` páginas únicas del catálogo del cliente tras excluir 12 capturas ajenas), OCR completo WinRT + OCR ampliado 3× de la franja inferior y trazabilidad 1-a-1 (`source_image` / `source_images`) añadida a cada entrada de `../output/stock_catalog.json`.

@@ -127,6 +127,7 @@ export default function Scanner() {
   const [tryFrameColor, setTryFrameColor] = useState("");
   const [liveOn, setLiveOn] = useState(false);
   const [saveMenuOpen, setSaveMenuOpen] = useState(false);
+  const [tipsOpen, setTipsOpen] = useState(false);
 
   const [prevInitialFrame, setPrevInitialFrame] = useState(initialFrame);
   if (initialFrame !== prevInitialFrame) {
@@ -728,6 +729,7 @@ export default function Scanner() {
     try { sessionStorage.removeItem("gs_last_scan"); } catch { /* noop */ }
     fetch(`${API_URL}/analyze/photo`, { method: "DELETE" }).catch(() => { });
     setConsent(false);
+    setTipsOpen(false);
     setPhase("capture");
     setPanel(1);
     setMaxPanel(1);
@@ -772,9 +774,22 @@ export default function Scanner() {
           maxPanel={maxPanel}
           onSelect={selectPanel}
           headerAction={
-            <button type="button" className="btn btn--glass btn--sm" onClick={erasePhoto}>
-              ↺ Reiniciar prueba
-            </button>
+            <>
+              {panel === 2 ? (
+                <button
+                  type="button"
+                  className="btn btn--glass btn--sm"
+                  aria-expanded={tipsOpen}
+                  aria-controls="photo-tips-list"
+                  onClick={() => setTipsOpen((v) => !v)}
+                >
+                  {tipsOpen ? "Ocultar instrucciones ▴" : "Ver instrucciones ▾"}
+                </button>
+              ) : null}
+              <button type="button" className="btn btn--glass btn--sm" onClick={erasePhoto}>
+                ↺ Reiniciar prueba
+              </button>
+            </>
           }
         >
           {panel === 1 && (
@@ -828,7 +843,7 @@ export default function Scanner() {
 
           {panel === 2 && (
             <>
-              <PhotoTips />
+              {tipsOpen ? <PhotoTips id="photo-tips-list" /> : null}
             <ScanCapture
               tab={tab}
               onTab={(t) => { setTab(t); if (t === "subir") stopCamera(); }}

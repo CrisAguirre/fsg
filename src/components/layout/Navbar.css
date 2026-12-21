@@ -145,6 +145,11 @@
   transition: all var(--transition-normal);
 }
 
+.nav-icon-btn {
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
 .theme-toggle-btn--icon {
   padding: 8px;
   min-width: 36px;
@@ -382,7 +387,7 @@
   }
 
   .navbar__actions {
-    gap: 0.38rem;
+    gap: 0.28rem;
     flex-shrink: 0;
   }
 
@@ -399,7 +404,7 @@
     top: 2px;
     bottom: 2px;
     left: 2px;
-    width: calc((100% - 4px) / 3);
+    width: calc((100% - 4px) / 2);
   }
 
   .power-toggle__btn {
@@ -441,8 +446,8 @@
   }
 
   .navbar__corp-name {
-    font-size: 0.64rem;
-    letter-spacing: 0.02em;
+    font-size: 0.6rem;
+    letter-spacing: 0.01em;
   }
 
   .power-toggle__btn {
@@ -452,8 +457,8 @@
 
   .theme-toggle-btn,
   .navbar__menu-btn {
-    width: 32px;
-    height: 32px;
-    min-width: 32px;
+    width: 30px;
+    height: 30px;
+    min-width: 30px;
   }
 }

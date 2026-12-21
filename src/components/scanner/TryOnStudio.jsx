@@ -356,7 +356,7 @@ export default function TryOnStudio({
 
   return (
     <section className="tryon" aria-label="Probador virtual de monturas">
-      <div className="glass tryon__head">
+      <div className="glass tryon__head" data-tour="step6-head">
         <div>
           <span className="tryon__eyebrow">Servicio alterno · opcional</span>
           <h2>Probador virtual de monturas</h2>
@@ -400,7 +400,7 @@ export default function TryOnStudio({
         </div>
       ) : (
         <>
-          <div className="scanner__tabs glass">
+          <div className="scanner__tabs glass" data-tour="step6-tabs">
             <button
               type="button"
               className={tab === "camara" && !cameraOn ? "active" : ""}
@@ -501,6 +501,7 @@ export default function TryOnStudio({
 
               <div
                 className={`scanner__live ${livePts > 0 ? "scanner__live--ok" : ""}`}
+                data-tour="step6-live-status"
                 role="status"
                 aria-live="polite"
               >
@@ -523,7 +524,7 @@ export default function TryOnStudio({
                 onChange={onModelChange}
               />
 
-              <div className="scanner__row">
+              <div className="scanner__row" data-tour="step6-show-toggle">
                 <span className="tag tag--price">3D real</span>
                 <label className="scanner__opacity">
                   <input
@@ -543,6 +544,7 @@ export default function TryOnStudio({
                 tryLens={tryLens}
                 onSelectLens={onLens}
                 standalone
+                tourId="step6-detail"
               />
 
               {arOk === false && (
@@ -556,7 +558,7 @@ export default function TryOnStudio({
             <div className="glass scanner__panel">
               {!preview ? (
                 <>
-                  <label className="scanner__dropzone">
+                  <label className="scanner__dropzone" data-tour="step6-dropzone">
                     <span className="scanner__dropzone-icon" aria-hidden="true">📁</span>
                     <b>Sube una foto de tu rostro</b>
                     <small>
@@ -585,7 +587,7 @@ export default function TryOnStudio({
                     style={{ display: "none" }}
                   />
                   <div className="scanner__montage">
-                    <div className={`scanner__zoomwrap ${zoomed ? "zoomed" : ""}`}>
+                    <div className={`scanner__zoomwrap ${zoomed ? "zoomed" : ""}`} data-tour="step6-photo-canvas">
                       <canvas
                         ref={photoCanvasRef}
                         className="scanner__preview"
@@ -640,7 +642,7 @@ export default function TryOnStudio({
                   </div>
                   {photoWarn && <p className="scanner__warning">⚠ {photoWarn}</p>}
 
-                  <div className="scanner__row">
+                  <div className="scanner__row" data-tour="step6-photo-switch">
                     <button
                       type="button"
                       className="btn btn--glass btn--sm"
@@ -667,7 +669,7 @@ export default function TryOnStudio({
                     onChange={onModelChange}
                   />
 
-                  <div className="scanner__row">
+                  <div className="scanner__row" data-tour="step6-photo-tools">
                     <span className="tag tag--price">3D real · GLB</span>
                     <button
                       type="button"
@@ -715,6 +717,7 @@ export default function TryOnStudio({
                     tryLens={tryLens}
                     onSelectLens={onLens}
                     standalone
+                    tourId="step6-detail"
                   />
 
                   {fitInfo && (

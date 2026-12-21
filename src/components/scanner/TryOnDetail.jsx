@@ -1,7 +1,7 @@
 import LenteDot from "./LenteDot.jsx";
 import { lensCompatibility } from "../../lib/lensCompatibility.js";
 
-export default function TryOnDetail({ frame, recs, tryId, metrics, tryLens, onSelectLens, standalone = false }) {
+export default function TryOnDetail({ frame, recs, tryId, metrics, tryLens, onSelectLens, standalone = false, tourId = undefined }) {
   if (!frame) return null;
 
   const selRec = recs.find((r) => r.frame_id === tryId) ?? null;
@@ -9,7 +9,7 @@ export default function TryOnDetail({ frame, recs, tryId, metrics, tryLens, onSe
   const rank = recs.findIndex((r) => r.frame_id === tryId);
 
   return (
-    <div className="scanner__trydetail">
+    <div className="scanner__trydetail" data-tour={tourId}>
       <div className="scanner__trydetail-top">
         <b>Probando: {frame.nombre}</b>
         <span className="tag">{frame.forma}</span>

@@ -107,9 +107,9 @@ function buildReport({ mode, metrics, detectedShape, recs, frames, scanMeta, fra
   };
 }
 
-function Section({ n, title, children, className = "" }) {
+function Section({ n, title, children, className = "", tourId = undefined }) {
   return (
-    <section className={`report__section ${className}`}>
+    <section className={`report__section ${className}`} data-tour={tourId}>
       <h3>
         <span className="report__num" aria-hidden="true">{n}</span>
         {title}
@@ -244,7 +244,7 @@ export default function ScanReport({
       </div>
 
       <article className="report-doc">
-        <header className="report__head">
+        <header className="report__head" data-tour="report-head">
           <img src={logoBlack} alt="Grupo Prisma Visión" className="report__logo" />
           <div className="report__brand">
             <h1>Grupo Prisma Visión</h1>
@@ -266,7 +266,7 @@ export default function ScanReport({
         </div>
 
         {photoUrl && (
-          <section className="report__visual" aria-label="Registro visual del escaneo">
+          <section className="report__visual" data-tour="report-visual" aria-label="Registro visual del escaneo">
             <figure className="report__shot report__shot--original">
               <img src={photoUrl} alt="Fotografía original del rostro escaneado" />
               <figcaption>
@@ -317,7 +317,7 @@ export default function ScanReport({
           </section>
         )}
 
-        <div className="report__kpis">
+        <div className="report__kpis" data-tour="report-kpis">
           <Kpi label="Tipo de rostro" value={data.forma_confirmada} note={`Detectado: ${data.forma_detectada}`} />
           <Kpi label="Simetría facial" value={`${data.simetria_pct}%`} note="Índice orientativo" />
           {esAjuste ? (
@@ -341,13 +341,13 @@ export default function ScanReport({
           )}
         </div>
 
-        <Section n="1" title="Análisis morfométrico facial">
+        <Section n="1" title="Análisis morfométrico facial" tourId="report-sec-1">
           <div className="report__meta-row">
             <span>Origen: <b>{data.origen}</b></span>
             <span>Forma detectada: <b>{data.forma_detectada}</b></span>
             <span>Forma confirmada: <b>{data.forma_confirmada}</b></span>
             {mode === "scan" && onChangeShape ? (
-              <label className="report__shape-edit">
+              <label className="report__shape-edit" data-tour="report-shape-edit">
                 Corregir forma
                 <select
                   value={metrics?.face_shape ?? "oval"}
@@ -378,7 +378,7 @@ export default function ScanReport({
           ))}
         </Section>
 
-        <Section n="2" title="Composición y tipo de rostro">
+        <Section n="2" title="Composición y tipo de rostro" tourId="report-sec-2">
           <p className="report__lead">
             El sistema experto define un rostro <b>{data.forma_confirmada.toLowerCase()}</b>. Las
             proporciones explican por qué unas monturas favorecen más que otras.
@@ -396,7 +396,7 @@ export default function ScanReport({
         </Section>
 
         {esAjuste ? (
-          <Section n="3" title="Montura evaluada">
+          <Section n="3" title="Montura evaluada" tourId="report-sec-3-fit">
             <div className="report__frame">
               <div className="report__frame-id">
                 <span>{data.montura_evaluada.id}</span>
@@ -436,7 +436,7 @@ export default function ScanReport({
             </div>
           </Section>
         ) : (
-          <Section n="3" title="Monturas mejor valoradas">
+          <Section n="3" title="Monturas mejor valoradas" tourId="report-sec-3-scan">
             {data.top_monturas.length === 0 ? (
               <p className="report__visual-note" role="status">
                 No hay monturas recomendadas para este escaneo.
@@ -488,7 +488,7 @@ export default function ScanReport({
           </Section>
         )}
 
-        <Section n="4" title={esAjuste ? "Compatibilidad por tipo de montura (recalculada con este escaneo)" : "Compatibilidad por tipo de montura"}>
+        <Section n="4" title={esAjuste ? "Compatibilidad por tipo de montura (recalculada con este escaneo)" : "Compatibilidad por tipo de montura"} tourId="report-sec-4">
           <div className="report__bars-grid">
             <Bars title="Forma de montura" rows={data.compatibilidad.forma} />
             <Bars title="Material" rows={data.compatibilidad.material} />
@@ -498,7 +498,7 @@ export default function ScanReport({
         </Section>
 
         {data.advertencias.length > 0 && (
-          <Section n="5" title="Observaciones del análisis">
+          <Section n="5" title="Observaciones del análisis" tourId="report-sec-5">
             <ul className="report__reasons">
               {data.advertencias.map((w) => (
                 <li key={w}>{w}</li>
@@ -507,7 +507,7 @@ export default function ScanReport({
           </Section>
         )}
 
-        <footer className="report__foot">
+        <footer className="report__foot" data-tour="report-foot">
           <p>{data.aviso}</p>
           <div className="report__sign">
             <span>Grupo Prisma Visión · Asesoría óptica</span>

@@ -1009,7 +1009,7 @@ export default function Scanner() {
               frame={fitFrame || frames.find((x) => x.id === (fitRec?.frame_id || tryId)) || null}
               fitRec={fitRec}
             />
-            <div className="scanner__row scanner__report-next">
+            <div className="scanner__row scanner__report-next" data-tour="step5-next-tryon">
               <button
                 type="button"
                 className="btn btn--primary"
@@ -1084,7 +1084,7 @@ export default function Scanner() {
                       ) : null}
                     </div>
                   ) : null}
-                  <button type="button" className="btn btn--glass btn--sm" onClick={() => go("hub")}>
+                  <button type="button" className="btn btn--glass btn--sm" data-tour="step4-back" onClick={() => go("hub")}>
                     ← Volver
                   </button>
                 </div>
@@ -1095,7 +1095,7 @@ export default function Scanner() {
                   <h3>Vista previa + probador {arOk ? <span className="tag tag--price">3D real · GLB</span> : <span className="tag">3D no disponible</span>}</h3>
                   <img ref={photoImgRef} src={preview} alt="rostro para análisis" className="scanner__preview" style={{ display: "none" }} />
                   <div className="scanner__montage">
-                    <div className={`scanner__zoomwrap ${zoomed ? "zoomed" : ""}`}>
+                    <div className={`scanner__zoomwrap ${zoomed ? "zoomed" : ""}`} data-tour="step4-montage">
                       <canvas
                         ref={photoCanvasRef}
                         className="scanner__preview"
@@ -1174,9 +1174,10 @@ export default function Scanner() {
                       metrics={metrics}
                       tryLens={tryLens}
                       onSelectLens={handleSelectLens}
+                      tourId="step4-detail"
                     />
                   )}
-                  <div className="scanner__row">
+                  <div className="scanner__row" data-tour="step4-tools">
                     <label style={{ display: "flex", gap: ".4rem", alignItems: "center" }}>
                       <input type="checkbox" checked={tryOn} onChange={(e) => setTryOn(e.target.checked)} />
                       Probador
@@ -1195,7 +1196,7 @@ export default function Scanner() {
                     </button>
                   </div>
 
-                  <div className="scanner__fitchoose">
+                  <div className="scanner__fitchoose" data-tour="step4-fitchoose">
                     <div>
                       <b>¿Ya te probaste esta montura?</b>
                       <small>Póntela físicamente y continúa al escaneo con montura (paso 3, obligatorio).</small>
@@ -1212,7 +1213,7 @@ export default function Scanner() {
               )}
             </div>
 
-            <div className="scanner__recs-header">
+            <div className="scanner__recs-header" data-tour="step4-recs-header">
               <div>
                 <h2>Monturas <span className="text-gradient">Recomendadas</span> ({recs.length})</h2>
                 <p className="scanner__sub">Compatibilidad evaluada por el motor experto según proporción facial, centrado óptico, contraste geométrico y apoyo nasal.</p>
@@ -1221,7 +1222,7 @@ export default function Scanner() {
                 📋 Registrar en piloto →
               </Link>
             </div>
-            <div className="scanner__grid">
+            <div className="scanner__grid" data-tour="step4-grid">
               {(showAllRecs ? recs : recs.slice(0, RECS_PREVIEW)).map((r) => {
                 const f = frames.find((x) => x.id === r.frame_id);
                 return (
@@ -1241,7 +1242,7 @@ export default function Scanner() {
               })}
             </div>
             {recs.length > RECS_PREVIEW && (
-              <div className="scanner__recs-more">
+              <div className="scanner__recs-more" data-tour="step4-more">
                 <button type="button" className="btn btn--glass" onClick={() => setShowAllRecs((v) => !v)}>
                   {showAllRecs ? "Ver solo las 12 mejores" : `Ver las ${recs.length} monturas compatibles`}
                 </button>

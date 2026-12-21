@@ -1,3 +1,13 @@
+[data-tour],
+.report-toolbar__actions,
+.scanner__fitbar,
+.scanner__strip-wrap,
+.tryon__picker,
+.tryon__model,
+.tryon-hud__dock {
+  scroll-margin-top: 84px;
+}
+
 .tour-layer {
   position: fixed;
   inset: 0;

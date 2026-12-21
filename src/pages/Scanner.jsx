@@ -864,17 +864,17 @@ export default function Scanner() {
         {panel === 5 && phase === "captureFit" && (
           <>
             <div className="glass scanner__fitbar">
-              <div>
+              <div className="scanner__fitbar-info">
                 <b>Escaneo con montura</b>
-                <p style={{ margin: ".25rem 0 0", fontSize: ".88rem" }}>
+                <p>
                   Ponte <b>{fitFrame?.nombre ?? tryFrame?.nombre ?? "la montura"}</b> y mira de frente. La foto se usa para medir el ajuste biométrico.
                 </p>
               </div>
-              <div className="scanner__row" style={{ marginTop: ".4rem" }}>
+              <div className="scanner__row scanner__fitbar-actions">
                 {lastScanFileRef.current && (
                   <button
                     type="button"
-                    className="btn btn--primary"
+                    className="btn btn--primary btn--sm"
                     onClick={() => handleScanFit(lastScanFileRef.current)}
                   >
                     ⚡ Escanear con foto actual

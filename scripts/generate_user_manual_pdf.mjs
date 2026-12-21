@@ -29,8 +29,8 @@ const html = String.raw`<!doctype html>
     margin: 0;
     color: #1e293b;
     font-family: "Segoe UI", Arial, sans-serif;
-    font-size: 8.8pt;
-    line-height: 1.38;
+    font-size: 8.3pt;
+    line-height: 1.33;
   }
   .letterhead {
     display: flex;
@@ -98,13 +98,13 @@ const html = String.raw`<!doctype html>
   table {
     width: 100%;
     border-collapse: collapse;
-    margin: 5px 0 10px;
-    font-size: 8.4pt;
+    margin: 4px 0 8px;
+    font-size: 8pt;
     page-break-inside: avoid;
   }
   th, td {
     border: 1px solid #cbd5e1;
-    padding: 4.5px 7px;
+    padding: 3.8px 6.5px;
     text-align: left;
     vertical-align: top;
   }
@@ -211,9 +211,9 @@ const html = String.raw`<!doctype html>
     </div>
   </div>
   <div class="letterhead-meta">
-    <strong>Documento:</strong> Manual de Uso v1.0<br/>
+    <strong>Documento:</strong> Manual de Uso v1.1<br/>
     <strong>Fecha:</strong> 21 de diciembre de 2026<br/>
-    <strong>Plataforma:</strong> Glassescanner (Web / Móvil)
+    <strong>Plataforma:</strong> Escáner Facial (Web / Móvil)
   </div>
 </header>
 
@@ -252,7 +252,7 @@ const html = String.raw`<!doctype html>
     </tr>
     <tr>
       <td><span class="btn-pill">?</span> (Tutorial)</td>
-      <td>Inicia el <strong>tutorial interactivo paso a paso</strong> en pantalla con la descripción de cada botón (navegación <em>Siguiente</em> y <em>Finalizar</em>).</td>
+      <td>Activa el <strong>tutorial interactivo tipo spotlight</strong>: oscurece la pantalla y resalta con un aro luminoso cada botón y sección real visible (barra superior, Pasos 1–2, todas las secciones del informe en Paso 3 y todos los controles de Pasos 4, 5 y 6). Navegue con <em>← Anterior</em>, <em>Siguiente →</em>, <em>Finalizar ✓</em> o teclado (<em>← / → / Esc</em>).</td>
     </tr>
     <tr>
       <td><span class="btn-pill"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" style="vertical-align:-1px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> Manual</span></td>
@@ -290,11 +290,12 @@ const html = String.raw`<!doctype html>
 </div>
 
 <div class="step-card">
-  <div class="step-head"><span class="step-num">3</span><span class="step-title">Informe del Escaneo (Morfometría y Compatibilidad)</span></div>
+  <div class="step-head"><span class="step-num">3</span><span class="step-title">Informe del Escaneo (Morfometría, Montajes y Compatibilidad)</span></div>
   <ul>
-    <li>Presenta la forma facial detectada (editable para confirmar), índice de simetría, IPD, ancho temporal, puente nasal y los <strong>2 montajes 3D automáticos</strong> sobre el rostro.</li>
-    <li><span class="btn-pill primary">⬇ Descargar PDF</span> abre el diálogo de impresión para guardar el informe membreteado como archivo PDF.</li>
-    <li><span class="btn-pill primary">Ver monturas →</span> avanza al Paso 4 con el catálogo filtrado y ordenado por porcentaje de compatibilidad.</li>
+    <li><strong>Encabezado y Registro visual:</strong> membrete oficial con folio único (<code>GPV-…</code>), fecha/hora, fotografía original y <strong>2 montajes 3D automáticos</strong> con color real (o botón <em>Reintentar montajes</em> si falla la red).</li>
+    <li><strong>4 KPIs y Secciones 1–2:</strong> tipo de rostro, simetría, mejor forma/ajuste y mejor lente; <em>Análisis morfométrico facial</em> (IPD, ancho temporal, puente nasal, largo/ancho, cejas) con selector <strong>Corregir forma</strong>; y <em>Composición y tipo de rostro</em>.</li>
+    <li><strong>Secciones 3–5 y pie:</strong> <em>Monturas mejor valoradas</em> (top 10) o <em>Montura evaluada</em> (prueba física); gráficos de compatibilidad por <strong>forma, material, color y tipo de lente</strong>; <em>Observaciones del análisis</em> (si aplica) y aviso orientativo con firma del asesor.</li>
+    <li><span class="btn-pill primary">⬇ Descargar PDF</span> abre impresión para guardar el informe membreteado; <span class="btn-pill primary">Ver monturas →</span> avanza al Paso 4.</li>
   </ul>
 </div>
 
@@ -310,18 +311,18 @@ const html = String.raw`<!doctype html>
   </div>
   <div class="letterhead-meta">
     <strong>Página:</strong> 2 de 2<br/>
-    <strong>Documento:</strong> Manual de Uso v1.0<br/>
-    <strong>Plataforma:</strong> Glassescanner
+    <strong>Documento:</strong> Manual de Uso v1.1<br/>
+    <strong>Plataforma:</strong> Escáner Facial
   </div>
 </header>
 
 <div class="step-card">
   <div class="step-head"><span class="step-num">4</span><span class="step-title">Monturas Recomendadas y Montaje Virtual 3D</span></div>
   <ul>
-    <li><span class="btn-pill primary">Probar con montura</span> fija la referencia seleccionada y abre el Paso 5 (prueba física).</li>
-    <li><span class="btn-pill">⬇ Guardar montaje ▾</span> descarga el montaje actual como <strong>📷 Fotografía (JPG)</strong> en alta resolución o como <strong>📄 PDF</strong> directo sin ventanas emergentes.</li>
-    <li><span class="btn-pill">Tira de monturas</span> permite cambiar de referencia con un clic; <span class="btn-pill">◐ Comparar original</span> y <span class="btn-pill">🔍 Detalle</span> permiten revisar el calce exacto.</li>
-    <li><span class="btn-pill">← Volver</span> regresa al informe del Paso 3.</li>
+    <li><span class="btn-pill primary">Probar con montura</span> fija la referencia elegida y abre el Paso 5 (prueba física); <span class="btn-pill">← Volver</span> regresa al informe del Paso 3.</li>
+    <li><span class="btn-pill">⬇ Guardar montaje ▾</span> descarga el montaje actual como <strong>📷 Fotografía (JPG)</strong> en alta resolución o como <strong>📄 PDF directo</strong> membreteado sin ventanas emergentes.</li>
+    <li><strong>Visor, tira rápida y ficha:</strong> clic en la imagen para zoom; tira de monturas compatibles (≥ 70 %); ficha técnica (A/B/D) con botones de lentes para probar el tinte; y herramientas <span class="btn-pill">Probador</span>, <span class="btn-pill">◐ Comparar original</span>, <span class="btn-pill">🔍 Detalle</span>, <span class="btn-pill">⬇ Guardar HD</span> y <span class="btn-pill">🧾 Evidencia</span>.</li>
+    <li><span class="btn-pill primary">✅ Me la probé · Escanear con montura</span> pasa al Paso 5; debajo, la cuadrícula de recomendaciones permite ver las 12 mejores o toda la lista compatible y registrar en piloto.</li>
   </ul>
 </div>
 
@@ -329,15 +330,15 @@ const html = String.raw`<!doctype html>
   <div class="step-head"><span class="step-num">5</span><span class="step-title">Prueba Física (Escaneo con Montura Puesta)</span></div>
   <ul>
     <li>En la barra superior compacta puede usar <span class="btn-pill primary">⚡ Escanear con foto actual</span>, <span class="btn-pill">Cambiar montura</span> (vuelve al Paso 4) o <span class="btn-pill">Abrir probador 3D</span> (Paso 6).</li>
-    <li>Con la cámara encendida o subiendo una foto con la montura puesta, el sistema genera el <strong>Informe de Ajuste Biométrico</strong> (centrado pupilar y apoyo sobre puente).</li>
+    <li>Con la cámara encendida (o subiendo foto) con la montura puesta, se genera el <strong>Informe de Ajuste Biométrico</strong> (centrado pupilar PD/IPD, ajuste global % y razones del motor) con acceso directo <span class="btn-pill primary">Abrir probador 3D →</span>.</li>
   </ul>
 </div>
 
 <div class="step-card">
   <div class="step-head"><span class="step-num">6</span><span class="step-title">Probador 3D Independiente (Cámara o Foto)</span></div>
   <ul>
-    <li>Los botones <span class="btn-pill primary">🎥 Activar cámara</span>, <span class="btn-pill primary">📸 Capturar y probar en foto</span> y <span class="btn-pill">⏹ Detener</span> están ubicados en la barra superior para operar sin desplazarse.</li>
-    <li><span class="btn-pill">🖼️ Foto o captura</span> permite probar cualquier montura del catálogo sobre una fotografía guardada.</li>
+    <li>Barra superior sin scroll: <span class="btn-pill">📷 Cámara en vivo</span>, <span class="btn-pill primary">🎥 Activar cámara</span>, <span class="btn-pill primary">📸 Capturar y probar en foto</span>, <span class="btn-pill">⏹ Detener</span> y <span class="btn-pill">🖼️ Foto o captura</span>.</li>
+    <li>Incluye indicador de seguimiento facial, selector de <strong>Montura</strong> del catálogo, selector de <strong>Modelo 3D (GLB)</strong> agrupado por forma, casilla <em>Mostrar montura</em> y ficha técnica con lentes compatibles. En modo foto añade <em>Cambiar foto</em>, <em>Comparar original</em>, <em>Detalle</em>, <em>Guardar HD</em> y <em>Evidencia</em>.</li>
   </ul>
 </div>
 
@@ -397,7 +398,7 @@ const html = String.raw`<!doctype html>
 </div>
 
 <footer class="running-footer">
-  <span>Óptica Grupo Prisma Visión · Manual Oficial de Usuario Glassescanner</span>
+  <span>Óptica Grupo Prisma Visión · Manual Oficial de Usuario (v1.1)</span>
   <span>21 de diciembre de 2026</span>
 </footer>
 

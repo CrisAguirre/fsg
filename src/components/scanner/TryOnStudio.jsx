@@ -403,12 +403,38 @@ export default function TryOnStudio({
           <div className="scanner__tabs glass">
             <button
               type="button"
-              className={tab === "camara" ? "active" : ""}
+              className={tab === "camara" && !cameraOn ? "active" : ""}
               aria-pressed={tab === "camara"}
               onClick={() => setTab("camara")}
             >
               📷 Cámara en vivo
             </button>
+            {tab === "camara" && !cameraOn ? (
+              <button
+                type="button"
+                className="active"
+                onClick={handleStartCamera}
+              >
+                🎥 Activar cámara
+              </button>
+            ) : null}
+            {tab === "camara" && cameraOn ? (
+              <>
+                <button
+                  type="button"
+                  className="active"
+                  onClick={captureLive}
+                >
+                  📸 Capturar y probar en foto
+                </button>
+                <button
+                  type="button"
+                  onClick={handleStopCamera}
+                >
+                  ⏹ Detener
+                </button>
+              </>
+            ) : null}
             <button
               type="button"
               className={tab === "foto" ? "active" : ""}
@@ -480,29 +506,10 @@ export default function TryOnStudio({
               >
                 <span className="scanner__live-dot" aria-hidden="true" />
                 {!cameraOn
-                  ? "Cámara apagada"
+                  ? "Cámara apagada · pulsa Activar cámara"
                   : livePts > 0
                     ? `Cámara en vivo · ${livePts} puntos faciales detectados`
                     : "Cámara en vivo · buscando tu rostro"}
-              </div>
-
-              <div className="scanner__row">
-                <button type="button" className="btn btn--primary" onClick={handleStartCamera}>
-                  🎥 {cameraOn ? "Reiniciar cámara" : "Activar cámara"}
-                </button>
-                {cameraOn && (
-                  <button type="button" className="btn btn--glass" onClick={handleStopCamera}>
-                    ⏹ Detener
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="btn btn--glass"
-                  onClick={captureLive}
-                  disabled={!cameraOn}
-                >
-                  📸 Capturar y probar en foto
-                </button>
               </div>
               <small>
                 Requiere HTTPS y permiso de cámara. En iPhone usa Safari. La imagen no se

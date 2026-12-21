@@ -9,6 +9,7 @@ import { normalizeLensStyle } from "../components/tryon/lensStyle.js";
 import { loadGlassesAR } from "../components/tryon/arLoader.js";
 import { closeImageLandmarker, detectImageLandmarks, getImageLandmarker } from "../lib/faceLandmarker.js";
 import { sampleBrightness } from "../lib/imageUtils.js";
+import { buildMontagePdfBlob } from "../lib/montagePdf.js";
 
 export function usePhotoTryOn({
   preview,
@@ -346,6 +347,8 @@ export function usePhotoTryOn({
 
         return {
           url: full.toDataURL("image/jpeg", lightweight ? 0.85 : 0.95),
+          width: full.width,
+          height: full.height,
           hd: true,
         };
       }
@@ -356,6 +359,8 @@ export function usePhotoTryOn({
     if (!cnv) return null;
     return {
       url: cnv.toDataURL("image/jpeg", lightweight ? 0.82 : 0.92),
+      width: cnv.width,
+      height: cnv.height,
       hd: false,
     };
   }, [lightweight, tryRef]);
@@ -377,55 +382,30 @@ export function usePhotoTryOn({
     const frame = tryRef.current?.frame;
     const title = frame?.nombre || "Montaje 3D";
     const dims = frame?.A_mm
-      ? `${frame.A_mm}□${frame.D_mm ?? "—"} · ${frame.forma || ""}`
+      ? `${frame.A_mm} x ${frame.D_mm ?? "-"} mm · ${frame.forma || ""}`
       : "";
     const dateStr = new Date().toLocaleDateString("es-CO", {
       year: "numeric",
       month: "long",
       day: "numeric",
     });
-    const safe = (s) =>
-      String(s ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    const win = window.open("", "_blank", "noopener,noreferrer");
-    if (!win) return;
-    win.document.open();
-    win.document.write(`<!doctype html>
-<html lang="es"><head><meta charset="utf-8" />
-<title>Montaje 3D · ${safe(title)} · Grupo Prisma Visión</title>
-<style>
-  @page { size: A4; margin: 16mm; }
-  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; color: #0f172a; text-align: center; }
-  header { border-bottom: 2px solid #0b2a3d; padding-bottom: 10px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: baseline; }
-  h1 { margin: 0; font-size: 16pt; color: #0b2a3d; }
-  .meta { font-size: 9pt; color: #475569; }
-  figure { margin: 0 auto; max-width: 100%; }
-  img { max-width: 100%; max-height: 210mm; border-radius: 10px; border: 1px solid #cbd5e1; object-fit: contain; }
-  figcaption { margin-top: 10px; font-size: 11pt; font-weight: 600; color: #0b2a3d; }
-  figcaption small { display: block; font-weight: 400; color: #475569; font-size: 9pt; margin-top: 3px; }
-</style></head><body>
-  <header>
-    <h1>Grupo Prisma Visión · Montaje 3D</h1>
-    <span class="meta">${safe(dateStr)}</span>
-  </header>
-  <figure>
-    <img src="${res.url}" alt="${safe(title)}" />
-    <figcaption>${safe(title)}<small>${safe(dims)}</small></figcaption>
-  </figure>
-</body></html>`);
-    win.document.close();
-    win.focus();
-    setTimeout(() => {
-      try {
-        win.print();
-      } catch {
-        /* noop */
-      }
-    }, 250);
-  }, [composeMontageDataUrl, tryRef]);
+    const pdfBlob = buildMontagePdfBlob({
+      dataUrl: res.url,
+      width: res.width,
+      height: res.height,
+      title,
+      subtitle: dims,
+      dateStr,
+    });
+    const blobUrl = URL.createObjectURL(pdfBlob);
+    const a = document.createElement("a");
+    a.href = blobUrl;
+    a.download = `montaje-3d-${tryId || "montura"}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+  }, [composeMontageDataUrl, tryId, tryRef]);
 
   return {
     photoCanvasRef,

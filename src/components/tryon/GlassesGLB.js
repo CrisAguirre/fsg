@@ -741,12 +741,33 @@ function buildGeneratedLenses(outer, box, frame, entry, targetWidth, tint, forma
       const zAt = fitContourRimPlane(fittedPts, frontVerts, targetWidth);
       const geom = buildMeniscusLensGeometry(fittedPts, zAt, targetWidth);
       if (!geom) continue;
-      const mesh = new THREE.Mesh(geom, material);
+      const isRimlessFrame = !rimVerts.length;
+      const lensMat = isRimlessFrame ? material.clone() : material;
+      if (isRimlessFrame && (lensMat.opacity ?? 0) < 0.26) {
+        lensMat.opacity = 0.26;
+        lensMat.color = new THREE.Color("#cbd5e1");
+        lensMat.iridescence = 0.52;
+      }
+      const mesh = new THREE.Mesh(geom, lensMat);
       mesh.userData.isLens = true;
       mesh.userData.generatedLens = true;
       group.add(mesh);
+      if (isRimlessFrame) {
+        // Canto pulido óptico sutil para que los cristales al aire (rimless) sean legibles sobre fondo blanco y rostro.
+        const edgePts = fittedPts.map(([px, py]) => new THREE.Vector3(px, py, zAt(px, py) + 0.001));
+        const edgeGeom = new THREE.BufferGeometry().setFromPoints(edgePts);
+        const edgeMat = new THREE.LineBasicMaterial({
+          color: 0x64748b,
+          transparent: true,
+          opacity: 0.72,
+        });
+        const edgeLoop = new THREE.LineLoop(edgeGeom, edgeMat);
+        edgeLoop.userData.isLens = true;
+        edgeLoop.userData.generatedLens = true;
+        group.add(edgeLoop);
+      }
     }
-    if (group.children.length === 2) return group;
+    if (group.children.length >= 2) return group;
     group.clear();
   }
 
